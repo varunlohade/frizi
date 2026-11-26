@@ -234,6 +234,8 @@ struct KeyboardTryScreen: View {
             }
             .padding(.top, 12)
             // Tilde stands fully above the keyboard, next to his bubble; nothing is cut by the keyboard edge.
+            // On short screens the keyboard leaves no room while typing, so the row steps aside (the chip explains itself).
+            if !(focused && UIScreen.main.bounds.height < 700) {
             HStack(alignment: .bottom, spacing: 4) {
                 (Text("See the bar? Tap ") + Text("Teach me this").foregroundColor(FZ.C.cobalt) + Text("!"))
                     .font(FZ.T.bodyBold).foregroundStyle(FZ.C.ink)
@@ -245,6 +247,7 @@ struct KeyboardTryScreen: View {
                 TildeView(mood: .cheer, cut: .ns, size: 96)
             }
             .padding(.top, 14)
+            }
         } cta: {
             PillButton(title: "Continue", action: next)
         }
