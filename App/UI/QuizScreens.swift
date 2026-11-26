@@ -206,7 +206,8 @@ struct GradeSheet: View {
         }
         .background(alignment: .topTrailing) {
             // Behind the sheet: Tilde rises over its wave edge, his cut-off bottom stays hidden.
-            if grade.correct {
+            // On short screens (SE) he would cover the answer box, so he stays out.
+            if grade.correct && UIScreen.main.bounds.height > 700 {
                 TildeView(mood: .cheer, cut: .up, size: 120, puff: puff)
                     .offset(x: -16, y: risen ? -78 : 10)
                     .opacity(risen ? 1 : 0)

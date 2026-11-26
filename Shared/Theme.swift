@@ -69,7 +69,7 @@ enum Theme {
         /// The keyboard while a lesson is open.
         /// The keyboard while a lesson is open: a little taller than the keys, never more than half the screen,
         /// so the host app's title is not pushed under the status bar.
-        static var lessonHeight: CGFloat { min(max(height + 70, 330), UIScreen.main.bounds.height * 0.5) }
+        static var lessonHeight: CGFloat { min(height + 56, UIScreen.main.bounds.height * 0.5) }
 
         static let letter = SwiftUI.Font.system(size: 22.5, weight: .regular)
         static let mode = SwiftUI.Font.system(size: 17, weight: .regular)

@@ -24,6 +24,18 @@ enum SharedFlags {
         set { defaults?.set(newValue, forKey: "fz.debugForceNoAI") }
     }
 
+    /// Debug only: make the keyboard's cloud lesson fail, to test the calm failure state.
+    static var debugFailCloud: Bool {
+        get {
+            #if DEBUG
+            defaults?.bool(forKey: "fz.debugFailCloud") ?? false
+            #else
+            false
+            #endif
+        }
+        set { defaults?.set(newValue, forKey: "fz.debugFailCloud") }
+    }
+
     /// Debug only: the app's App Check debug token, so the keyboard uses the one registered in the console.
     static var appCheckDebugToken: String? {
         get { defaults?.string(forKey: "fz.appCheckDebugToken") }

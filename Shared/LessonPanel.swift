@@ -60,6 +60,7 @@ struct LessonPanel: View {
         }
         .padding(.horizontal, 14)
         .frame(height: 48)
+        .padding(.top, 6)
     }
 
     // MARK: Card a: picture + fill the blank

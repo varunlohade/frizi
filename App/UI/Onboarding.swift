@@ -138,18 +138,14 @@ struct WelcomeScreen: View {
                     HillFront().fill(.white).frame(width: w, height: h).offset(y: 420 * ky)
                     Ellipse().fill(Color(hex: 0xDCE3FB)).frame(width: 160 * ks, height: 14 * ks).position(x: w / 2, y: 506 * ky)
                     TildeView(mood: .cheer, cut: .ns, size: 250 * ks)
-                        .overlay(alignment: .topTrailing) {
-                            Text("¡Hola!").font(FZ.font(22, .heavy)).foregroundStyle(FZ.C.ink)
-                                .padding(.vertical, 8).padding(.horizontal, 14)
-                                .background(.white, in: UnevenRoundedRectangle(topLeadingRadius: 22, bottomLeadingRadius: 6, bottomTrailingRadius: 22, topTrailingRadius: 22, style: .continuous))
-                                .shadow(color: Color(hex: 0x0A145A).opacity(0.3), radius: 10, y: 8)
-                                .fixedSize()
-                                .scaleEffect(appeared ? 1 : 0.6, anchor: .bottomLeading)
-                                .opacity(appeared ? 1 : 0)
-                                .animation(.spring(response: 0.32, dampingFraction: 0.62).delay(0.4), value: appeared)
-                                .offset(x: 40 * ks, y: -10 * ks)
-                        }
                         .position(x: w / 2, y: 506 * ky - 125 * ks)
+                    Text("¡Hola!").font(FZ.font(22, .heavy)).foregroundStyle(Color(hex: 0x141218))
+                        .padding(.vertical, 8).padding(.horizontal, 14)
+                        .background(Color.white, in: UnevenRoundedRectangle(topLeadingRadius: 22, bottomLeadingRadius: 6, bottomTrailingRadius: 22, topTrailingRadius: 22, style: .continuous))
+                        .shadow(color: Color(hex: 0x0A145A).opacity(0.3), radius: 10, y: 8)
+                        .fixedSize()
+                        .position(x: w / 2 + 125 * ks, y: 506 * ky - 235 * ks)
+                        .accessibilityIdentifier("welcome.hola")
                     Wordmark(size: 34, color: .white)
                         .frame(width: w)
                         .padding(.top, Self.windowSafeTop + 10)
@@ -492,7 +488,8 @@ struct YourPlanScreen: View {
     @State private var drawn: CGFloat = 0
 
     private var dates: (mid: String, end: String) {
-        let f = DateFormatter(); f.dateFormat = "MMM d"
+        // A no-break space keeps "Dec 27" on one line.
+        let f = DateFormatter(); f.dateFormat = "MMM\u{00A0}d"
         let now = Date()
         return (f.string(from: now.addingTimeInterval(14 * 86_400)), f.string(from: now.addingTimeInterval(30 * 86_400)))
     }

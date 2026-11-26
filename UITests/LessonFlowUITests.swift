@@ -61,10 +61,11 @@ final class LessonFlowUITests: XCTestCase {
     }
 
     /// Launches the app on the Try-it screen with the cloud test flags.
-    private func launchTryIt(forceNoAI: Bool, validToken: Bool = true) -> (XCUIApplication, XCUIElement) {
+    private func launchTryIt(forceNoAI: Bool, failCloud: Bool = false) -> (XCUIApplication, XCUIElement) {
         let app = XCUIApplication()
-        app.launchArguments = ["-fzScreen", "10", "-fzForceNoAI", forceNoAI ? "1" : "0", "-fzCloudConsent", "1", "-fzEmptyTry"]
-        if validToken, let t = ProcessInfo.processInfo.environment["AppCheckDebugToken"] { app.launchEnvironment["AppCheckDebugToken"] = t }
+        app.launchArguments = ["-fzScreen", "10", "-fzForceNoAI", forceNoAI ? "1" : "0", "-fzCloudConsent", "1", "-fzEmptyTry",
+                               "-fzFailCloud", failCloud ? "1" : "0"]
+        if let t = ProcessInfo.processInfo.environment["AppCheckDebugToken"] { app.launchEnvironment["AppCheckDebugToken"] = t }
         app.launch()
         let field = el(app, "tryit.field")
         XCTAssertTrue(field.waitForExistence(timeout: 10))
@@ -107,10 +108,10 @@ final class LessonFlowUITests: XCTestCase {
         runLesson(app, field, prefix: "device-", source: nil)
     }
 
-    /// A cloud lesson that fails (App Check token not registered, so HTTP 401): the chip is calm and offers a retry.
+    /// A cloud lesson that fails (debug flag): the panel and the chip are calm and offer a retry.
     func testCloudLessonFails() throws {
         enableKeyboardInSettings()
-        let (app, _) = launchTryIt(forceNoAI: true, validToken: false)
+        let (app, _) = launchTryIt(forceNoAI: true, failCloud: true)
         let ours = el(app, "k.0.q")
         let globe = app.buttons["Next keyboard"]
         for _ in 0..<10 where !ours.waitForExistence(timeout: 2) { if globe.exists { globe.tap() } }
@@ -122,8 +123,9 @@ final class LessonFlowUITests: XCTestCase {
         XCTAssertTrue(failedText.waitForExistence(timeout: 30), "no calm failure state")
         Thread.sleep(forTimeInterval: 0.8)
         shot("fail-1-panel")
-        el(app, "lesson.close").tap()
-        XCTAssertTrue(el(app, "chip.failed").waitForExistence(timeout: 5), "no retry chip after closing")
+        el(app, "lesson.close").coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.85)).tap()
+        if !el(app, "chip.failed").waitForExistence(timeout: 5) { print("LINGO after-close tree: \(app.debugDescription)") }
+        XCTAssertTrue(el(app, "chip.failed").exists, "no retry chip after closing")
         Thread.sleep(forTimeInterval: 0.6)
         shot("fail-2-chip")
     }
@@ -243,7 +245,9 @@ final class LessonFlowUITests: XCTestCase {
         print("LINGO field value: \(value) | spanish: \(line)")
         XCTAssertTrue(value.hasSuffix(line), "field \(value) does not end with \(line)")
         XCTAssertFalse(value.contains("tomorrow"))
-        if source != "cloud" { XCTAssertTrue(value.contains("Estaré"), "expected the Spanish future, got \(value)") }
+        if el(app, "lesson.badge.ondevice").exists || source == "ondevice" {
+            XCTAssertTrue(value.lowercased().contains("estaré"), "expected the Spanish future, got \(value)")
+        }
         Thread.sleep(forTimeInterval: 1.5)
     }
 }

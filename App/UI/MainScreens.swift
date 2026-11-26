@@ -108,18 +108,22 @@ struct QuizHeroCard: View {
     let goal: Int
     let done: Bool
     let start: () -> Void
+    @Environment(\.dynamicTypeSize) private var typeSize
     var body: some View {
         let shape = RoundedRectangle(cornerRadius: 22, style: .continuous)
         ZStack(alignment: .bottomTrailing) {
             FurFill(shape: shape)
                 .overlay(BottomShade(shape: shape, color: Color(red: 18 / 255, green: 34 / 255, blue: 150 / 255).opacity(0.45), height: 4))
-            TildeView(mood: .cheer, cut: .up, size: 200)
-                .offset(x: 26, y: 24)
-                .clipShape(shape)
+            // At accessibility text sizes the words need the whole card, so Tilde steps out.
+            if !typeSize.isAccessibilitySize {
+                TildeView(mood: .cheer, cut: .up, size: 200)
+                    .offset(x: 26, y: 24)
+                    .clipShape(shape)
+            }
             VStack(alignment: .leading, spacing: 0) {
                 Text(done ? "Quiz done today" : "Today's quiz").font(FZ.T.caption).foregroundStyle(.white.opacity(0.85))
                 Text("\(words) words from your week").font(FZ.T.title).foregroundStyle(.white)
-                    .frame(maxWidth: 210, alignment: .leading).fixedSize(horizontal: false, vertical: true).padding(.top, 4)
+                    .frame(maxWidth: typeSize.isAccessibilitySize ? .infinity : 210, alignment: .leading).fixedSize(horizontal: false, vertical: true).padding(.top, 4)
                 HStack(spacing: 8) {
                     pill("\(goal) min"); pill("+20 XP")
                 }

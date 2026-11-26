@@ -36,6 +36,9 @@ enum CloudLesson {
     }
 
     static func generate(_ sentence: String) async throws -> Lesson {
+        #if DEBUG
+        if SharedFlags.debugFailCloud { throw CloudLessonError.debugForcedFailure }
+        #endif
         try configure()
         let t0 = Date()
         let ai = FirebaseAI.firebaseAI(backend: .googleAI())
@@ -60,7 +63,7 @@ enum CloudLesson {
         return lesson
     }
 
-    enum CloudLessonError: Error { case notConfigured, unreadable }
+    enum CloudLessonError: Error { case notConfigured, unreadable, debugForcedFailure }
 }
 
 #if !DEBUG
