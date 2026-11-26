@@ -602,8 +602,9 @@ struct ProfileScreen: View {
                             }
                         } else {
                             GroupRow(icon: "shield", tint: FZ.C.ice, label: "Account") {
+                                // Not fixed size: on SE the button shrinks a little so "Account" is never cut.
                                 AnyView(Button(account.busy ? "Opening…" : "Continue with Google") { Task { await account.continueWithGoogle() } }
-                                    .font(FZ.T.bodyBold).foregroundStyle(FZ.C.cobalt).fixedSize()
+                                    .font(FZ.T.bodyBold).foregroundStyle(FZ.C.cobalt).lineLimit(1).minimumScaleFactor(0.7)
                                     .accessibilityIdentifier("profile.google"))
                             }
                         }

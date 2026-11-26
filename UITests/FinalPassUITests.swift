@@ -35,7 +35,9 @@ final class FinalPassUITests: XCTestCase {
 
     /// One quiz per language: the agent plans it from that language's saved words; then a right answer is checked.
     func testQuizEachLanguage() throws {
-        for code in ["es", "ko", "zh", "ja"] {
+        for (i, code) in ["es", "ko", "zh", "ja"].enumerated() {
+            // Gemini's free tier allows 15 requests a minute; one planning run uses about 5.
+            if i > 0 { Thread.sleep(forTimeInterval: 20) }
             var app = launch(["-fzScreen", "15", "-fzLanguage", code])
             XCTAssertTrue(el(app, "quiz.check").waitForExistence(timeout: 120), "\(code): no quiz")
             Thread.sleep(forTimeInterval: 0.8)

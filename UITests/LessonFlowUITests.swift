@@ -65,8 +65,12 @@ final class LessonFlowUITests: XCTestCase {
         let ours = el(app, "k.0.q")
         let globe = app.buttons["Next keyboard"]
         for i in 0..<10 where !ours.waitForExistence(timeout: 2) {
+            // iOS shows a one-time "Quickly Change Keyboards" tip on some phones (SE); it covers the keys.
+            let tip = app.buttons["Continue"]
+            if tip.exists && app.staticTexts["Quickly Change Keyboards"].exists { tip.tap(); continue }
             if globe.exists { globe.tap() } else if i % 3 == 2 { field.tap() }
         }
+        if !ours.exists { print("LINGO switch tree: \(app.debugDescription)") }
         XCTAssertTrue(ours.exists, "Frizi keyboard not shown")
     }
 
@@ -134,7 +138,10 @@ final class LessonFlowUITests: XCTestCase {
         let (app, _) = launchTryIt(forceNoAI: true, failCloud: true)
         let ours = el(app, "k.0.q")
         let globe = app.buttons["Next keyboard"]
-        for _ in 0..<10 where !ours.waitForExistence(timeout: 2) { if globe.exists { globe.tap() } }
+        for _ in 0..<10 where !ours.waitForExistence(timeout: 2) {
+            if app.buttons["Continue"].exists && app.staticTexts["Quickly Change Keyboards"].exists { app.buttons["Continue"].tap(); continue }
+            if globe.exists { globe.tap() }
+        }
         typeKeys(app, "I'll be there tomorrow")
         let chip = el(app, "chip.teach")
         XCTAssertTrue(chip.waitForExistence(timeout: 10), "no chip")
@@ -214,7 +221,10 @@ final class LessonFlowUITests: XCTestCase {
         let (app, _) = launchTryIt(forceNoAI: true)
         let ours = el(app, "k.0.q")
         let globe = app.buttons["Next keyboard"]
-        for _ in 0..<5 where !ours.waitForExistence(timeout: 2) { if globe.exists { globe.tap() } }
+        for _ in 0..<5 where !ours.waitForExistence(timeout: 2) {
+            if app.buttons["Continue"].exists && app.staticTexts["Quickly Change Keyboards"].exists { app.buttons["Continue"].tap(); continue }
+            if globe.exists { globe.tap() }
+        }
         typeKeys(app, "I'll be there tomorrow")
         XCTAssertTrue(el(app, "chip.fullaccess").waitForExistence(timeout: 10), "no Full Access chip")
         XCTAssertFalse(el(app, "chip.teach").exists)
@@ -243,6 +253,9 @@ final class LessonFlowUITests: XCTestCase {
         let ours = el(app, "k.0.q")
         let globe = app.buttons["Next keyboard"]
         for i in 0..<10 where !ours.waitForExistence(timeout: 2) {
+            // iOS shows a one-time "Quickly Change Keyboards" tip on some phones (SE); it covers the keys.
+            let tip = app.buttons["Continue"]
+            if tip.exists && app.staticTexts["Quickly Change Keyboards"].exists { tip.tap(); continue }
             if globe.exists { globe.tap() } else if i % 3 == 2 { field.tap() }
         }
         XCTAssertTrue(ours.exists, "Frizi keyboard not shown")

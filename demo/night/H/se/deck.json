@@ -1,0 +1,34 @@
+[
+  {
+    "en" : "tomorrow",
+    "es" : "明日",
+    "lang" : "ja",
+    "reading" : "あした",
+    "savedAt" : "2026-11-26T21:36:34Z",
+    "strength" : 2
+  },
+  {
+    "en" : "tomorrow",
+    "es" : "明天",
+    "lang" : "zh",
+    "reading" : "míngtiān",
+    "savedAt" : "2026-11-26T21:35:21Z",
+    "strength" : 2
+  },
+  {
+    "en" : "tomorrow",
+    "es" : "내일",
+    "lang" : "ko",
+    "reading" : "naeil",
+    "savedAt" : "2026-11-26T21:34:10Z",
+    "strength" : 2
+  },
+  {
+    "en" : "tomorrow",
+    "es" : "Mañana",
+    "lang" : "es",
+    "reviewAt" : "2026-11-27T18:30:00Z",
+    "savedAt" : "2026-11-26T21:31:19Z",
+    "strength" : 1
+  }
+]

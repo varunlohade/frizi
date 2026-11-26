@@ -1,0 +1,86 @@
+=== LessonFlowUITests/testGoogleSheetOpens 
+Test Case '-[HybridLingoUITests.LessonFlowUITests testGoogleSheetOpens]' passed (16.498 seconds).
+** TEST EXECUTE SUCCEEDED **
+=== LessonFlowUITests/testChipRules 
+/Users/varun/hybrid-lingo/UITests/LessonFlowUITests.swift:70: error: -[HybridLingoUITests.LessonFlowUITests testChipRules] : XCTAssertTrue failed - Frizi keyboard not shown
+Test Case '-[HybridLingoUITests.LessonFlowUITests testChipRules]' failed (57.055 seconds).
+** TEST EXECUTE FAILED **
+=== LessonFlowUITests/testCloudLessonFails 
+/Users/varun/hybrid-lingo/UITests/LessonFlowUITests.swift:99: error: -[HybridLingoUITests.LessonFlowUITests testCloudLessonFails] : XCTAssertTrue failed - no key I
+Test Case '-[HybridLingoUITests.LessonFlowUITests testCloudLessonFails]' failed (52.142 seconds).
+** TEST EXECUTE FAILED **
+=== LessonFlowUITests/testCloudNeedsFullAccess 
+/Users/varun/hybrid-lingo/UITests/LessonFlowUITests.swift:99: error: -[HybridLingoUITests.LessonFlowUITests testCloudNeedsFullAccess] : XCTAssertTrue failed - no key I
+Test Case '-[HybridLingoUITests.LessonFlowUITests testCloudNeedsFullAccess]' failed (43.157 seconds).
+** TEST EXECUTE FAILED **
+=== LessonFlowUITests/testFullLesson 
+/Users/varun/hybrid-lingo/UITests/LessonFlowUITests.swift:248: error: -[HybridLingoUITests.LessonFlowUITests testFullLesson] : XCTAssertTrue failed - Frizi keyboard not shown
+Test Case '-[HybridLingoUITests.LessonFlowUITests testFullLesson]' failed (53.414 seconds).
+** TEST EXECUTE FAILED **
+=== LessonFlowUITests/testLanguages 
+/Users/varun/hybrid-lingo/UITests/LessonFlowUITests.swift:248: error: -[HybridLingoUITests.LessonFlowUITests testLanguages] : XCTAssertTrue failed - Frizi keyboard not shown
+Test Case '-[HybridLingoUITests.LessonFlowUITests testLanguages]' failed (50.199 seconds).
+** TEST EXECUTE FAILED **
+=== FinalPassUITests/testQuizEachLanguage 
+/Users/varun/hybrid-lingo/UITests/FinalPassUITests.swift:40: error: -[HybridLingoUITests.FinalPassUITests testQuizEachLanguage] : XCTAssertTrue failed - es: no quiz
+/Users/varun/hybrid-lingo/UITests/FinalPassUITests.swift:45: error: -[HybridLingoUITests.FinalPassUITests testQuizEachLanguage] : XCTAssertTrue failed - es: no grade
+/Users/varun/hybrid-lingo/UITests/FinalPassUITests.swift:40: error: -[HybridLingoUITests.FinalPassUITests testQuizEachLanguage] : XCTAssertTrue failed - ko: no quiz
+/Users/varun/hybrid-lingo/UITests/FinalPassUITests.swift:45: error: -[HybridLingoUITests.FinalPassUITests testQuizEachLanguage] : XCTAssertTrue failed - ko: no grade
+/Users/varun/hybrid-lingo/UITests/FinalPassUITests.swift:40: error: -[HybridLingoUITests.FinalPassUITests testQuizEachLanguage] : XCTAssertTrue failed - zh: no quiz
+/Users/varun/hybrid-lingo/UITests/FinalPassUITests.swift:45: error: -[HybridLingoUITests.FinalPassUITests testQuizEachLanguage] : XCTAssertTrue failed - zh: no grade
+/Users/varun/hybrid-lingo/UITests/FinalPassUITests.swift:40: error: -[HybridLingoUITests.FinalPassUITests testQuizEachLanguage] : XCTAssertTrue failed - ja: no quiz
+/Users/varun/hybrid-lingo/UITests/FinalPassUITests.swift:45: error: -[HybridLingoUITests.FinalPassUITests testQuizEachLanguage] : XCTAssertTrue failed - ja: no grade
+Test Case '-[HybridLingoUITests.FinalPassUITests testQuizEachLanguage]' failed (1002.428 seconds).
+** TEST EXECUTE FAILED **
+=== FinalPassUITests/testRealDeckMistake 
+/Users/varun/hybrid-lingo/UITests/FinalPassUITests.swift:60: error: -[HybridLingoUITests.FinalPassUITests testRealDeckMistake] : XCTAssertTrue failed - no quiz
+/Users/varun/hybrid-lingo/UITests/FinalPassUITests.swift:62: error: -[HybridLingoUITests.FinalPassUITests testRealDeckMistake] : Failed to tap Button (Element at index 18446744073709551615): No matches found for Elements matching predicate 'identifier BEGINSWITH "key."' from input {(
+Test Case '-[HybridLingoUITests.FinalPassUITests testRealDeckMistake]' failed (125.292 seconds).
+** TEST EXECUTE FAILED **
+=== FinalPassUITests/testScreens 
+Test Case '-[HybridLingoUITests.FinalPassUITests testScreens]' passed (98.545 seconds).
+** TEST EXECUTE SUCCEEDED **
+--- rerun after dismissing the iOS keyboard tip in tests
+=== LessonFlowUITests/testChipRules 
+Test Case '-[HybridLingoUITests.LessonFlowUITests testChipRules]' passed (60.481 seconds).
+** TEST EXECUTE SUCCEEDED **
+=== LessonFlowUITests/testCloudLessonFails 
+LINGO close frame=(14.0, 365.5, 32.0, 32.0) hittable=true
+LINGO close: top of the button ignored the tap; trying its bottom
+/Users/varun/hybrid-lingo/UITests/LessonFlowUITests.swift:159: error: -[HybridLingoUITests.LessonFlowUITests testCloudLessonFails] : failed - the top of the close button ignored the tap
+Test Case '-[HybridLingoUITests.LessonFlowUITests testCloudLessonFails]' failed (72.681 seconds).
+** TEST EXECUTE FAILED **
+=== LessonFlowUITests/testFullLesson 
+LINGO chipToCardMs=3203
+LINGO lesson badge ondevice=false cloud=true
+LINGO field value: Mañana estaré allí | spanish: Mañana estaré allí
+Test Case '-[HybridLingoUITests.LessonFlowUITests testFullLesson]' passed (91.728 seconds).
+** TEST EXECUTE SUCCEEDED **
+=== LessonFlowUITests/testLanguages 
+LINGO chipToCardMs=7229
+LINGO lesson badge ondevice=false cloud=true
+LINGO field value: Mañana estaré allí | spanish: Mañana estaré allí
+LINGO chipToCardMs=3187
+LINGO lesson badge ondevice=false cloud=true
+LINGO field value: 내일 거기에 있을게 | spanish: 내일 거기에 있을게
+LINGO chipToCardMs=3166
+LINGO lesson badge ondevice=false cloud=true
+LINGO field value: 我明天去。 | spanish: 我明天去。
+LINGO chipToCardMs=3157
+LINGO lesson badge ondevice=false cloud=true
+LINGO field value: 明日そこに行くよ | spanish: 明日そこに行くよ
+Test Case '-[HybridLingoUITests.LessonFlowUITests testLanguages]' passed (310.508 seconds).
+** TEST EXECUTE SUCCEEDED **
+=== FinalPassUITests/testQuizEachLanguage 
+Test Case '-[HybridLingoUITests.FinalPassUITests testQuizEachLanguage]' passed (82.303 seconds).
+** TEST EXECUTE SUCCEEDED **
+=== FinalPassUITests/testRealDeckMistake 
+Test Case '-[HybridLingoUITests.FinalPassUITests testRealDeckMistake]' passed (27.835 seconds).
+** TEST EXECUTE SUCCEEDED **
+=== LessonFlowUITests/testCloudNeedsFullAccess 
+Test Case '-[HybridLingoUITests.LessonFlowUITests testCloudNeedsFullAccess]' passed (106.443 seconds).
+** TEST EXECUTE SUCCEEDED **
+=== FinalPassUITests/testScreens 
+Test Case '-[HybridLingoUITests.FinalPassUITests testScreens]' passed (109.212 seconds).
+** TEST EXECUTE SUCCEEDED **
+DONE
