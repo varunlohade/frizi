@@ -1,0 +1,531 @@
+import SwiftUI
+
+enum MainRoute: Hashable { case deck, progress, profile }
+
+/// After onboarding: Home with Deck, Progress and Profile pushed; the quiz in a full-screen cover.
+struct MainView: View {
+    @EnvironmentObject var app: AppState
+    @State var path: [MainRoute] = []
+    @State var quiz = false
+
+    var body: some View {
+        NavigationStack(path: $path) {
+            HomeScreen(open: { path.append($0) }, startQuiz: { quiz = true })
+                .navigationDestination(for: MainRoute.self) { r in
+                    Group {
+                        switch r {
+                        case .deck: DeckScreen(startQuiz: { quiz = true })
+                        case .progress: ProgressScreen()
+                        case .profile: ProfileScreen()
+                        }
+                    }
+                    .toolbar(.hidden, for: .navigationBar)
+                }
+                .toolbar(.hidden, for: .navigationBar)
+        }
+        .fullScreenCover(isPresented: $quiz) { QuizFlow(close: { quiz = false; app.reloadDeck() }) }
+    }
+}
+
+/// Back arrow and an optional trailing link, 44 pt tall.
+struct PlainNav: View {
+    var trailing: String? = nil
+    @Environment(\.dismiss) private var dismiss
+    var body: some View {
+        HStack {
+            Button { dismiss() } label: { FZIcon(name: "back", size: 24).frame(width: 30, height: 30) }
+                .accessibilityLabel("Back").accessibilityIdentifier("nav.back")
+            Spacer()
+            if let trailing { Text(trailing).font(.system(size: 17, weight: .heavy, design: .rounded)).foregroundStyle(FZ.C.cobalt) }
+        }
+        .padding(.horizontal, FZ.gutter).frame(height: 44)
+    }
+}
+
+// MARK: - 14 Home
+
+struct HomeScreen: View {
+    @EnvironmentObject var app: AppState
+    let open: (MainRoute) -> Void
+    let startQuiz: () -> Void
+    @State private var typed = ""
+
+    var body: some View {
+        ZStack(alignment: .bottom) {
+            ScrollView {
+                VStack(alignment: .leading, spacing: 0) {
+                    HStack(spacing: 10) {
+                        Button { open(.progress) } label: { statChip("flame", "tang", "\(app.streak)", FZ.C.tangerine, FZ.C.tangerineTint) }
+                            .accessibilityIdentifier("home.streak")
+                        statChip("gem", "", "\(app.weekXP)", FZ.C.cobalt, FZ.C.ice)
+                        Spacer()
+                        Button { open(.profile) } label: {
+                            Image("art.tilde-idle-head").resizable().scaledToFit().frame(width: 56).offset(y: 6)
+                                .frame(width: 40, height: 40).background(FZ.C.cobaltDeep).clipShape(Circle())
+                        }
+                        .accessibilityLabel("Profile").accessibilityIdentifier("home.profile")
+                    }
+                    .padding(.top, 8)
+                    Text("Today").fzDisplay().padding(.top, 18)
+                    Text(Date.now, format: .dateTime.weekday(.wide).month(.abbreviated).day()).font(FZ.T.body).foregroundStyle(FZ.C.ink3)
+                    QuizHeroCard(words: min(8, app.deck.count), goal: app.goalMinutes, done: app.quizDoneToday, start: startQuiz).padding(.top, 16)
+                    DailyCard(app: app).padding(.top, 12)
+                    HStack(alignment: .firstTextBaseline, spacing: 10) {
+                        Text("Your deck").font(.system(size: 17, weight: .heavy, design: .rounded)).foregroundStyle(FZ.C.ink)
+                        Text("\(app.deck.count) words").font(FZ.T.caption).foregroundStyle(FZ.C.ink3)
+                        Spacer()
+                        Button("See all") { open(.deck) }.font(.system(size: 17, weight: .heavy, design: .rounded)).foregroundStyle(FZ.C.cobalt)
+                            .accessibilityIdentifier("home.seeall")
+                    }
+                    .padding(.top, 24)
+                    HStack(spacing: 10) {
+                        ForEach(app.deck.prefix(3)) { w in WordCard(word: w, compact: true) }
+                    }
+                    .padding(.top, 10)
+                    Color.clear.frame(height: 100)
+                }
+                .padding(.horizontal, FZ.gutter)
+            }
+            .scrollIndicators(.hidden)
+            GlassPromptBar(text: $typed)
+                .padding(.horizontal, 16).padding(.bottom, 0)
+        }
+        .background(Color.white.ignoresSafeArea())
+    }
+
+    private func statChip(_ icon: String, _ variant: String, _ value: String, _ ink: Color, _ bg: Color) -> some View {
+        HStack(spacing: 8) {
+            FZIcon(name: icon, variant: variant, size: 22)
+            Text(value).font(.system(size: 17, weight: .heavy, design: .rounded)).monospacedDigit().foregroundStyle(ink)
+        }
+        .padding(.horizontal, 14).frame(height: 34)
+        .background(bg, in: Capsule())
+    }
+}
+
+struct QuizHeroCard: View {
+    let words: Int
+    let goal: Int
+    let done: Bool
+    let start: () -> Void
+    var body: some View {
+        let shape = RoundedRectangle(cornerRadius: 28, style: .continuous)
+        ZStack(alignment: .bottomTrailing) {
+            FurFill(shape: shape)
+                .overlay(BottomShade(shape: shape, color: Color(red: 18 / 255, green: 34 / 255, blue: 150 / 255).opacity(0.45), height: 4))
+            TildeView(mood: .cheer, cut: .up, size: 200)
+                .offset(x: 26, y: 24)
+                .clipShape(shape)
+            VStack(alignment: .leading, spacing: 0) {
+                Text(done ? "Quiz done today" : "Today's quiz").font(FZ.T.caption).foregroundStyle(.white.opacity(0.85))
+                Text("\(words) words from\nyour week").font(FZ.T.title).foregroundStyle(.white).fixedSize().padding(.top, 4)
+                HStack(spacing: 8) {
+                    pill("\(goal) min"); pill("+20 XP")
+                }
+                .padding(.top, 12)
+                Button(done ? "Practise again" : "Start quiz", action: start)
+                    .buttonStyle(PillButtonStyle(kind: .white, height: 44))
+                    .frame(width: 150)
+                    .padding(.top, 16)
+                    .accessibilityIdentifier("home.startquiz")
+            }
+            .padding(20)
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+        }
+        .frame(height: 218)
+        .shadow(color: FZ.C.cobalt.opacity(0.25), radius: 8, y: 8)
+    }
+    private func pill(_ t: String) -> some View {
+        Text(t).font(FZ.T.caption).foregroundStyle(.white).padding(.horizontal, 12).frame(height: 30).background(.white.opacity(0.2), in: Capsule())
+    }
+}
+
+/// Goal ring, "1 min to go" and the week row.
+struct DailyCard: View {
+    @ObservedObject var app: AppState
+    var body: some View {
+        let doneMin = app.quizDoneToday ? app.goalMinutes : max(0, app.goalMinutes - 1)
+        VStack(spacing: 16) {
+            HStack(spacing: 16) {
+                ZStack {
+                    Circle().stroke(FZ.C.tangerineTint, lineWidth: 8)
+                    Circle().trim(from: 0, to: CGFloat(doneMin) / CGFloat(max(1, app.goalMinutes))).stroke(FZ.C.tangerine, style: StrokeStyle(lineWidth: 8, lineCap: .round))
+                        .rotationEffect(.degrees(-90))
+                    Text("\(doneMin)/\(app.goalMinutes)").font(.system(size: 17, weight: .heavy, design: .rounded)).monospacedDigit().foregroundStyle(FZ.C.ink)
+                }
+                .frame(width: 54, height: 54)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(app.quizDoneToday ? "Goal met today" : "\(app.goalMinutes - doneMin) min to go").font(.system(size: 17, weight: .heavy, design: .rounded)).foregroundStyle(FZ.C.ink)
+                    Text("Keep your \(app.streak)-day streak").font(FZ.T.body).foregroundStyle(FZ.C.ink3)
+                }
+                Spacer()
+            }
+            WeekRow(doneToday: app.quizDoneToday, size: 32)
+        }
+        .padding(16)
+        .background(FZ.C.frost, in: RoundedRectangle(cornerRadius: 22, style: .continuous))
+    }
+}
+
+/// M to S. Monday to yesterday come from DemoData; today is real.
+struct WeekRow: View {
+    let doneToday: Bool
+    var size: CGFloat = 32
+    var popIn = false
+    @State private var shown = 7
+
+    private var todayIndex: Int { (Calendar(identifier: .iso8601).component(.weekday, from: Date()) + 5) % 7 }
+
+    var body: some View {
+        let labels = ["M", "T", "W", "T", "F", "S", "S"]
+        HStack {
+            ForEach(0..<7, id: \.self) { i in
+                let isToday = i == todayIndex
+                let done = i < todayIndex ? i >= todayIndex - DemoData.streakBeforeToday : (isToday && doneToday)
+                VStack(spacing: 8) {
+                    Text(labels[i]).font(FZ.T.caption).foregroundStyle(isToday ? FZ.C.tangerine : FZ.C.ink3)
+                    ZStack {
+                        if done {
+                            Circle().fill(LinearGradient(colors: [Color(hex: 0xFF8A3D), FZ.C.tangerine], startPoint: .top, endPoint: .bottom))
+                            FZIcon(name: "check", variant: "white", size: size * 0.55)
+                        } else if isToday {
+                            Circle().fill(.white).overlay(Circle().stroke(FZ.C.tangerine, lineWidth: 3))
+                            FZIcon(name: "flame", variant: "tang", size: size * 0.5)
+                        } else {
+                            Circle().fill(FZ.C.track)
+                        }
+                    }
+                    .frame(width: size, height: size)
+                    .scaleEffect(i < shown ? (isToday && popIn ? 1.1 : 1) : 0.4)
+                    .opacity(i < shown ? 1 : 0)
+                }
+                .frame(maxWidth: .infinity)
+            }
+        }
+        .onAppear {
+            guard popIn else { return }
+            shown = 0
+            for i in 0..<7 {
+                withAnimation(.spring(response: 0.35, dampingFraction: 0.55).delay(0.3 + Double(i) * 0.06 + (i == todayIndex ? 0.15 : 0))) { shown = i + 1 }
+            }
+        }
+    }
+}
+
+struct WordCard: View {
+    let word: SavedWord
+    var compact = false
+    var body: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            ZStack {
+                RoundedRectangle(cornerRadius: 16, style: .continuous).fill(.white)
+                if let p = word.picture {
+                    Image("word.\(p)").resizable().scaledToFit().padding(compact ? 6 : 10)
+                } else {
+                    Text(word.es.prefix(1).uppercased()).font(FZ.T.display).foregroundStyle(FZ.C.cobalt)
+                }
+            }
+            .frame(height: compact ? 64 : 92)
+            .padding(8)
+            HStack(alignment: .bottom) {
+                VStack(alignment: .leading, spacing: 0) {
+                    Text(word.es).font(.system(size: compact ? 17 : 17, weight: .heavy, design: .rounded)).foregroundStyle(FZ.C.ink).lineLimit(1).minimumScaleFactor(0.8)
+                    Text(word.en).font(FZ.T.caption).foregroundStyle(FZ.C.ink3).lineLimit(1)
+                }
+                Spacer(minLength: 2)
+                StrengthBars(level: word.strength, size: 14)
+            }
+            .padding(.horizontal, 12).padding(.bottom, 12).padding(.top, 2)
+        }
+        .background(FZ.C.frost, in: RoundedRectangle(cornerRadius: 22, style: .continuous))
+    }
+}
+
+struct GlassPromptBar: View {
+    @Binding var text: String
+    var body: some View {
+        HStack(spacing: 10) {
+            Image("art.tilde-glyph").resizable().scaledToFit().frame(width: 36)
+            TextField("Type anything to learn it…", text: $text).font(.system(size: 17, weight: .semibold, design: .rounded))
+            Button {} label: {
+                FurFill(shape: Circle()).frame(width: 44, height: 44).overlay(FZIcon(name: "send", variant: "white", size: 20))
+            }
+            .accessibilityLabel("Learn it")
+        }
+        .padding(.leading, 10).padding(.trailing, 8)
+        .frame(height: 60)
+        .background(.ultraThinMaterial, in: Capsule())
+        .background(.white.opacity(0.6), in: Capsule())
+        .overlay(Capsule().stroke(Color.black.opacity(0.06), lineWidth: 1))
+        .shadow(color: Color(hex: 0x141E5A).opacity(0.12), radius: 12, y: 8)
+    }
+}
+
+// MARK: - 17 Deck
+
+struct DeckScreen: View {
+    @EnvironmentObject var app: AppState
+    let startQuiz: () -> Void
+    @State private var filter = 0
+
+    private var learning: [SavedWord] { app.deck.filter { $0.strength < 4 } }
+    private var known: [SavedWord] { app.deck.filter { $0.strength >= 4 } }
+    private var shown: [SavedWord] { [app.deck, learning, known][filter] }
+
+    var body: some View {
+        ZStack(alignment: .bottom) {
+            VStack(spacing: 0) {
+                PlainNav(trailing: "Select")
+                ScrollView {
+                    VStack(alignment: .leading, spacing: 0) {
+                        Text("Your deck").fzDisplay().padding(.top, 8)
+                        Text("\(app.deck.count) words, all from your own messages").font(FZ.T.body).foregroundStyle(FZ.C.ink3)
+                        Segmented(labels: ["All \(app.deck.count)", "Learning \(learning.count)", "Known \(known.count)"], selection: $filter).padding(.top, 16)
+                        HStack {
+                            Text("This week").font(.system(size: 17, weight: .heavy, design: .rounded)).foregroundStyle(FZ.C.ink)
+                            Spacer()
+                            Text("Strength").font(FZ.T.caption).foregroundStyle(FZ.C.ink3)
+                            StrengthBars(level: 3, size: 16)
+                        }
+                        .padding(.top, 22).padding(.bottom, 10)
+                        LazyVGrid(columns: [GridItem(.flexible(), spacing: 10), GridItem(.flexible(), spacing: 10)], spacing: 10) {
+                            ForEach(shown) { w in WordCard(word: w) }
+                        }
+                        Color.clear.frame(height: 100)
+                    }
+                    .padding(.horizontal, FZ.gutter)
+                }
+                .scrollIndicators(.hidden)
+            }
+            HStack {
+                Text("\(learning.count) words to review").font(.system(size: 17, weight: .heavy, design: .rounded)).foregroundStyle(FZ.C.ink)
+                Spacer()
+                Button(action: startQuiz) { Text("Review").fixedSize() }.buttonStyle(PillButtonStyle(kind: .primary, height: 44)).frame(width: 116)
+            }
+            .padding(.leading, 20).padding(.trailing, 8)
+            .frame(height: 60)
+            .background(.ultraThinMaterial, in: Capsule())
+            .background(.white.opacity(0.6), in: Capsule())
+            .overlay(Capsule().stroke(Color.black.opacity(0.06), lineWidth: 1))
+            .shadow(color: Color(hex: 0x141E5A).opacity(0.12), radius: 12, y: 8)
+            .padding(.horizontal, 16)
+        }
+        .background(Color.white.ignoresSafeArea())
+        .onAppear { app.reloadDeck() }
+    }
+}
+
+struct Segmented: View {
+    let labels: [String]
+    @Binding var selection: Int
+    var track: Color = FZ.C.frost
+    @Namespace private var ns
+    var body: some View {
+        HStack(spacing: 0) {
+            ForEach(labels.indices, id: \.self) { i in
+                Button { withAnimation(.spring(response: 0.3, dampingFraction: 0.8)) { selection = i } } label: {
+                    Text(labels[i]).font(FZ.T.bodyBold).foregroundStyle(selection == i ? FZ.C.ink : FZ.C.ink3)
+                        .frame(maxWidth: .infinity, minHeight: 34)
+                        .background {
+                            if selection == i {
+                                RoundedRectangle(cornerRadius: 12, style: .continuous).fill(.white)
+                                    .shadow(color: .black.opacity(0.1), radius: 2, y: 2)
+                                    .matchedGeometryEffect(id: "seg", in: ns)
+                            }
+                        }
+                }
+                .buttonStyle(.plain)
+            }
+        }
+        .padding(3)
+        .background(track, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+    }
+}
+
+// MARK: - 18 Progress
+
+struct ProgressScreen: View {
+    @EnvironmentObject var app: AppState
+    @State private var range = 0
+    @State private var grow = false
+
+    var body: some View {
+        let todayIdx = (Calendar(identifier: .iso8601).component(.weekday, from: Date()) + 5) % 7
+        let values: [Int] = (0..<7).map { i in i < todayIdx ? DemoData.weekXP[safe: i - (todayIdx - DemoData.weekXP.count)] ?? 0 : (i == todayIdx ? app.xpToday : 0) }
+        let maxV = max(50, values.max() ?? 0)
+        VStack(spacing: 0) {
+            PlainNav()
+            ScrollView {
+                VStack(alignment: .leading, spacing: 0) {
+                    Text("Progress").fzDisplay().padding(.top, 8)
+                    Segmented(labels: ["Week", "Month", "All time"], selection: $range, track: Color(hex: 0xE6E9F0)).padding(.top, 14)
+                    VStack(alignment: .leading, spacing: 0) {
+                        HStack {
+                            Text("XP this week").font(.system(size: 17, weight: .heavy, design: .rounded)).foregroundStyle(FZ.C.ink)
+                            Spacer()
+                            Text("\(app.weekXP) XP").font(.system(size: 17, weight: .heavy, design: .rounded)).foregroundStyle(FZ.C.cobalt).monospacedDigit()
+                        }
+                        HStack(spacing: 14) {
+                            legend(FZ.C.cobalt, "Today"); legend(Color(hex: 0xC3D3FF), "Past days")
+                            HStack(spacing: 6) {
+                                Rectangle().fill(FZ.C.tangerine).frame(width: 14, height: 2.5)
+                                Text("Daily goal 20 XP")
+                            }
+                        }
+                        .font(FZ.T.caption).foregroundStyle(FZ.C.ink3).padding(.top, 4)
+                        GeometryReader { g in
+                            let h = g.size.height - 30
+                            ZStack(alignment: .topLeading) {
+                                HStack(alignment: .bottom) {
+                                    ForEach(0..<7, id: \.self) { i in
+                                        VStack(spacing: 10) {
+                                            ZStack(alignment: .bottom) {
+                                                Capsule().fill(FZ.C.frost)
+                                                Capsule().fill(i == todayIdx ? FZ.C.cobalt : Color(hex: 0xC3D3FF))
+                                                    .frame(height: grow ? max(26, h * CGFloat(values[i]) / CGFloat(maxV)) : 26)
+                                                    .opacity(i > todayIdx ? 0 : 1)
+                                            }
+                                            .frame(width: 26, height: h)
+                                            Text(["M", "T", "W", "T", "F", "S", "S"][i]).font(FZ.T.caption).foregroundStyle(i == todayIdx ? FZ.C.cobalt : FZ.C.ink3)
+                                        }
+                                        .frame(maxWidth: .infinity)
+                                    }
+                                }
+                                Path { p in let y = h - h * 20 / CGFloat(maxV); p.move(to: CGPoint(x: 0, y: y)); p.addLine(to: CGPoint(x: g.size.width, y: y)) }
+                                    .stroke(FZ.C.tangerine, style: StrokeStyle(lineWidth: 2.5, dash: [8, 6]))
+                            }
+                        }
+                        .frame(height: 190)
+                        .padding(.top, 20)
+                    }
+                    .padding(16)
+                    .background(.white, in: RoundedRectangle(cornerRadius: 22, style: .continuous))
+                    .padding(.top, 18)
+                    Text("At a glance").font(.system(size: 14, weight: .bold, design: .rounded)).foregroundStyle(FZ.C.ink3).padding(.top, 26).padding(.leading, 6).padding(.bottom, 8)
+                    VStack(spacing: 0) {
+                        GroupRow(icon: "flame", variant: "tang", tint: FZ.C.tangerineTint, label: "Streak", value: "\(app.streak) days")
+                        GroupRow(icon: "trophy", tint: FZ.C.ice, label: "Best streak", value: "\(max(app.streak, DemoData.bestStreak)) days")
+                        GroupRow(icon: "cards", tint: FZ.C.ice, label: "Words saved", value: "\(app.deck.count)", chevron: true)
+                        GroupRow(icon: "star", tint: FZ.C.ice, label: "Known", value: "\(app.deck.filter { $0.strength >= 4 }.count)", chevron: true)
+                        GroupRow(icon: "clock", variant: "tang", tint: FZ.C.tangerineTint, label: "Time this week", value: "\(DemoData.minutesThisWeek) min", last: true)
+                    }
+                    .padding(.horizontal, 16)
+                    .background(.white, in: RoundedRectangle(cornerRadius: 20, style: .continuous))
+                }
+                .padding(.horizontal, FZ.gutter)
+                .padding(.bottom, 40)
+            }
+        }
+        .background(FZ.C.groupedPage.ignoresSafeArea())
+        .onAppear { withAnimation(.spring(response: 0.6, dampingFraction: 0.8).delay(0.1)) { grow = true } }
+    }
+
+    private func legend(_ c: Color, _ t: String) -> some View {
+        HStack(spacing: 6) { RoundedRectangle(cornerRadius: 3).fill(c).frame(width: 12, height: 12); Text(t) }
+    }
+}
+
+extension Array {
+    subscript(safe i: Int) -> Element? { indices.contains(i) ? self[i] : nil }
+}
+
+struct GroupRow<Trailing: View>: View {
+    let icon: String
+    var variant = ""
+    let tint: Color
+    let label: String
+    @ViewBuilder var trailing: Trailing
+    var last = false
+    var body: some View {
+        HStack(spacing: 14) {
+            IconBox(name: icon, variant: variant, bg: tint, box: 40, icon: 22, radius: 12)
+            Text(label).font(FZ.T.bodyBold).foregroundStyle(FZ.C.ink).lineLimit(1).minimumScaleFactor(0.85).layoutPriority(1)
+            Spacer(minLength: 4)
+            trailing
+        }
+        .frame(height: 60)
+        .overlay(alignment: .bottom) { if !last { Rectangle().fill(Color(hex: 0xEEF0F5)).frame(height: 1).padding(.leading, 54) } }
+    }
+}
+
+extension GroupRow where Trailing == AnyView {
+    init(icon: String, variant: String = "", tint: Color, label: String, value: String, chevron: Bool = false, last: Bool = false) {
+        self.init(icon: icon, variant: variant, tint: tint, label: label, trailing: {
+            AnyView(HStack(spacing: 10) {
+                Text(value).font(FZ.T.bodyBold).foregroundStyle(FZ.C.ink3).monospacedDigit().fixedSize()
+                if chevron { FZIcon(name: "chev", size: 20) }
+            })
+        }, last: last)
+    }
+}
+
+// MARK: - 19 Profile
+
+struct ProfileScreen: View {
+    @EnvironmentObject var app: AppState
+    @State private var keyboardOn = KeyboardStatus.isAdded
+    var body: some View {
+        VStack(spacing: 0) {
+            PlainNav(trailing: "Edit")
+            ScrollView {
+                VStack(spacing: 0) {
+                    Image("art.tilde-idle-head").resizable().scaledToFit().frame(width: 132).offset(y: 14)
+                        .frame(width: 96, height: 96).background(FZ.C.cobaltDeep).clipShape(Circle())
+                        .overlay(Circle().stroke(.white, lineWidth: 4)).padding(4)
+                        .background(Circle().fill(Color(hex: 0xDCE6FF)))
+                    Text(DemoData.profileName).fzTitle().padding(.top, 10)
+                    Text("Learning Spanish since \(Date.now.formatted(.dateTime.month(.wide)))").font(FZ.T.body).foregroundStyle(FZ.C.ink3)
+                    HStack(spacing: 0) {
+                        stat("flame", "tang", "\(app.streak)", "Day streak")
+                        Divider().frame(height: 44)
+                        stat("cards", "", "\(app.deck.count)", "Words")
+                        Divider().frame(height: 44)
+                        stat("gem", "", "\(app.totalXP)", "Total XP")
+                    }
+                    .padding(.vertical, 14)
+                    .background(.white, in: RoundedRectangle(cornerRadius: 22, style: .continuous))
+                    .padding(.top, 18)
+                    group("Learning") {
+                        GroupRow(icon: "clock", variant: "tang", tint: FZ.C.tangerineTint, label: "Daily goal", value: "\(app.goalMinutes) min", chevron: true)
+                        GroupRow(icon: "bell", variant: "tang", tint: FZ.C.tangerineTint, label: "Nudge at \(app.nudgeLabel)") {
+                            AnyView(Toggle("", isOn: $app.nudgesOn).labelsHidden().tint(FZ.C.cobalt))
+                        }
+                        GroupRow(icon: "level", tint: FZ.C.ice, label: "Level", value: app.level.short, chevron: true, last: true)
+                    }
+                    group("Keyboard and AI") {
+                        GroupRow(icon: "keyboard", tint: FZ.C.ice, label: "Frizi keyboard") {
+                            AnyView(Text(keyboardOn ? "Active" : "Off").font(FZ.T.bodyBold).foregroundStyle(keyboardOn ? FZ.C.iceInk : FZ.C.ink3)
+                                .padding(.horizontal, 12).frame(height: 34).background(keyboardOn ? FZ.C.ice : FZ.C.track, in: RoundedRectangle(cornerRadius: 10)))
+                        }
+                        GroupRow(icon: "phone", tint: FZ.C.ice, label: "On-device first") {
+                            AnyView(Toggle("", isOn: $app.onDeviceFirst).labelsHidden().tint(FZ.C.cobalt))
+                        }
+                        GroupRow(icon: "cloud", variant: "cloud", tint: FZ.C.cloudFill, label: "Cloud explanations", value: "Ask first", chevron: true, last: true)
+                    }
+                }
+                .padding(.horizontal, FZ.gutter)
+                .padding(.bottom, 40)
+            }
+        }
+        .background(FZ.C.groupedPage.ignoresSafeArea())
+        .onAppear { keyboardOn = KeyboardStatus.isAdded }
+    }
+
+    private func stat(_ icon: String, _ v: String, _ value: String, _ label: String) -> some View {
+        VStack(spacing: 2) {
+            HStack(spacing: 6) { FZIcon(name: icon, variant: v, size: 24); Text(value).font(FZ.T.title).monospacedDigit().foregroundStyle(FZ.C.ink) }
+            Text(label).font(FZ.T.caption).foregroundStyle(FZ.C.ink3)
+        }
+        .frame(maxWidth: .infinity)
+    }
+
+    private func group<C: View>(_ title: String, @ViewBuilder _ c: () -> C) -> some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Text(title).font(.system(size: 14, weight: .bold, design: .rounded)).foregroundStyle(FZ.C.ink3).padding(.leading, 6)
+            VStack(spacing: 0) { c() }
+                .padding(.horizontal, 16)
+                .background(.white, in: RoundedRectangle(cornerRadius: 20, style: .continuous))
+        }
+        .padding(.top, 24)
+    }
+}

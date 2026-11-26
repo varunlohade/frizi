@@ -1,0 +1,254 @@
+import SwiftUI
+import UIKit
+
+struct SetupHeader: View {
+    let step: Int
+    let title: String
+    let subtitle: String
+    var body: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            Text("Keyboard setup, step \(step) of 3").font(.system(size: 14, weight: .heavy, design: .rounded)).foregroundStyle(FZ.C.cobalt)
+            Text(title).fzTitle()
+            Text(subtitle).font(FZ.T.body).foregroundStyle(FZ.C.ink2).fixedSize(horizontal: false, vertical: true)
+        }
+        .padding(.top, 26)
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
+}
+
+enum KeyboardStatus {
+    /// True when the Frizi keyboard is in the user's keyboard list.
+    static var isAdded: Bool {
+        UITextInputMode.activeInputModes.contains { ($0.value(forKey: "identifier") as? String)?.contains("com.hybridlingo.app.keyboard") == true }
+    }
+    static func openSettings() {
+        if let url = URL(string: UIApplication.openSettingsURLString) { UIApplication.shared.open(url) }
+    }
+}
+
+// MARK: - 08 Add the keyboard
+
+struct KeyboardAddScreen: View {
+    let next: () -> Void
+    @Environment(\.scenePhase) private var phase
+    private let steps: [(String, String, Bool)] = [("Settings", "gear", false), ("General", "gear", false), ("Keyboard", "keyboard", false),
+                                                   ("Keyboards", "keyboard", false), ("Add New Keyboard...", "plus", true)]
+    var body: some View {
+        StepScaffold {
+            SetupHeader(step: 1, title: "Add the keyboard", subtitle: "It turns what you type into tiny Spanish lessons.")
+            VStack(alignment: .leading, spacing: 0) {
+                ForEach(Array(steps.enumerated()), id: \.offset) { i, s in
+                    HStack(spacing: 16) {
+                        stepNumber(i + 1, last: false)
+                        RoundedRectangle(cornerRadius: 7, style: .continuous).fill(s.2 ? Color(hex: 0x2F7CF6) : Color(hex: 0x8E8E93))
+                            .frame(width: 30, height: 30)
+                            .overlay(Image(systemName: s.1 == "gear" ? "gearshape.fill" : s.1 == "plus" ? "plus" : "keyboard").font(.system(size: 15, weight: .bold)).foregroundStyle(.white))
+                        Text(s.0).font(FZ.T.bodyBold).foregroundStyle(FZ.C.ink)
+                        Spacer()
+                        FZIcon(name: "chev", size: 20)
+                    }
+                    .frame(height: 52)
+                    .overlay(alignment: .bottomLeading) {
+                        DottedLine().stroke(FZ.C.iceLine, style: StrokeStyle(lineWidth: 2, lineCap: .round, dash: [1, 4])).frame(width: 2, height: 22).offset(x: 12, y: 11)
+                    }
+                }
+                HStack(spacing: 16) {
+                    stepNumber(6, last: true)
+                    AppGlyph(size: 30)
+                    Text("Frizi").font(FZ.T.bodyBold).foregroundStyle(FZ.C.cobalt)
+                    Spacer()
+                }
+                .frame(height: 52)
+            }
+            .padding(.horizontal, 16).padding(.vertical, 10)
+            .background(FZ.C.frost, in: RoundedRectangle(cornerRadius: 22, style: .continuous))
+            .padding(.top, 20)
+            SectionLabel(text: "What you'll see when you type").padding(.top, 24).padding(.bottom, 8)
+            KeyboardStripPreview()
+        } cta: {
+            PillButton(title: "Open Settings") { KeyboardStatus.openSettings() }
+        }
+        .onChange(of: phase) { _, p in if p == .active, KeyboardStatus.isAdded { next() } }
+    }
+
+    private func stepNumber(_ n: Int, last: Bool) -> some View {
+        Text("\(n)").font(.system(size: 14, weight: .heavy, design: .rounded)).foregroundStyle(last ? .white : FZ.C.ink3)
+            .frame(width: 26, height: 26)
+            .background { if last { FurFill(shape: Circle()) } else { Circle().fill(.white) } }
+    }
+}
+
+private struct DottedLine: Shape {
+    func path(in r: CGRect) -> Path { Path { p in p.move(to: CGPoint(x: r.midX, y: r.minY)); p.addLine(to: CGPoint(x: r.midX, y: r.maxY)) } }
+}
+
+/// The chip bar plus a key row, as the keyboard shows it.
+/// Micro-animation 7: the chip rises 34 pt from the key row with a small overshoot; Tilde peeks up.
+struct KeyboardStripPreview: View {
+    @State private var up = false
+    var body: some View {
+        VStack(spacing: 12) {
+            HStack(spacing: 8) {
+                AppGlyph(size: 32, radius: 9)
+                    .offset(y: up ? 0 : 20).opacity(up ? 1 : 0)
+                    .animation(.spring(response: 0.52, dampingFraction: 0.62).delay(0.1), value: up)
+                HStack(spacing: 8) {
+                    Text("¿Nos vemos?").font(.system(size: 17, weight: .heavy, design: .rounded)).foregroundStyle(FZ.C.ink)
+                    Text("See you?").font(FZ.T.caption).foregroundStyle(FZ.C.ink3)
+                    Spacer(minLength: 0)
+                    Text("Learn it").font(.system(size: 14, weight: .heavy, design: .rounded)).foregroundStyle(.white)
+                        .padding(.horizontal, 12).frame(height: 30).background { FurFill(shape: Capsule()) }
+                }
+                .padding(.leading, 12).padding(.trailing, 4)
+                .frame(height: 38)
+                .background(.white, in: Capsule())
+                .background(Capsule().fill(FZ.C.keyShadow).offset(y: 1.5))
+                .offset(y: up ? 0 : 34).opacity(up ? 1 : 0)
+                .animation(.spring(response: 0.4, dampingFraction: 0.62), value: up)
+            }
+            .zIndex(0)
+            HStack(spacing: 5) {
+                ForEach(Array("qwertyuiop"), id: \.self) { c in
+                    Text(String(c)).font(.system(size: 17)).foregroundStyle(.black)
+                        .frame(maxWidth: .infinity, minHeight: 36)
+                        .background(.white, in: RoundedRectangle(cornerRadius: 6))
+                        .background(RoundedRectangle(cornerRadius: 6).fill(FZ.C.keyShadow).offset(y: 1.5))
+                }
+            }
+        }
+        .padding(10)
+        .background(Color(hex: 0xD3D6DE), in: RoundedRectangle(cornerRadius: 22, style: .continuous))
+        .clipShape(RoundedRectangle(cornerRadius: 22, style: .continuous))
+        .task { try? await Task.sleep(for: .milliseconds(400)); up = true }
+    }
+}
+
+// MARK: - 09 Full Access
+
+struct KeyboardFullAccessScreen: View {
+    let next: () -> Void
+    @State private var pulse = false
+    var body: some View {
+        StepScaffold {
+            SetupHeader(step: 2, title: "Allow Full Access", subtitle: "The keyboard needs it to save words to your deck.")
+            VStack(spacing: 0) {
+                HStack {
+                    HStack(spacing: 4) { Image(systemName: "chevron.left").font(.system(size: 17, weight: .semibold)); Text("Keyboards") }
+                        .foregroundStyle(Color(hex: 0x2F7CF6))
+                    Spacer()
+                }
+                .overlay { Text("Frizi").font(.system(size: 17, weight: .semibold)) }
+                .font(.system(size: 17))
+                .padding(.horizontal, 4).padding(.bottom, 12)
+                VStack(spacing: 0) {
+                    iosRow { AppGlyph(size: 30); Text("Frizi") }
+                    Divider().padding(.leading, 16)
+                    iosRow { Text("Allow Full Access") }
+                        .overlay(alignment: .trailing) {
+                            Capsule().stroke(FZ.C.cobalt, lineWidth: 3).frame(width: 70, height: 48).offset(x: 6)
+                                .scaleEffect(pulse ? 1.06 : 1)
+                                .animation(.easeInOut(duration: 0.9).repeatForever(autoreverses: true), value: pulse)
+                        }
+                }
+                .background(.white, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+            }
+            .padding(14)
+            .background(Color(hex: 0xF2F2F7), in: RoundedRectangle(cornerRadius: 22, style: .continuous))
+            .padding(.top, 20)
+            Image(systemName: "arrow.up").font(.system(size: 30, weight: .semibold)).foregroundStyle(FZ.C.cobalt)
+                .frame(maxWidth: .infinity, alignment: .trailing).padding(.trailing, 32).padding(.top, 4)
+            VStack(alignment: .leading, spacing: 14) {
+                HStack(spacing: 14) {
+                    IconBox(name: "shield", box: 44, icon: 24, radius: 14)
+                    Text("Your typing stays on your phone").font(.system(size: 17, weight: .heavy, design: .rounded)).foregroundStyle(FZ.C.ink).fixedSize(horizontal: false, vertical: true).layoutPriority(1)
+                }
+                check("Lessons are made on your phone", badge: .onDevice)
+                check("Passwords and card fields are skipped", badge: nil)
+                check("Long explanations, only if you ask", badge: .cloud)
+            }
+            .padding(18)
+            .background(FZ.C.frost, in: RoundedRectangle(cornerRadius: 22, style: .continuous))
+            .padding(.top, 12)
+        } cta: {
+            PillButton(title: "Open Settings") { KeyboardStatus.openSettings(); next() }
+        }
+        .onAppear { pulse = true }
+    }
+
+    private func iosRow<C: View>(@ViewBuilder _ c: () -> C) -> some View {
+        HStack(spacing: 12) {
+            c()
+            Spacer()
+            Toggle("", isOn: .constant(true)).labelsHidden().tint(Color(hex: 0x34C759)).allowsHitTesting(false)
+        }
+        .font(.system(size: 17))
+        .padding(.horizontal, 16).frame(height: 50)
+    }
+
+    /// The badges here label what each kind of feature uses; they are a key, not an AI answer.
+    private func check(_ text: String, badge: InferenceSource?) -> some View {
+        HStack(spacing: 10) {
+            Tick(size: 22)
+            Text(text).font(FZ.T.caption).foregroundStyle(FZ.C.ink2).fixedSize(horizontal: false, vertical: true).layoutPriority(1)
+            Spacer(minLength: 0)
+            if let badge { SourceBadge(source: badge) }
+        }
+    }
+}
+
+// MARK: - 10 Now type something
+
+struct KeyboardTryScreen: View {
+    let next: () -> Void
+    @State private var text = "I'm running late, see you at the café"
+    @FocusState private var focused: Bool
+    @State private var keyboardOn = KeyboardStatus.isAdded
+
+    var body: some View {
+        StepScaffold {
+            SetupHeader(step: 3, title: "Now type something", subtitle: "Anything you would text a friend.")
+            if keyboardOn {
+                HStack(spacing: 8) { Tick(size: 24); Text("Keyboard is on").font(.system(size: 17, weight: .heavy, design: .rounded)).foregroundStyle(FZ.C.iceInk) }
+                    .padding(.leading, 8).padding(.trailing, 16).frame(height: 40)
+                    .background(FZ.C.ice, in: Capsule())
+                    .padding(.top, 14)
+            }
+            TextField("Type here", text: $text, axis: .vertical)
+                .font(.system(size: 17, weight: .semibold, design: .rounded))
+                .focused($focused)
+                .autocorrectionDisabled()
+                .lineLimit(3...4)
+                .padding(18)
+                .background(.white, in: RoundedRectangle(cornerRadius: 22, style: .continuous))
+                .overlay(RoundedRectangle(cornerRadius: 22, style: .continuous).strokeBorder(FZ.C.cobalt, lineWidth: 2))
+                .padding(6)
+                .background(FZ.C.ice.opacity(0.6), in: RoundedRectangle(cornerRadius: 28, style: .continuous))
+                .padding(.horizontal, -6)
+                .padding(.top, 14)
+                .accessibilityIdentifier("tryit.field")
+            HStack(alignment: .top, spacing: 12) {
+                IconBox(name: "globe", variant: "grey", bg: FZ.C.frost, box: 32, icon: 20, radius: 10)
+                (Text("Not seeing the bar? Hold the globe, then pick ") + Text("Frizi").fontWeight(.heavy).foregroundColor(FZ.C.ink2) + Text("."))
+                    .font(FZ.T.caption).foregroundStyle(FZ.C.ink3)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            .padding(.top, 14)
+            HStack(alignment: .bottom, spacing: 0) {
+                (Text("See the bar? Tap ") + Text("Learn it").foregroundColor(FZ.C.cobalt) + Text("!"))
+                    .font(.system(size: 17, weight: .bold, design: .rounded)).foregroundStyle(FZ.C.ink)
+                    .padding(.vertical, 14).padding(.horizontal, 16)
+                    .fixedSize()
+                    .background(FZ.C.frost, in: UnevenRoundedRectangle(topLeadingRadius: 22, bottomLeadingRadius: 22, bottomTrailingRadius: 6, topTrailingRadius: 22))
+                    .padding(.bottom, 40)
+                    .layoutPriority(1)
+                Spacer(minLength: 0)
+                TildeView(mood: .cheer, cut: .up, size: 140).padding(.bottom, -30)
+            }
+            .padding(.top, 30)
+        } cta: {
+            PillButton(title: "Continue", action: next)
+        }
+        .ignoresSafeArea(.keyboard)
+        .onAppear { keyboardOn = KeyboardStatus.isAdded; focused = true }
+    }
+}

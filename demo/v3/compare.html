@@ -1,0 +1,86 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Frizi v3 compare</title>
+<style>
+:root{--bg:#F2F4F8;--ink:#141218;--ink3:#8A8E9C;--card:#fff}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 ui-rounded,-apple-system,sans-serif}
+main{max-width:1100px;margin:0 auto;padding:24px 16px 60px}
+h1{font-size:28px;margin:0 0 6px} h2{font-size:18px;margin:0 0 10px}
+.lede{color:#4B4E5C;margin:0 0 24px}
+section{background:var(--card);border-radius:20px;padding:16px;margin:0 0 16px}
+.pair{display:flex;gap:16px;flex-wrap:wrap}
+figure{margin:0;flex:1 1 240px;max-width:340px}
+img{width:100%;border-radius:14px;border:1px solid #E6E9F1;display:block}
+figcaption{color:var(--ink3);font-size:13px;margin-top:6px}
+p{margin:12px 0 0;color:#4B4E5C}
+</style></head><body><main>
+<h1>Frizi build 3: design vs simulator</h1>
+<p class="lede">Left: approved design PNG (393 pt). Right: SwiftUI build in the simulator (402 pt wide, so text wraps slightly earlier). Screens 11 and 12 live in the keyboard and are not part of this build.</p>
+<section><h2>01-welcome</h2><div class="pair">
+<figure><img src="../../design/app/claude/screens/01-welcome.png" alt="design 01"><figcaption>Design</figcaption></figure>
+<figure><img src="01.png" alt="simulator 01"><figcaption>Simulator (iPhone 16 Pro, iOS 26.4)</figcaption></figure></div>
+<p>Close. Mascot sits a bit larger and lower. Wordmark tilde drawn in SwiftUI from the design path, slightly heavier.</p></section>
+<section><h2>02-language</h2><div class="pair">
+<figure><img src="../../design/app/claude/screens/02-language.png" alt="design 02"><figcaption>Design</figcaption></figure>
+<figure><img src="02.png" alt="simulator 02"><figcaption>Simulator (iPhone 16 Pro, iOS 26.4)</figcaption></figure></div>
+<p>Close. Simulator is 402 pt wide (iPhone 16 Pro) against the 393 pt design, so SF Rounded 17 wraps a little earlier.</p></section>
+<section><h2>03-level</h2><div class="pair">
+<figure><img src="../../design/app/claude/screens/03-level.png" alt="design 03"><figcaption>Design</figcaption></figure>
+<figure><img src="03.png" alt="simulator 03"><figcaption>Simulator (iPhone 16 Pro, iOS 26.4)</figcaption></figure></div>
+<p>Close.</p></section>
+<section><h2>04-daily-goal</h2><div class="pair">
+<figure><img src="../../design/app/claude/screens/04-daily-goal.png" alt="design 04"><figcaption>Design</figcaption></figure>
+<figure><img src="04.png" alt="simulator 04"><figcaption>Simulator (iPhone 16 Pro, iOS 26.4)</figcaption></figure></div>
+<p>Close. Tip card copy is live (&quot;2 min is about 6 lessons&quot; follows the chosen goal).</p></section>
+<section><h2>05-when-you-type</h2><div class="pair">
+<figure><img src="../../design/app/claude/screens/05-when-you-type.png" alt="design 05"><figcaption>Design</figcaption></figure>
+<figure><img src="05.png" alt="simulator 05"><figcaption>Simulator (iPhone 16 Pro, iOS 26.4)</figcaption></figure></div>
+<p>Close. Selected tile glow is a little softer than the CSS radial.</p></section>
+<section><h2>06-plan-loading</h2><div class="pair">
+<figure><img src="../../design/app/claude/screens/06-plan-loading.png" alt="design 06"><figcaption>Design</figcaption></figure>
+<figure><img src="06.png" alt="simulator 06"><figcaption>Simulator (iPhone 16 Pro, iOS 26.4)</figcaption></figure></div>
+<p>Frozen at 68% with -fzFreeze; live it ticks rows and advances by itself. Badge here is a static privacy label, not an AI answer.</p></section>
+<section><h2>07-your-plan</h2><div class="pair">
+<figure><img src="../../design/app/claude/screens/07-your-plan.png" alt="design 07"><figcaption>Design</figcaption></figure>
+<figure><img src="07.png" alt="simulator 07"><figcaption>Simulator (iPhone 16 Pro, iOS 26.4)</figcaption></figure></div>
+<p>Chart is a SwiftUI Bezier, not the exact design curve; dates are real (today +14 / +30 days).</p></section>
+<section><h2>08-keyboard-add</h2><div class="pair">
+<figure><img src="../../design/app/claude/screens/08-keyboard-add.png" alt="design 08"><figcaption>Design</figcaption></figure>
+<figure><img src="08.png" alt="simulator 08"><figcaption>Simulator (iPhone 16 Pro, iOS 26.4)</figcaption></figure></div>
+<p>Settings icons use SF Symbols instead of the design glyphs. Chip bar rises in (animation 7).</p></section>
+<section><h2>09-keyboard-full-access</h2><div class="pair">
+<figure><img src="../../design/app/claude/screens/09-keyboard-full-access.png" alt="design 09"><figcaption>Design</figcaption></figure>
+<figure><img src="09.png" alt="simulator 09"><figcaption>Simulator (iPhone 16 Pro, iOS 26.4)</figcaption></figure></div>
+<p>iOS 26 toggles render with the new glass style, not the flat green of the mock.</p></section>
+<section><h2>10-keyboard-try</h2><div class="pair">
+<figure><img src="../../design/app/claude/screens/10-keyboard-try.png" alt="design 10"><figcaption>Design</figcaption></figure>
+<figure><img src="10.png" alt="simulator 10"><figcaption>Simulator (iPhone 16 Pro, iOS 26.4)</figcaption></figure></div>
+<p>Biggest gap: the simulator shows the system keyboard, not the Frizi keyboard with its chip; &quot;Keyboard is on&quot; pill hides until the keyboard is really added.</p></section>
+<section><h2>13-notifications</h2><div class="pair">
+<figure><img src="../../design/app/claude/screens/13-notifications.png" alt="design 13"><figcaption>Design</figcaption></figure>
+<figure><img src="13.png" alt="simulator 13"><figcaption>Simulator (iPhone 16 Pro, iOS 26.4)</figcaption></figure></div>
+<p>Close. Date line shows the real date.</p></section>
+<section><h2>14-home</h2><div class="pair">
+<figure><img src="../../design/app/claude/screens/14-home.png" alt="design 14"><figcaption>Design</figcaption></figure>
+<figure><img src="14.png" alt="simulator 14"><figcaption>Simulator (iPhone 16 Pro, iOS 26.4)</figcaption></figure></div>
+<p>Real data: deck count is the 12 seeded words in the App Group store (design says 48); week row uses the real weekday (Thursday).</p></section>
+<section><h2>15-daily-quiz</h2><div class="pair">
+<figure><img src="../../design/app/claude/screens/15-daily-quiz.png" alt="design 15"><figcaption>Design</figcaption></figure>
+<figure><img src="15.png" alt="simulator 15"><figcaption>Simulator (iPhone 16 Pro, iOS 26.4)</figcaption></figure><figure><img src="15-graded.png" alt="15 after grading"><figcaption>Simulator after a real grade</figcaption></figure></div>
+<p>No badge before grading: the question is canned (DemoData), so there is no inference source to show yet. See 15-graded.png for the badge after a real grade.</p></section>
+<section><h2>16-streak</h2><div class="pair">
+<figure><img src="../../design/app/claude/screens/16-streak.png" alt="design 16"><figcaption>Design</figcaption></figure>
+<figure><img src="16.png" alt="simulator 16"><figcaption>Simulator (iPhone 16 Pro, iOS 26.4)</figcaption></figure></div>
+<p>Week row uses the real weekday. Stats count up one by one (5b); tap skips.</p></section>
+<section><h2>17-word-deck</h2><div class="pair">
+<figure><img src="../../design/app/claude/screens/17-word-deck.png" alt="design 17"><figcaption>Design</figcaption></figure>
+<figure><img src="17.png" alt="simulator 17"><figcaption>Simulator (iPhone 16 Pro, iOS 26.4)</figcaption></figure></div>
+<p>12 seeded words instead of 48; order follows saved date. Review bar uses system material, not the CSS blur.</p></section>
+<section><h2>18-progress</h2><div class="pair">
+<figure><img src="../../design/app/claude/screens/18-progress.png" alt="design 18"><figcaption>Design</figcaption></figure>
+<figure><img src="18.png" alt="simulator 18"><figcaption>Simulator (iPhone 16 Pro, iOS 26.4)</figcaption></figure></div>
+<p>Bar heights come from DemoData week XP plus real XP today; &quot;today&quot; bar is short until a quiz is done.</p></section>
+<section><h2>19-profile</h2><div class="pair">
+<figure><img src="../../design/app/claude/screens/19-profile.png" alt="design 19"><figcaption>Design</figcaption></figure>
+<figure><img src="19.png" alt="simulator 19"><figcaption>Simulator (iPhone 16 Pro, iOS 26.4)</figcaption></figure></div>
+<p>Keyboard shows &quot;Off&quot; because it is not added in this simulator; nudge toggle off until notifications are allowed.</p></section>
+</main></body></html>

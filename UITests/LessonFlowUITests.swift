@@ -71,8 +71,8 @@ final class LessonFlowUITests: XCTestCase {
     func testFullLesson() throws {
         enableKeyboardInSettings()
         let app = XCUIApplication()
+        app.launchArguments = ["-fzScreen", "10"]
         app.launch()
-        el(app, "setup.tryit").tap()
         let field = el(app, "tryit.field")
         XCTAssertTrue(field.waitForExistence(timeout: 10))
         field.tap()
