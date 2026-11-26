@@ -48,6 +48,7 @@
 		9DD070B771E29C0E5FDE6DAF /* QuizScreens.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3C75FD086BA5593850A9AE73 /* QuizScreens.swift */; };
 		A1898219F74E484271E69EFB /* LingoKeyboard.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = 36507C52582AACB8B5E5A3A4 /* LingoKeyboard.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 		A22969DF4E00EC02726CD0F3 /* SharedFlags.swift in Sources */ = {isa = PBXBuildFile; fileRef = D4C61B680E48ABD5B345CC68 /* SharedFlags.swift */; };
+		A27410A7B0907315BD5D77A7 /* Speaker.swift in Sources */ = {isa = PBXBuildFile; fileRef = A9717C402C3796C1A63AEF89 /* Speaker.swift */; };
 		AB8C090B89FC4DA069334284 /* FirebaseAppCheck in Frameworks */ = {isa = PBXBuildFile; productRef = 580C935E4EDD6DF35202204E /* FirebaseAppCheck */; };
 		B58BD798B8529C8F366C751A /* CloudLesson.swift in Sources */ = {isa = PBXBuildFile; fileRef = E5356DAB1C088255CF913879 /* CloudLesson.swift */; };
 		BEAE30B848A1A1BB71131784 /* SharedFlags.swift in Sources */ = {isa = PBXBuildFile; fileRef = D4C61B680E48ABD5B345CC68 /* SharedFlags.swift */; };
@@ -59,6 +60,7 @@
 		DB7C9602B957AC42207AC99B /* KeyboardModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = D0E3EEDE2839EE7721A61274 /* KeyboardModel.swift */; };
 		DDAC7D87C3CF401326780E37 /* GoogleService-Info.plist in Resources */ = {isa = PBXBuildFile; fileRef = 66266D0A70AD8C4678E5287F /* GoogleService-Info.plist */; };
 		EB9EFEAA80C3AB91DE2AC55D /* GoogleService-Info.plist in Resources */ = {isa = PBXBuildFile; fileRef = 66266D0A70AD8C4678E5287F /* GoogleService-Info.plist */; };
+		F3C67E1F9ACC99A377E940AC /* Speaker.swift in Sources */ = {isa = PBXBuildFile; fileRef = A9717C402C3796C1A63AEF89 /* Speaker.swift */; };
 		FF1712734736546D68148A12 /* ProgressStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = C0ECC84F32FC8CD4C0C511DF /* ProgressStore.swift */; };
 		FFADCBC3BAC6CA4C71576B31 /* KeyboardViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 36226BD594AE7BC7826EF3C6 /* KeyboardViewController.swift */; };
 /* End PBXBuildFile section */
@@ -119,6 +121,7 @@
 		767022A4B301BD22225B922F /* Keyboard.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = Keyboard.entitlements; sourceTree = "<group>"; };
 		77089D3F11FE3094A29422EE /* LessonPanel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LessonPanel.swift; sourceTree = "<group>"; };
 		A025746406DD4E475279B136 /* Theme.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Theme.swift; sourceTree = "<group>"; };
+		A9717C402C3796C1A63AEF89 /* Speaker.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Speaker.swift; sourceTree = "<group>"; };
 		AB9DDA31A7B21AE8D522FAE0 /* AppState.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppState.swift; sourceTree = "<group>"; };
 		BC4FB0CDD244E786D3888FDF /* QuizMaker.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = QuizMaker.swift; sourceTree = "<group>"; };
 		BDE8F9E68E80E5352F182A71 /* TildeView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TildeView.swift; sourceTree = "<group>"; };
@@ -245,6 +248,7 @@
 				C0ECC84F32FC8CD4C0C511DF /* ProgressStore.swift */,
 				D4C61B680E48ABD5B345CC68 /* SharedFlags.swift */,
 				4C6B7CF5DAB7F547AD9994C7 /* SpanishWords.swift */,
+				A9717C402C3796C1A63AEF89 /* Speaker.swift */,
 				155D895667B82568D113DCE7 /* SystemKeyboard.swift */,
 				A025746406DD4E475279B136 /* Theme.swift */,
 			);
@@ -428,6 +432,7 @@
 				9DD070B771E29C0E5FDE6DAF /* QuizScreens.swift in Sources */,
 				A22969DF4E00EC02726CD0F3 /* SharedFlags.swift in Sources */,
 				890BC28C9435A71982BC3DA2 /* SpanishWords.swift in Sources */,
+				F3C67E1F9ACC99A377E940AC /* Speaker.swift in Sources */,
 				58210AE5E1EAEBA31085206C /* SystemKeyboard.swift in Sources */,
 				85692FEDAA1DFACB8C0F6D24 /* Theme.swift in Sources */,
 				7D1C7EF5203FB8D31E57419F /* TildeView.swift in Sources */,
@@ -458,6 +463,7 @@
 				FF1712734736546D68148A12 /* ProgressStore.swift in Sources */,
 				BEAE30B848A1A1BB71131784 /* SharedFlags.swift in Sources */,
 				3B705FA5E8C8BE45F75D220C /* SpanishWords.swift in Sources */,
+				A27410A7B0907315BD5D77A7 /* Speaker.swift in Sources */,
 				33B7CDF3DC175988AE418382 /* SystemKeyboard.swift in Sources */,
 				59F96071481139FA417666C1 /* Theme.swift in Sources */,
 			);

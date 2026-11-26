@@ -60,7 +60,11 @@ enum QuizMaker {
         let others = deck.filter { $0.es != w.es }.flatMap { $0.en.split(separator: " ").map(String.init) }
             .filter { o in !words.contains { $0.lowercased() == o.lowercased() } }
         let decoys = Array(Set(others)).shuffled().prefix(2)
-        return QuizQuestion(word: w.es, lang: lang.code, target: target, reading: lang.reading(target), english: words.joined(separator: " "),
+        // Reading word by word; the saved word keeps the reading the model confirmed (明日 あした).
+        let reading: String? = lang.hasReading
+            ? lang.tokens(target).map { $0 == w.es ? (w.reading ?? lang.reading($0) ?? $0) : (lang.reading($0) ?? $0) }.joined(separator: " ")
+            : nil
+        return QuizQuestion(word: w.es, lang: lang.code, target: target, reading: reading, english: words.joined(separator: " "),
                             keys: (words + decoys).shuffled(), context: "A word you saved \(saved(w.savedAt))", source: source)
     }
 

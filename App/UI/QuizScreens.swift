@@ -68,6 +68,7 @@ struct QuizFlow: View {
                             .underline(pattern: .dot, color: FZ.C.ink3.opacity(0.6))
                             .fixedSize(horizontal: false, vertical: true)
                             .accessibilityIdentifier("quiz.target")
+                        SpeakButton(text: q.target, language: Language(code: q.lang), size: 28)
                         if let r = q.reading { Text(r).font(FZ.T.caption).foregroundStyle(FZ.C.iceInk).fixedSize(horizontal: false, vertical: true) }
                         Text(q.context).font(FZ.T.caption).foregroundStyle(FZ.C.ink3)
                     }

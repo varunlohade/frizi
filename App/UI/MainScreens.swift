@@ -252,7 +252,10 @@ struct WordCard: View {
                     Text(word.en).font(FZ.T.caption).foregroundStyle(FZ.C.ink3).lineLimit(1)
                 }
                 Spacer(minLength: 2)
-                StrengthBars(level: word.strength, size: 14)
+                VStack(alignment: .trailing, spacing: 6) {
+                    SpeakButton(text: word.es, language: Language(code: word.lang), size: compact ? 24 : 28)
+                    StrengthBars(level: word.strength, size: 14)
+                }
             }
             .padding(.horizontal, 12).padding(.bottom, 12).padding(.top, 2)
         }

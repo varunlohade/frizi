@@ -24,6 +24,12 @@ enum SharedFlags {
         set { defaults?.set(newValue, forKey: "fz.debugForceNoAI") }
     }
 
+    /// Tests: log and show speech requests, never play audio.
+    static var muteSpeech: Bool {
+        get { defaults?.bool(forKey: "fz.muteSpeech") ?? false }
+        set { defaults?.set(newValue, forKey: "fz.muteSpeech") }
+    }
+
     /// Quiet mode: the most lesson chips per hour. -1 = no limit, 0 = chips off. Default 6.
     static var chipsPerHour: Int {
         get { (defaults?.object(forKey: "fz.chipsPerHour") as? Int) ?? 6 }

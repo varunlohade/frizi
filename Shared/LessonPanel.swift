@@ -29,7 +29,10 @@ struct LessonPanel: View {
             .padding(.horizontal, 16)
         }
         .overlay(alignment: .bottom) {
-            if case .right(let tip) = flow.result { ResultBar(tip: tip, next: flow.next).transition(.move(edge: .bottom)) }
+            if case .right(let tip) = flow.result {
+                ResultBar(tip: tip, word: flow.lesson?.answer, language: flow.lesson?.language ?? Language(code: "es"), next: flow.next)
+                    .transition(.move(edge: .bottom))
+            }
         }
         .background(Theme.Color.cream)
         .clipped()
@@ -76,7 +79,10 @@ struct LessonPanel: View {
                     .frame(width: 84, height: 84)
                     .accessibilityIdentifier("card.picture")
                 VStack(alignment: .leading, spacing: 8) {
-                    Text("“\(l.english)”").font(Theme.Font.rounded(14, .medium)).foregroundStyle(Theme.Color.ink2)
+                    HStack(spacing: 6) {
+                        Text("“\(l.english)”").font(Theme.Font.rounded(14, .medium)).foregroundStyle(Theme.Color.ink2)
+                        SpeakButton(text: l.answer, language: l.language, size: 26)
+                    }
                     WrapLayout(spacing: 6) {
                         ForEach(Array(l.blanked.enumerated()), id: \.offset) { _, w in
                             if let w {
@@ -175,8 +181,11 @@ struct LessonPanel: View {
     private func finalCard(_ l: Lesson) -> some View {
         VStack(spacing: 10) {
             Mascot(mood: .dance, size: 52).padding(.top, 6)
-            Text(l.spanish).font(Theme.Font.rounded(22, .bold)).foregroundStyle(Theme.Color.ink)
-                .multilineTextAlignment(.center).accessibilityIdentifier("final.spanish")
+            HStack(spacing: 8) {
+                Text(l.spanish).font(Theme.Font.rounded(22, .bold)).foregroundStyle(Theme.Color.ink)
+                    .multilineTextAlignment(.center).accessibilityIdentifier("final.spanish")
+                SpeakButton(text: l.spanish, language: l.language)
+            }
             if let r = l.reading { Text(r).font(Theme.Font.rounded(14, .semibold)).foregroundStyle(Theme.Color.iceInk).multilineTextAlignment(.center) }
             Text("“\(l.english)”").font(Theme.Font.rounded(15, .medium)).foregroundStyle(Theme.Color.ink2)
             Label(l.finalTip, systemImage: "lightbulb.fill")
@@ -254,6 +263,8 @@ struct TileView: View {
 
 struct ResultBar: View {
     let tip: String
+    var word: String? = nil
+    var language = Language(code: "es")
     let next: () -> Void
 
     var body: some View {
@@ -261,7 +272,10 @@ struct ResultBar: View {
             HStack(spacing: 14) {
                 Mascot(mood: .cheer, size: 52)
                 VStack(alignment: .leading, spacing: 4) {
-                    Text("¡Bien!").font(Theme.Font.rounded(21, .heavy)).foregroundStyle(Theme.Color.chiliDeep)
+                    HStack(spacing: 8) {
+                        Text("¡Bien!").font(Theme.Font.rounded(21, .heavy)).foregroundStyle(Theme.Color.chiliDeep)
+                        if let word { SpeakButton(text: word, language: language, size: 26) }
+                    }
                     Text(tip).font(Theme.Font.rounded(14, .medium)).foregroundStyle(Theme.Color.ink)
                         .fixedSize(horizontal: false, vertical: true)
                 }

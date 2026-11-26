@@ -74,7 +74,7 @@ final class LessonFlowUITests: XCTestCase {
     private func launchTryIt(forceNoAI: Bool, failCloud: Bool = false, language: String = "es") -> (XCUIApplication, XCUIElement) {
         let app = XCUIApplication()
         app.launchArguments = ["-fzScreen", "10", "-fzForceNoAI", forceNoAI ? "1" : "0", "-fzCloudConsent", "1", "-fzEmptyTry",
-                               "-fzFailCloud", failCloud ? "1" : "0", "-fzChipsPerHour", "unlimited", "-fzLanguage", language]
+                               "-fzFailCloud", failCloud ? "1" : "0", "-fzChipsPerHour", "unlimited", "-fzLanguage", language, "-fzMuteSpeech", "1"]
         if let t = ProcessInfo.processInfo.environment["AppCheckDebugToken"] { app.launchEnvironment["AppCheckDebugToken"] = t }
         app.launch()
         let field = el(app, "tryit.field")
@@ -301,7 +301,19 @@ final class LessonFlowUITests: XCTestCase {
         let spanish = el(app, "final.spanish")
         XCTAssertTrue(spanish.waitForExistence(timeout: 5))
         let line = spanish.label
-        Thread.sleep(forTimeInterval: 1.5)
+        // Speak button: muted in tests, so assert the request (voice + speed), never play audio.
+        let speak = app.descendants(matching: .any).matching(NSPredicate(format: "identifier == 'speak' AND label BEGINSWITH 'Speak'")).element(boundBy: 0)
+        if speak.exists {
+            speak.tap()
+            Thread.sleep(forTimeInterval: 0.5)
+            let v = speak.value as? String ?? ""
+            print("LINGO speak value=\(v)")
+            XCTAssertTrue(v.hasSuffix("normal") && v.contains("-"), "speak request not recorded: \(v)")
+            speak.tap()
+            Thread.sleep(forTimeInterval: 0.5)
+            print("LINGO speak value after second tap=\(speak.value as? String ?? "")")
+        } else { XCTFail("no speak button on the final card") }
+        Thread.sleep(forTimeInterval: 1.0)
         shot("5-final")
         el(app, "send.spanish").tap()
         XCTAssertTrue(ours.waitForExistence(timeout: 5), "keys did not return")
