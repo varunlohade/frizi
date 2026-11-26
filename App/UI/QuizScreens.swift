@@ -186,6 +186,10 @@ struct GradeSheet: View {
             }
             Text(grade.why).font(FZ.T.body).foregroundStyle(FZ.C.ink2).fixedSize(horizontal: false, vertical: true)
                 .accessibilityIdentifier("grade.why")
+            if let r = grade.fallbackReason {
+                Text("Cloud not used: \(r)").font(FZ.T.caption).foregroundStyle(FZ.C.ink3)
+                    .accessibilityIdentifier("grade.fallback")
+            }
             PillButton(title: last ? "Finish" : "Continue", id: "grade.continue", action: next).padding(.top, 8)
         }
         .padding(.horizontal, FZ.gutter).padding(.top, 26).padding(.bottom, 6)

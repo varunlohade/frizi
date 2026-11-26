@@ -162,9 +162,9 @@ struct KeyboardFullAccessScreen: View {
                     IconBox(name: "shield", box: 44, icon: 24, radius: 14)
                     Text("Your typing stays on your phone").font(.system(size: 17, weight: .heavy, design: .rounded)).foregroundStyle(FZ.C.ink).fixedSize(horizontal: false, vertical: true).layoutPriority(1)
                 }
-                check("Lessons are made on your phone", badge: .onDevice)
-                check("Passwords and card fields are skipped", badge: nil)
-                check("Long explanations, only if you ask", badge: .cloud)
+                check("Lessons are made on your phone", label: InfoLabel(text: "on-device"))
+                check("Passwords and card fields are skipped", label: nil)
+                check("Long explanations, only if you ask", label: InfoLabel(text: "cloud", icon: "cloud"))
             }
             .padding(18)
             .background(FZ.C.frost, in: RoundedRectangle(cornerRadius: 22, style: .continuous))
@@ -185,13 +185,13 @@ struct KeyboardFullAccessScreen: View {
         .padding(.horizontal, 16).frame(height: 50)
     }
 
-    /// The badges here label what each kind of feature uses; they are a key, not an AI answer.
-    private func check(_ text: String, badge: InferenceSource?) -> some View {
+    /// Plain info labels: they say where each kind of feature runs; no model answered here.
+    private func check(_ text: String, label: InfoLabel?) -> some View {
         HStack(spacing: 10) {
             Tick(size: 22)
             Text(text).font(FZ.T.caption).foregroundStyle(FZ.C.ink2).fixedSize(horizontal: false, vertical: true).layoutPriority(1)
             Spacer(minLength: 0)
-            if let badge { SourceBadge(source: badge) }
+            if let label { label }
         }
     }
 }

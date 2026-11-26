@@ -345,6 +345,19 @@ struct SourceBadge: View {
     }
 }
 
+/// A privacy fact ("on-device", "cloud") as plain info text. Not an AI badge: no model answered here.
+struct InfoLabel: View {
+    let text: String
+    var icon: String = "iphone"
+    var body: some View {
+        HStack(spacing: 3) {
+            Image(systemName: icon).font(.system(size: 11, weight: .semibold))
+            Text(text).font(FZ.T.micro)
+        }
+        .foregroundStyle(FZ.C.ink3)
+    }
+}
+
 /// Tilde speaks in a received bubble: frost, 22 pt radius, 6 pt bottom-left corner.
 struct TildeBubble: View {
     let text: String

@@ -418,7 +418,7 @@ struct PlanLoadingScreen: View {
             HStack(spacing: 8) {
                 FZIcon(name: "lock", size: 18)
                 Text("Your typing stays on this phone").font(FZ.T.caption).foregroundStyle(FZ.C.ink3)
-                SourceBadge(source: .onDevice)
+                InfoLabel(text: "on-device")
             }
             .padding(.bottom, 10)
         }

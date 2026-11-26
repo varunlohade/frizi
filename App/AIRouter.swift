@@ -29,7 +29,8 @@ enum AIRoute: CaseIterable {
     case deckExample
     /// 4. Quiz question from saved words. Prefer on-device, cloud fallback.
     case quizQuestion
-    /// 5. Quiz grading and grammar reason. Prefer cloud, on-device when offline.
+    /// 5. Quiz grading and grammar reason. Prefer cloud, then on-device. Done by hand in QuizGrader, not with
+    /// HybridModel: the SDK's hybrid fallback hides why the cloud call failed (a 401 fell back silently).
     case quizGrade
     /// 6. Demo chip on canned lines. Prefer on-device, cloud fallback.
     case demoChip
@@ -47,7 +48,6 @@ enum AIRouter {
         guard route.allowsCloud else { return device }
         let cloud = ai.geminiModel(name: cloudModelName)
         switch route {
-        case .quizGrade: return .hybridModel(primary: cloud, secondary: device)
         default: return .hybridModel(primary: device, secondary: cloud)
         }
     }
@@ -60,6 +60,28 @@ enum AIRouter {
         let response = try await session.respond(to: prompt)
         let version = response.rawResponse.modelVersion
         return AIAnswer(text: response.content, source: InferenceSource(modelVersion: version), modelVersion: version)
+    }
+
+    /// Cloud only, through Firebase. Route 5 primary and the debug probe.
+    static func respondCloud(to prompt: String, instructions: String? = nil) async throws -> AIAnswer {
+        guard FirebaseSetup.isConfigured else { throw RouterError.firebaseNotConfigured }
+        let session = ai.generativeModelSession(model: ai.geminiModel(name: cloudModelName), instructions: instructions)
+        let response = try await session.respond(to: prompt)
+        let version = response.rawResponse.modelVersion
+        return AIAnswer(text: response.content, source: InferenceSource(modelVersion: version), modelVersion: version)
+    }
+
+    /// A short, plain reason for a failed cloud call, for logs and the fallback note.
+    static func reason(_ error: Error) -> String {
+        if let u = error as? URLError, [.notConnectedToInternet, .networkConnectionLost, .dataNotAllowed].contains(u.code) { return "offline" }
+        let text = String(describing: error)
+        if let r = text.range(of: "httpResponseCode: ") {
+            let code = text[r.upperBound...].prefix { $0.isNumber }
+            let msg = text.range(of: "message: \"").map { m in text[m.upperBound...].prefix { $0 != "\"" } } ?? ""
+            return "HTTP \(code) \(msg)".trimmingCharacters(in: .whitespaces)
+        }
+        if case RouterError.firebaseNotConfigured = error { return "Firebase not configured" }
+        return String(text.prefix(120))
     }
 
     /// On-device only, through Firebase. Routes 1 and 2 use this; route 5 uses it when the cloud call throws.
@@ -79,6 +101,8 @@ struct Grade: Equatable {
     let correct: Bool
     let why: String
     let source: InferenceSource
+    /// Why the cloud was not used, when route 5 fell back.
+    var fallbackReason: String? = nil
 }
 
 enum QuizGrader {
@@ -97,21 +121,27 @@ enum QuizGrader {
     /// Cloud first (route 5 hybrid). If that throws, on-device through Firebase. If that throws too, a plain string check.
     static func grade(spanish: String, expected: String, answer: String) async -> Grade {
         let p = prompt(spanish: spanish, expected: expected, answer: answer)
+        let reason: String
         do {
-            let a = try await AIRouter.respond(.quizGrade, to: p, instructions: instructions)
-            print("FRIZI_GRADE source=\(a.source) model=\(a.modelVersion)")
+            let a = try await AIRouter.respondCloud(to: p, instructions: instructions)
+            print("FRIZI_GRADE source=\(a.source) model=\(a.modelVersion) text=\(a.text)")
             return parse(a.text, source: a.source, fallback: basic(expected: expected, answer: answer))
         } catch {
-            print("FRIZI_GRADE cloud route failed: \(error)")
+            reason = AIRouter.reason(error)
+            print("FRIZI_GRADE cloud failed, reason=\(reason) error=\(error)")
         }
         do {
             let a = try await AIRouter.respondOnDevice(to: p, instructions: instructions)
-            print("FRIZI_GRADE source=\(a.source) model=\(a.modelVersion)")
-            return parse(a.text, source: a.source, fallback: basic(expected: expected, answer: answer))
+            print("FRIZI_GRADE source=\(a.source) model=\(a.modelVersion) fallbackReason=\(reason) text=\(a.text)")
+            var g = parse(a.text, source: a.source, fallback: basic(expected: expected, answer: answer))
+            g.fallbackReason = reason
+            return g
         } catch {
             print("FRIZI_GRADE on-device failed: \(error)")
         }
-        return basic(expected: expected, answer: answer)
+        var g = basic(expected: expected, answer: answer)
+        g.fallbackReason = reason
+        return g
     }
 
     static func parse(_ text: String, source: InferenceSource, fallback: Grade) -> Grade {
@@ -140,14 +170,13 @@ enum CloudProbe {
     static func run() {
         Task {
             do {
-                let ai = FirebaseAI.firebaseAI(backend: .googleAI())
-                let session = ai.generativeModelSession(model: ai.geminiModel(name: AIRouter.cloudModelName), instructions: QuizGrader.instructions)
-                let r = try await session.respond(to: QuizGrader.prompt(spanish: "¿Nos vemos mañana?", expected: "See you tomorrow?", answer: "See you tomorrow?"))
-                let v = r.rawResponse.modelVersion
-                print("FRIZI_CLOUD_PROBE=ok source=\(InferenceSource(modelVersion: v)) model=\(v) text=\(r.content)")
+                let a = try await AIRouter.respondCloud(to: "Translate to Spanish, reply with the Spanish only: See you tomorrow at the meeting.")
+                print("FRIZI_CLOUD_PROBE=ok source=\(a.source) model=\(a.modelVersion) text=\(a.text)")
             } catch {
-                print("FRIZI_CLOUD_PROBE=failed \(error)")
+                print("FRIZI_CLOUD_PROBE=failed reason=\(AIRouter.reason(error)) error=\(error)")
             }
+            let g = await QuizGrader.grade(spanish: "¿Nos vemos mañana en la reunión?", expected: "See you tomorrow at the meeting", answer: "See you tomorrow at the table")
+            print("FRIZI_ROUTE5_PROBE source=\(g.source) correct=\(g.correct) why=\(g.why) fallbackReason=\(g.fallbackReason ?? "-")")
         }
     }
 }
