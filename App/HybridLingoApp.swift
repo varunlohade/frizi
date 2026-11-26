@@ -74,6 +74,7 @@ enum LaunchScreenArg {
         case 17: MainView(path: [.deck])
         case 18: MainView(path: [.progress])
         case 19: MainView(path: [.profile])
+        case 21: MainView(path: [.profile, .tutorLog])
         default: StepHost(step: screen)
         }
     }

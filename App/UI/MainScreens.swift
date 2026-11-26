@@ -1,6 +1,6 @@
 import SwiftUI
 
-enum MainRoute: Hashable { case deck, progress, profile }
+enum MainRoute: Hashable { case deck, progress, profile, tutorLog }
 
 /// After onboarding: Home with Deck, Progress and Profile pushed; the quiz in a full-screen cover.
 struct MainView: View {
@@ -17,6 +17,7 @@ struct MainView: View {
                         case .deck: DeckScreen(startQuiz: { quiz = true })
                         case .progress: ProgressScreen()
                         case .profile: ProfileScreen()
+                        case .tutorLog: TutorLogScreen()
                         }
                     }
                     .toolbar(.hidden, for: .navigationBar)
@@ -49,6 +50,8 @@ struct HomeScreen: View {
     let open: (MainRoute) -> Void
     let startQuiz: () -> Void
     @State private var typed = ""
+    /// Today's plan from the Tutor agent; planned once a day when there are saved words.
+    @State private var plan: DailyPlan?
 
     var body: some View {
         ScrollView {
@@ -72,7 +75,8 @@ struct HomeScreen: View {
                             .padding(.horizontal, 10).frame(minHeight: 24).background(FZ.C.cloudFill, in: Capsule()).padding(.top, 8)
                             .accessibilityIdentifier("home.demo")
                     }
-                    QuizHeroCard(words: min(3, app.words.count), goal: app.goalMinutes, done: app.quizDoneToday, start: startQuiz).padding(.top, 16)
+                    QuizHeroCard(words: plan?.words.count ?? min(3, app.words.count), goal: app.goalMinutes, done: app.quizDoneToday,
+                                 difficulty: plan?.difficulty, start: startQuiz).padding(.top, 16)
                     DailyCard(app: app).padding(.top, 12)
                     HStack(alignment: .firstTextBaseline, spacing: 10) {
                         Text("Your deck").font(FZ.font(17, .heavy)).foregroundStyle(FZ.C.ink)
@@ -100,6 +104,13 @@ struct HomeScreen: View {
             GlassPromptBar(text: $typed).padding(.horizontal, 16).padding(.top, 6).padding(.bottom, 4)
         }
         .background(Color.white.ignoresSafeArea())
+        .task(id: "\(app.language.code)-\(app.words.count)") {
+            plan = DailyPlan.load(language: app.language.code)
+            guard plan == nil, !app.words.isEmpty else { return }
+            plan = await TutorAgent.ensurePlan(language: app.language, deckEmpty: false)
+            app.reloadDeck()
+            if plan != nil, app.nudgesOn { await app.turnOnNudges() }
+        }
     }
 
     private func statChip(_ icon: String, _ variant: String, _ value: String, _ ink: Color, _ bg: Color) -> some View {
@@ -116,6 +127,7 @@ struct QuizHeroCard: View {
     let words: Int
     let goal: Int
     let done: Bool
+    var difficulty: String? = nil
     let start: () -> Void
     @Environment(\.dynamicTypeSize) private var typeSize
     var body: some View {
@@ -135,6 +147,7 @@ struct QuizHeroCard: View {
                     .frame(maxWidth: typeSize.isAccessibilitySize ? .infinity : 210, alignment: .leading).fixedSize(horizontal: false, vertical: true).padding(.top, 4)
                 HStack(spacing: 8) {
                     pill("\(goal) min"); pill("+\(10 + 5 * words) XP")
+                    if let difficulty { pill(difficulty.capitalized).accessibilityIdentifier("home.difficulty") }
                 }
                 .padding(.top, 12)
                 Button(done ? "Practise again" : "Start quiz", action: start)
@@ -589,6 +602,13 @@ struct ProfileScreen: View {
                             AnyView(Toggle("", isOn: $app.onDeviceFirst).labelsHidden().tint(FZ.C.cobalt))
                         }
                         GroupRow(icon: "cloud", variant: "cloud", tint: FZ.C.cloudFill, label: "Cloud explanations", value: "Ask first", chevron: true, last: true)
+                    }
+                    group("Tutor") {
+                        NavigationLink(value: MainRoute.tutorLog) {
+                            GroupRow(icon: "chat", tint: FZ.C.ice, label: "Tutor log", value: "\(TutorLog.load().filter { !["start", "done", "failed", "note"].contains($0.tool) }.count) calls", chevron: true, last: true)
+                        }
+                        .buttonStyle(.plain)
+                        .accessibilityIdentifier("profile.tutorlog")
                     }
                 }
                 .padding(.horizontal, FZ.gutter)

@@ -56,6 +56,12 @@ final class AppState: ObservableObject {
 
     init() { reload() }
 
+    /// Today as "yyyy-MM-dd" in the local calendar (the daily plan is valid for this day only).
+    nonisolated static func dayKey(_ d: Date = Date()) -> String {
+        let c = Calendar.current.dateComponents([.year, .month, .day], from: d)
+        return String(format: "%04d-%02d-%02d", c.year ?? 0, c.month ?? 0, c.day ?? 0)
+    }
+
     /// Reads the deck and the event log again (the keyboard writes to both).
     func reload() {
         deck = DeckStore.load()
@@ -80,8 +86,8 @@ final class AppState: ObservableObject {
     }
 
     /// One answer: an event, and the word's strength moves up or down.
-    func recordAnswer(word: String?, correct: Bool) {
-        record(ProgressEvent(kind: .answer, date: Date(), word: word, correct: correct, xp: correct ? 5 : 0))
+    func recordAnswer(word: String?, correct: Bool, given: String? = nil) {
+        record(ProgressEvent(kind: .answer, date: Date(), word: word, correct: correct, xp: correct ? 5 : 0, answer: given))
         if let word {
             DeckStore.update(word) { w in w.strength = max(1, min(4, w.strength + (correct ? 1 : -1))) }
             deck = DeckStore.load()
@@ -126,8 +132,9 @@ final class AppState: ObservableObject {
         try? await center.add(request)
     }
 
-    /// Nudge text from the real deck.
+    /// Nudge text: the Tutor agent's line for today, else one built from the real deck.
     var nudgeCopy: String {
+        if let n = DailyPlan.load()?.nudge, !n.isEmpty { return n }
         if let w = words.first(where: { $0.strength < 4 }) ?? words.first {
             let more = max(0, words.filter { $0.strength < 4 }.count - 1)
             return "Review “\(w.es)”\(more > 0 ? " and \(more) more" : ""). \(goalMinutes) minutes is enough."

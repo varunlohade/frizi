@@ -1,0 +1,40 @@
+20:28:53 cloud plan-FA4A start | plan | Plan today's practice in Spanish. Today is 2026-11-27.
+20:28:56 cloud plan-FA4A getDeck | limit=30 | el cine = the cinema, strength 1, due now / el pan = the bread, strength 4, due now / el teléfono = the phone, strength 2, due now / el libr
+20:28:56 cloud plan-FA4A getRecentMistakes | limit=10 | No recent mistakes.
+20:28:59 cloud plan-FA4A scheduleReview | wordId=el pan date=2026-11-28 | Scheduled for 2026-11-28.
+20:28:59 cloud plan-FA4A scheduleReview | wordId=el teléfono date=2026-11-28 | Scheduled for 2026-11-28.
+20:28:59 cloud plan-FA4A scheduleReview | wordId=el libro date=2026-11-28 | Scheduled for 2026-11-28.
+20:28:59 cloud plan-FA4A scheduleReview | wordId=el agua date=2026-11-28 | Scheduled for 2026-11-28.
+20:28:59 cloud plan-FA4A scheduleReview | wordId=el tren date=2026-11-28 | Scheduled for 2026-11-28.
+20:28:59 cloud plan-FA4A scheduleReview | wordId=hasta mañana date=2026-11-28 | Scheduled for 2026-11-28.
+20:28:59 cloud plan-FA4A scheduleReview | wordId=la reunión date=2026-11-28 | Scheduled for 2026-11-28.
+20:28:59 cloud plan-FA4A scheduleReview | wordId=la mesa date=2026-11-28 | Scheduled for 2026-11-28.
+20:28:59 cloud plan-FA4A scheduleReview | wordId=tarde date=2026-11-28 | Scheduled for 2026-11-28.
+20:28:59 cloud plan-FA4A scheduleReview | wordId=el café date=2026-11-28 | Scheduled for 2026-11-28.
+20:28:59 cloud plan-FA4A pickNextLesson | el cine, el libro, el agua | el cine: OK, strength 1, due now / el libro: OK, strength 3, due 2026-11-28 / el agua: OK, strength 3, due 2026-11-28
+20:29:01 cloud plan-FA4A setDailyPlan | words=el cine,el libro,el agua exercises=translate,build,build difficulty=normal nudge=Let | Plan saved: el cine, el libro, el agua.
+20:29:02 cloud plan-FA4A done | model=gemini-3.5-flash-lite | I have prepared a quick and fun Spanish practice session for you today!
+20:29:11 cloud explain-4143 start | explain | Language: Spanish. Today is 2026-11-27. / Word: el cine / Question: Voy al cine hoy. / Expected answer: I go to the cinema today / Learner's
+20:29:12 cloud explain-4143 explainMistake | el cine | el cine means "the cinema", strength 1, wrong 1 times; answers given: "cinema I".
+20:29:12 cloud explain-4143 scheduleReview | wordId=el cine date=2026-11-28 | Scheduled for 2026-11-28.
+20:29:14 cloud explain-4143 done | model=gemini-3.5-flash-lite | "El cine" means "the cinema", so the correct translation is "I go to the cinema today."
+20:29:18 cloud explain-6639 start | explain | Language: Spanish. Today is 2026-11-27. / Word: el libro / Question: I read the red book / Expected answer: Leo el libro rojo. / Learner's a
+20:29:19 cloud explain-6639 explainMistake | el libro | el libro means "the book", strength 2, wrong 1 times; answers given: "libro rojo".
+20:29:19 cloud explain-6639 scheduleReview | wordId=el libro date=2026-11-28 | Scheduled for 2026-11-28.
+20:29:21 cloud explain-6639 done | model=gemini-3.5-flash-lite | You forgot the article "el" before "libro"—don't worry, just remember to include it next time!
+20:29:26 cloud plan-2ACD start | plan | Plan today's practice in Spanish. Today is 2026-11-27.
+20:29:28 cloud plan-2ACD getDeck | limit=30 | el cine = the cinema, strength 1, due 2026-11-28 / el pan = the bread, strength 4, due 2026-11-28 / el teléfono = the phone, strength 2, due
+20:29:28 cloud plan-2ACD getRecentMistakes | limit=10 | el libro, el cine
+20:29:31 cloud plan-2ACD scheduleReview | wordId=el pan date=2026-11-28 | Scheduled for 2026-11-28.
+20:29:31 cloud plan-2ACD scheduleReview | wordId=el teléfono date=2026-11-28 | Scheduled for 2026-11-28.
+20:29:31 cloud plan-2ACD scheduleReview | wordId=la casa date=2026-11-27 | Scheduled for 2026-11-27.
+20:29:31 cloud plan-2ACD scheduleReview | wordId=el agua date=2026-11-28 | Scheduled for 2026-11-28.
+20:29:31 cloud plan-2ACD scheduleReview | wordId=el tren date=2026-11-28 | Scheduled for 2026-11-28.
+20:29:31 cloud plan-2ACD scheduleReview | wordId=hasta mañana date=2026-11-28 | Scheduled for 2026-11-28.
+20:29:31 cloud plan-2ACD scheduleReview | wordId=la reunión date=2026-11-28 | Scheduled for 2026-11-28.
+20:29:31 cloud plan-2ACD scheduleReview | wordId=la mesa date=2026-11-28 | Scheduled for 2026-11-28.
+20:29:31 cloud plan-2ACD scheduleReview | wordId=tarde date=2026-11-28 | Scheduled for 2026-11-28.
+20:29:31 cloud plan-2ACD scheduleReview | wordId=el café date=2026-11-28 | Scheduled for 2026-11-28.
+20:29:31 cloud plan-2ACD pickNextLesson | el libro, el cine, la casa | el libro: OK, strength 2, due 2026-11-28 / el cine: OK, strength 1, due 2026-11-28 / la casa: OK, strength 2, due now
+20:29:33 cloud plan-2ACD setDailyPlan | words=el libro,el cine,la casa exercises=translate,translate,translate difficulty=easy nud | Plan saved: el libro, el cine, la casa.
+20:29:34 cloud plan-2ACD done | model=gemini-3.5-flash-lite | Let's review el libro and conquer today's practice together!

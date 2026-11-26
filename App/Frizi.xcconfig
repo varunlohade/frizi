@@ -1,0 +1,3 @@
+// Google sign-in URL scheme. config/Firebase.xcconfig (gitignored) sets FZ_REVERSED_CLIENT_ID from
+// config/GoogleService-Info.plist: FZ_REVERSED_CLIENT_ID = <REVERSED_CLIENT_ID>
+#include? "../config/Firebase.xcconfig"

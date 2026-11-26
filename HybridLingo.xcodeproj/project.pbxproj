@@ -12,6 +12,7 @@
 		0CE25AEAC398D8FB9C5990CE /* AppState.swift in Sources */ = {isa = PBXBuildFile; fileRef = AB9DDA31A7B21AE8D522FAE0 /* AppState.swift */; };
 		0E06B5013F150593FDC23CE9 /* FirebaseAILogic in Frameworks */ = {isa = PBXBuildFile; productRef = 51788AC517ED8C91774CBDEE /* FirebaseAILogic */; };
 		13A78337172A1C01136FBEBF /* LessonPanel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 77089D3F11FE3094A29422EE /* LessonPanel.swift */; };
+		15264164C238FDC0D300E83F /* TutorAgentUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A17EDD198CDA0FF041CD47AE /* TutorAgentUITests.swift */; };
 		160B1FD44A0F65EA96BD1124 /* FirebaseFirestore in Frameworks */ = {isa = PBXBuildFile; productRef = 0757E567D65FE8A935FB88D8 /* FirebaseFirestore */; };
 		19EFAA8DAD5BCAB0BB1065AE /* FirebaseAILogic in Frameworks */ = {isa = PBXBuildFile; productRef = 7F7BD4684F88B4ACECC400BC /* FirebaseAILogic */; };
 		1CADF17BE2F652ABB1778C94 /* AccountStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 689D7FF6BEDD9DC1B85EE717 /* AccountStore.swift */; };
@@ -38,7 +39,9 @@
 		7B773E883BB4AB59712BBCB6 /* DeckStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4BFF7842EEF9BDD31B63E8E2 /* DeckStore.swift */; };
 		7D1C7EF5203FB8D31E57419F /* TildeView.swift in Sources */ = {isa = PBXBuildFile; fileRef = BDE8F9E68E80E5352F182A71 /* TildeView.swift */; };
 		82200F87F8B06A774E40863B /* KeyboardSetupScreens.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6ABAF03AD74FFA024EACA81A /* KeyboardSetupScreens.swift */; };
+		825DB56C028F295A2460867B /* TutorLogScreen.swift in Sources */ = {isa = PBXBuildFile; fileRef = F92EB151C8A448DD33B04680 /* TutorLogScreen.swift */; };
 		82BD3BB9ACC9F028CA24FAE7 /* Language.swift in Sources */ = {isa = PBXBuildFile; fileRef = E6FC910FA03A68F3F6127B5F /* Language.swift */; };
+		835B343006BA6C25DEC751DC /* TutorAgent.swift in Sources */ = {isa = PBXBuildFile; fileRef = A4B63B67787468FB8D26732A /* TutorAgent.swift */; };
 		85692FEDAA1DFACB8C0F6D24 /* Theme.swift in Sources */ = {isa = PBXBuildFile; fileRef = A025746406DD4E475279B136 /* Theme.swift */; };
 		8721F771892719097136342D /* HybridLingoApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4347B776BCE3E620613E60E2 /* HybridLingoApp.swift */; };
 		890BC28C9435A71982BC3DA2 /* SpanishWords.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4C6B7CF5DAB7F547AD9994C7 /* SpanishWords.swift */; };
@@ -121,6 +124,8 @@
 		767022A4B301BD22225B922F /* Keyboard.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = Keyboard.entitlements; sourceTree = "<group>"; };
 		77089D3F11FE3094A29422EE /* LessonPanel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LessonPanel.swift; sourceTree = "<group>"; };
 		A025746406DD4E475279B136 /* Theme.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Theme.swift; sourceTree = "<group>"; };
+		A17EDD198CDA0FF041CD47AE /* TutorAgentUITests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TutorAgentUITests.swift; sourceTree = "<group>"; };
+		A4B63B67787468FB8D26732A /* TutorAgent.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TutorAgent.swift; sourceTree = "<group>"; };
 		A9717C402C3796C1A63AEF89 /* Speaker.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Speaker.swift; sourceTree = "<group>"; };
 		AB9DDA31A7B21AE8D522FAE0 /* AppState.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppState.swift; sourceTree = "<group>"; };
 		BC4FB0CDD244E786D3888FDF /* QuizMaker.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = QuizMaker.swift; sourceTree = "<group>"; };
@@ -137,6 +142,7 @@
 		ECECDC8CE7B239A85D2914BD /* HybridLingoUITests.xctest */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.cfbundle; path = HybridLingoUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		F08263FEE70F9B487EBCAD0A /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
 		F89B0295794FD2E01C298312 /* DesignSystem.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DesignSystem.swift; sourceTree = "<group>"; };
+		F92EB151C8A448DD33B04680 /* TutorLogScreen.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TutorLogScreen.swift; sourceTree = "<group>"; };
 		FDD21744DE5CFD04CD474969 /* KeyboardView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = KeyboardView.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
@@ -180,6 +186,7 @@
 			isa = PBXGroup;
 			children = (
 				43FF2D18308790A6BB02FCC8 /* LessonFlowUITests.swift */,
+				A17EDD198CDA0FF041CD47AE /* TutorAgentUITests.swift */,
 			);
 			path = UITests;
 			sourceTree = "<group>";
@@ -221,6 +228,7 @@
 				4347B776BCE3E620613E60E2 /* HybridLingoApp.swift */,
 				04628C0331D98F577AC4F5B3 /* Info.plist */,
 				BC4FB0CDD244E786D3888FDF /* QuizMaker.swift */,
+				A4B63B67787468FB8D26732A /* TutorAgent.swift */,
 				FD72D7BFBA426259949F7A1E /* UI */,
 			);
 			path = App;
@@ -264,6 +272,7 @@
 				6F26555B4AD3466341229358 /* Onboarding.swift */,
 				3C75FD086BA5593850A9AE73 /* QuizScreens.swift */,
 				BDE8F9E68E80E5352F182A71 /* TildeView.swift */,
+				F92EB151C8A448DD33B04680 /* TutorLogScreen.swift */,
 			);
 			path = UI;
 			sourceTree = "<group>";
@@ -436,6 +445,8 @@
 				58210AE5E1EAEBA31085206C /* SystemKeyboard.swift in Sources */,
 				85692FEDAA1DFACB8C0F6D24 /* Theme.swift in Sources */,
 				7D1C7EF5203FB8D31E57419F /* TildeView.swift in Sources */,
+				835B343006BA6C25DEC751DC /* TutorAgent.swift in Sources */,
+				825DB56C028F295A2460867B /* TutorLogScreen.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -444,6 +455,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				21A144A5737A3691B96ED8F7 /* LessonFlowUITests.swift in Sources */,
+				15264164C238FDC0D300E83F /* TutorAgentUITests.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

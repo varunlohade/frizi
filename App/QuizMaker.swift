@@ -13,6 +13,13 @@ struct QuizQuestion: Equatable {
     let context: String
     /// Where the sentence came from (route 4); nil when the template was used.
     let source: InferenceSource?
+    /// "translate": read `target`, build `english`. "build": read `english`, build `target` from its tiles.
+    var exercise = "translate"
+
+    var isBuild: Bool { exercise == "build" }
+    /// The tiles that make the right answer, in order.
+    var answerTiles: [String] { isBuild ? Language(code: lang).tokens(target) : english.split(separator: " ").map(String.init) }
+    var expected: String { answerTiles.joined(separator: " ") }
 }
 
 /// Route 4: quiz questions from the owner's own deck. Prefer on-device, cloud fallback (hybrid via Firebase).
@@ -36,15 +43,19 @@ enum QuizMaker {
         return picked
     }
 
-    static func questions(deck: [SavedWord], mistakes: [String], count: Int = 3) async -> [QuizQuestion] {
+    /// The Tutor agent's plan decides the words, exercise types and difficulty; without a plan, `pick` chooses.
+    static func questions(deck: [SavedWord], mistakes: [String], plan: DailyPlan? = nil, count: Int = 3) async -> [QuizQuestion] {
+        let planned = plan.map { p in p.words.compactMap { id in deck.first { $0.es == id } } } ?? []
+        let words = planned.isEmpty ? pick(deck: deck, mistakes: mistakes, count: count) : planned
         var out: [QuizQuestion] = []
-        for w in pick(deck: deck, mistakes: mistakes, count: count) {
-            out.append(await question(for: w, deck: deck))
+        for w in words {
+            out.append(await question(for: w, deck: deck, exercise: planned.isEmpty ? "translate" : plan!.exercise(for: w.es),
+                                      decoys: plan?.decoys ?? 2, planned: !planned.isEmpty))
         }
         return out
     }
 
-    static func question(for w: SavedWord, deck: [SavedWord]) async -> QuizQuestion {
+    static func question(for w: SavedWord, deck: [SavedWord], exercise: String = "translate", decoys decoyCount: Int = 2, planned: Bool = false) async -> QuizQuestion {
         let lang = Language(code: w.lang)
         var target = w.es, english = w.en, source: InferenceSource? = nil
         do {
@@ -57,15 +68,19 @@ enum QuizMaker {
             print("FRIZI_QUIZ_QUESTION template word=\(w.es) reason=\(AIRouter.reason(error))")
         }
         let words = english.split(separator: " ").map { $0.trimmingCharacters(in: .punctuationCharacters) }.filter { !$0.isEmpty }
-        let others = deck.filter { $0.es != w.es }.flatMap { $0.en.split(separator: " ").map(String.init) }
-            .filter { o in !words.contains { $0.lowercased() == o.lowercased() } }
-        let decoys = Array(Set(others)).shuffled().prefix(2)
+        let build = exercise == "build"
+        let tiles = build ? lang.tokens(target) : words
+        let others = deck.filter { $0.es != w.es && ($0.lang ?? "es") == lang.code }
+            .flatMap { build ? lang.tokens($0.es) : $0.en.split(separator: " ").map(String.init) }
+            .filter { o in !tiles.contains { $0.lowercased() == o.lowercased() } }
+        let decoys = Array(Set(others)).shuffled().prefix(decoyCount)
         // Reading word by word; the saved word keeps the reading the model confirmed (明日 あした).
         let reading: String? = lang.hasReading
             ? lang.tokens(target).map { $0 == w.es ? (w.reading ?? lang.reading($0) ?? $0) : (lang.reading($0) ?? $0) }.joined(separator: " ")
             : nil
+        let context = (planned ? "Tilde picked this word you saved " : "A word you saved ") + saved(w.savedAt)
         return QuizQuestion(word: w.es, lang: lang.code, target: target, reading: reading, english: words.joined(separator: " "),
-                            keys: (words + decoys).shuffled(), context: "A word you saved \(saved(w.savedAt))", source: source)
+                            keys: (tiles + decoys).shuffled(), context: context, source: source, exercise: build ? "build" : "translate")
     }
 
     private static func decode(_ text: String) -> Reply? {

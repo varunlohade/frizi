@@ -9,6 +9,8 @@ struct ProgressEvent: Codable, Equatable {
     var correct: Bool? = nil
     var xp: Int = 0
     var seconds: Int = 0
+    /// What the learner answered (quiz answers only), for the tutor's explainMistake tool.
+    var answer: String? = nil
 }
 
 /// `events.json` in the App Group, next to `deck.json`. The app and the keyboard both append to it.

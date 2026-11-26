@@ -17,6 +17,10 @@ struct QuizFlow: View {
     @State private var finished = false
     @State private var shiver = 0
     @State private var hint = false
+    @State private var planning = true
+    /// The Tutor agent's note after a wrong answer (explainMistake + scheduleReview), with its real source.
+    @State private var tutorNote: AIAnswer?
+    @State private var explaining = false
 
     private var q: QuizQuestion { questions[index] }
     private var answer: String { picked.map { q.keys[$0] }.joined(separator: " ") }
@@ -27,7 +31,7 @@ struct QuizFlow: View {
                 StreakScreen(streak: app.streak, xp: xpEarned, accuracy: Double(correctCount) / Double(max(1, questions.count)),
                              seconds: Int(Date().timeIntervalSince(started)), practised: questions.count, done: close)
             } else if !loaded {
-                QuizWaiting(text: "Making today's quiz from your words…", close: close)
+                QuizWaiting(text: planning ? "Tilde is planning today's quiz…" : "Making today's quiz from your words…", close: close)
             } else if questions.isEmpty {
                 QuizWaiting(text: "No saved words yet. Type in any app with Frizi and tap Teach me this, then come back.", close: close, empty: true)
             } else {
@@ -36,12 +40,15 @@ struct QuizFlow: View {
         }
         .task {
             guard !loaded else { return }
-            questions = await QuizMaker.questions(deck: app.words, mistakes: app.stats.recentMistakes)
+            let plan = await TutorAgent.ensurePlan(language: app.language, deckEmpty: app.words.isEmpty)
+            planning = false
+            app.reloadDeck()
+            questions = await QuizMaker.questions(deck: app.words, mistakes: app.stats.recentMistakes, plan: plan)
             started = Date()
             loaded = true
             if ProcessInfo.processInfo.arguments.contains("-fzQuizPicked"), !questions.isEmpty { picked = [0, 1].filter { $0 < q.keys.count } }
             if ProcessInfo.processInfo.arguments.contains("-fzAutoCheck"), !questions.isEmpty {
-                picked = q.english.split(separator: " ").compactMap { w in q.keys.firstIndex(of: String(w)) }
+                picked = q.answerTiles.compactMap { w in q.keys.firstIndex(of: w) }
                 check()
             }
         }
@@ -53,7 +60,8 @@ struct QuizFlow: View {
         ZStack(alignment: .bottom) {
             StepScaffold {
                 HStack(spacing: 10) {
-                    Text("Translate this").fzTitle()
+                    Text(q.isBuild ? "Say it in \(Language(code: q.lang).name)" : "Translate this").fzTitle()
+                        .accessibilityIdentifier("quiz.title")
                     // Before grading: where the question came from (route 4). After: where the grade came from (route 5).
                     if let g = grade { SourceBadge(source: g.source).transition(.scale(scale: 0.6).combined(with: .opacity)) }
                     else if let s = q.source { SourceBadge(source: s) }
@@ -63,13 +71,13 @@ struct QuizFlow: View {
                     TildeView(mood: grade.map { $0.correct ? .cheer : .sulk } ?? .think, cut: .full, size: 112, droop: grade?.correct == false)
                         .padding(.top, 30).padding(.leading, -10)
                     VStack(alignment: .leading, spacing: 8) {
-                        Text(q.target).font(FZ.font(17, .heavy)).foregroundStyle(FZ.C.ink)
+                        Text(q.isBuild ? q.english : q.target).font(FZ.font(17, .heavy)).foregroundStyle(FZ.C.ink)
                             .lineSpacing(6)
                             .underline(pattern: .dot, color: FZ.C.ink3.opacity(0.6))
                             .fixedSize(horizontal: false, vertical: true)
                             .accessibilityIdentifier("quiz.target")
-                        SpeakButton(text: q.target, language: Language(code: q.lang), size: 28)
-                        if let r = q.reading { Text(r).font(FZ.T.caption).foregroundStyle(FZ.C.iceInk).fixedSize(horizontal: false, vertical: true) }
+                        if !q.isBuild { SpeakButton(text: q.target, language: Language(code: q.lang), size: 28) }
+                        if let r = q.reading, !q.isBuild { Text(r).font(FZ.T.caption).foregroundStyle(FZ.C.iceInk).fixedSize(horizontal: false, vertical: true) }
                         Text(q.context).font(FZ.T.caption).foregroundStyle(FZ.C.ink3)
                     }
                     .padding(16)
@@ -84,7 +92,7 @@ struct QuizFlow: View {
                 HStack(spacing: 8) {
                     Image("art.tilde-glyph").resizable().scaledToFit().frame(width: 26)
                     Text("Stuck?").font(FZ.T.caption).foregroundStyle(FZ.C.ink3)
-                    Button(hint ? q.english.split(separator: " ").first.map(String.init) ?? "" : "Show the first word") { hint = true }
+                    Button(hint ? q.answerTiles.first ?? "" : "Show the first word") { hint = true }
                         .font(FZ.font(14, .heavy)).foregroundStyle(FZ.C.cobalt)
                 }
                 .frame(maxWidth: .infinity).padding(.top, 18)
@@ -95,7 +103,8 @@ struct QuizFlow: View {
                     .accessibilityIdentifier("quiz.check")
             }
             if let g = grade {
-                GradeSheet(grade: g, expected: q.english, deckCount: app.deck.count, last: index + 1 == questions.count, next: advance)
+                GradeSheet(grade: g, expected: q.isBuild ? q.target : q.english, deckCount: app.deck.count, last: index + 1 == questions.count,
+                           tutorNote: tutorNote, explaining: explaining, next: advance)
                     .transition(.move(edge: .bottom))
             }
         }
@@ -167,13 +176,20 @@ struct QuizFlow: View {
 
     private func check() {
         grading = true
-        let target = q.target, expected = q.english, given = answer, word = q.word, lang = Language(code: q.lang)
+        let target = q.target, expected = q.expected, given = answer, word = q.word, lang = Language(code: q.lang)
+        let english = q.isBuild ? q.english : nil
         Task {
-            let g = await QuizGrader.grade(spanish: target, expected: expected, answer: given, language: lang)
+            let g = await QuizGrader.grade(spanish: target, expected: expected, answer: given, language: lang, english: english)
             grading = false
             if g.correct { correctCount += 1 } else { shiver += 1 }
-            app.recordAnswer(word: word, correct: g.correct)
+            app.recordAnswer(word: word, correct: g.correct, given: given)
             grade = g
+            guard !g.correct else { return }
+            explaining = true
+            let shown = index
+            let note = await TutorAgent.explain(word: word, target: english ?? target, expected: english == nil ? expected : target, given: given, language: lang)
+            explaining = false
+            if shown == index { tutorNote = note }
         }
     }
 
@@ -183,7 +199,7 @@ struct QuizFlow: View {
             withAnimation(.easeOut(duration: 0.3)) { finished = true }
             return
         }
-        grade = nil; picked = []; hint = false
+        grade = nil; picked = []; hint = false; tutorNote = nil
         index += 1
     }
 }
@@ -194,6 +210,8 @@ struct GradeSheet: View {
     let expected: String
     let deckCount: Int
     let last: Bool
+    var tutorNote: AIAnswer? = nil
+    var explaining = false
     let next: () -> Void
     @State private var risen = false
     @State private var puff = 0
@@ -212,6 +230,16 @@ struct GradeSheet: View {
             }
             Text(grade.why).font(FZ.T.body).foregroundStyle(FZ.C.ink2).fixedSize(horizontal: false, vertical: true)
                 .accessibilityIdentifier("grade.why")
+            if let n = tutorNote {
+                HStack(alignment: .top, spacing: 8) {
+                    Image("art.tilde-glyph").resizable().scaledToFit().frame(width: 24)
+                    Text(n.text).font(FZ.T.caption).foregroundStyle(FZ.C.ink2).fixedSize(horizontal: false, vertical: true)
+                    SourceBadge(source: n.source)
+                }
+                .accessibilityIdentifier("grade.tutor")
+            } else if explaining {
+                Text("Tilde is looking at your mistake…").font(FZ.T.caption).foregroundStyle(FZ.C.ink3)
+            }
             if let r = grade.fallbackReason {
                 Text("Cloud not used: \(r)").font(FZ.T.caption).foregroundStyle(FZ.C.ink3)
                     .accessibilityIdentifier("grade.fallback")

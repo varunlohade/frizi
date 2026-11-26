@@ -34,6 +34,8 @@ enum AIRoute: CaseIterable {
     case quizGrade
     /// 6. Demo chip on canned lines. Prefer on-device, cloud fallback.
     case demoChip
+    /// 7. Tutor agent (TutorAgent): tool calling over the saved deck. Prefer on-device, cloud fallback.
+    case tutor
 
     var allowsCloud: Bool { self != .chip && self != .wordPairs }
 }
@@ -43,11 +45,11 @@ enum AIRouter {
 
     private static var ai: FirebaseAI { FirebaseAI.firebaseAI(backend: .googleAI()) }
 
-    private static func model(for route: AIRoute) -> any LanguageModelProvider {
+    static func model(for route: AIRoute) -> any LanguageModelProvider {
         let device = FirebaseAI.SystemLanguageModel.default
         guard route.allowsCloud else { return device }
         let cloud = ai.geminiModel(name: cloudModelName)
-        // Profile > "On-device first" off: the cloud answers first for routes 3, 4 and 6 (on-device stays the fallback).
+        // Profile > "On-device first" off: the cloud answers first for routes 3, 4, 6 and 7 (on-device stays the fallback).
         let onDeviceFirst = UserDefaults.standard.object(forKey: "fz.onDeviceFirst") as? Bool ?? true
         return onDeviceFirst ? .hybridModel(primary: device, secondary: cloud) : .hybridModel(primary: cloud, secondary: device)
     }
@@ -107,20 +109,23 @@ struct Grade: Equatable {
 
 enum QuizGrader {
     static let instructions = """
-    You grade a translation quiz (target language to English) for a beginner. \
+    You grade a beginner's translation quiz. The learner either translates a target-language sentence to English, \
+    or builds the target-language sentence from English. \
     Reply with exactly one line: the word yes or no, a | character, then one short, kind sentence (max 20 words) \
     that explains one grammar point of the target language in the sentence. \
     Say yes when the learner's answer means the same as the expected answer. \
     Example for "Tengo hambre" answered "I am hungry": yes|Spanish uses "tener" (to have) for hunger, so "tengo hambre" is "I have hunger".
     """
 
-    static func prompt(spanish: String, expected: String, answer: String, language: Language = Language(code: "es")) -> String {
-        "\(language.name): \(spanish)\nExpected English: \(expected)\nLearner's answer: \(answer)"
+    static func prompt(spanish: String, expected: String, answer: String, language: Language = Language(code: "es"), english: String? = nil) -> String {
+        if let english { return "Build the \(language.name) sentence for: \(english)\nExpected \(language.name): \(spanish)\nLearner's answer: \(answer)" }
+        return "\(language.name): \(spanish)\nExpected English: \(expected)\nLearner's answer: \(answer)"
     }
 
     /// Cloud first (route 5 hybrid). If that throws, on-device through Firebase. If that throws too, a plain string check.
-    static func grade(spanish: String, expected: String, answer: String, language: Language = Language(code: "es")) async -> Grade {
-        let p = prompt(spanish: spanish, expected: expected, answer: answer, language: language)
+    /// `english` set: a "build" exercise (English to target); `expected` is then the target tiles.
+    static func grade(spanish: String, expected: String, answer: String, language: Language = Language(code: "es"), english: String? = nil) async -> Grade {
+        let p = prompt(spanish: spanish, expected: expected, answer: answer, language: language, english: english)
         let reason: String
         do {
             let a = try await AIRouter.respondCloud(to: p, instructions: instructions)
