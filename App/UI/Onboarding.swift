@@ -140,7 +140,7 @@ struct WelcomeScreen: View {
                     Ellipse().fill(Color(hex: 0xDCE3FB)).frame(width: 160 * ks, height: 14 * ks).position(x: w / 2, y: 506 * ky)
                     TildeView(mood: .cheer, cut: .ns, size: 250 * ks)
                         .position(x: w / 2, y: 506 * ky - 125 * ks)
-                    Text("¡Hola!").font(FZ.font(22, .heavy)).foregroundStyle(Color(hex: 0x141218))
+                    Text("Hi!").font(FZ.font(22, .heavy)).foregroundStyle(Color(hex: 0x141218))
                         .padding(.vertical, 8).padding(.horizontal, 14)
                         .background(Color.white, in: UnevenRoundedRectangle(topLeadingRadius: 22, bottomLeadingRadius: 6, bottomTrailingRadius: 22, topTrailingRadius: 22, style: .continuous))
                         .shadow(color: Color(hex: 0x0A145A).opacity(0.3), radius: 10, y: 8)
@@ -156,7 +156,7 @@ struct WelcomeScreen: View {
             .ignoresSafeArea(edges: .top)
             .frame(minHeight: 240)
             VStack(spacing: 12) {
-                Text("Learn Spanish from what you already type").fzDisplay().multilineTextAlignment(.center)
+                Text("Learn a language from what you already type").fzDisplay().multilineTextAlignment(.center)
                     .fixedSize(horizontal: false, vertical: true)
                 Text("Tiny lessons made from your own messages. Two minutes a day.").font(FZ.T.body).foregroundStyle(FZ.C.ink2)
                     .multilineTextAlignment(.center).lineSpacing(4).fixedSize(horizontal: false, vertical: true)
@@ -233,28 +233,19 @@ struct SpainFlag: View {
 
 struct LanguageScreen: View {
     let next: () -> Void
-    @State private var picked = true
+    @EnvironmentObject var app: AppState
     var body: some View {
         StepScaffold {
-            AskHeader(mood: .idle, reaction: "¡Hola! I'm Tilde.", title: "What would you like to learn?")
+            AskHeader(mood: .idle, reaction: "Hi! I'm Tilde.", title: "What would you like to learn?")
             SectionLabel(text: "For English speakers").padding(.bottom, 10)
             VStack(spacing: 10) {
-                ChoiceRow(title: "Spanish", selected: picked) { SpainFlag() } trailing: {
-                    Circle().fill(.white).frame(width: 28, height: 28).overlay(FZIcon(name: "check", size: 18))
-                } action: { picked = true }
-                    .accessibilityIdentifier("lang.spanish")
-                HStack(spacing: 14) {
-                    IconBox(name: "globe", variant: "grey", box: 36, icon: 22, radius: 18)
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text("More coming").font(FZ.T.bodyBold).foregroundStyle(FZ.C.ink3)
-                        Text("French, Italian, German and more").font(FZ.T.caption).foregroundStyle(FZ.C.ink3)
-                    }
-                    Spacer()
-                    Text("Soon").font(FZ.T.micro).foregroundStyle(FZ.C.ink3).padding(.horizontal, 9).padding(.vertical, 4)
-                        .background(.white, in: RoundedRectangle(cornerRadius: 8))
+                ForEach(Language.all) { l in
+                    let on = app.language == l
+                    ChoiceRow(title: l.name, subtitle: l.nativeName, selected: on) { LanguageBadge(language: l) } trailing: {
+                        if on { Circle().fill(.white).frame(width: 28, height: 28).overlay(FZIcon(name: "check", size: 18)) }
+                    } action: { app.language = l }
+                        .accessibilityIdentifier("lang.\(l.code)")
                 }
-                .padding(.horizontal, 18).frame(minHeight: 64)
-                .background(FZ.C.frost, in: RoundedRectangle(cornerRadius: 22, style: .continuous))
             }
             SectionLabel(text: "How you will learn it").padding(.top, 26).padding(.bottom, 8)
             VStack(spacing: 8) {
@@ -264,7 +255,7 @@ struct LanguageScreen: View {
                     .frame(maxWidth: .infinity, alignment: .trailing)
                 HStack(spacing: 8) {
                     Image("art.tilde-glyph").resizable().scaledToFit().frame(width: 28)
-                    Text("¡Llego tarde!").font(FZ.font(17, .heavy))
+                    Text(app.language.lateExample).font(FZ.font(17, .heavy))
                     Text("saved to your deck").font(FZ.T.caption).foregroundStyle(FZ.C.ink3)
                 }
                 .padding(.vertical, 8).padding(.leading, 8).padding(.trailing, 12)
@@ -287,7 +278,7 @@ struct LevelScreen: View {
     @EnvironmentObject var app: AppState
     var body: some View {
         StepScaffold {
-            AskHeader(mood: .think, reaction: "Be honest. I won't tell.", title: "How much Spanish do you know?")
+            AskHeader(mood: .think, reaction: "Be honest. I won't tell.", title: "How much \(app.language.name) do you know?")
             VStack(spacing: 10) {
                 ForEach(Level.allCases) { l in
                     ChoiceRow(title: l.title, selected: app.level == l) {
@@ -417,7 +408,7 @@ struct PlanLoadingScreen: View {
     @State private var pct = 0.0
 
     var body: some View {
-        let rows: [(String, String)] = [("globe", "Spanish, from \(app.level == .new ? "the start" : "common words")"), ("clock", "\(app.goalMinutes) minutes a day"),
+        let rows: [(String, String)] = [("globe", "\(app.language.name), from \(app.level == .new ? "the start" : "common words")"), ("clock", "\(app.goalMinutes) minutes a day"),
                                         ("moon", "\(app.typeTime.title) nudges at \(app.nudgeLabel)"), ("cards", "Your first 20 words")]
         let k = FZ.heightScale
         ScrollView {
@@ -504,7 +495,7 @@ struct YourPlanScreen: View {
 
     var body: some View {
         StepScaffold {
-            Text("You can know 50 Spanish words by \(dates.end)").fzTitle().multilineTextAlignment(.center)
+            Text("You can know \(app.projectedWords) \(app.language.name) words by \(dates.end)").fzTitle().multilineTextAlignment(.center)
                 .frame(maxWidth: .infinity).padding(.top, 16).padding(.horizontal, 30)
             VStack(spacing: 0) {
                 GeometryReader { g in
@@ -522,10 +513,10 @@ struct YourPlanScreen: View {
                             .stroke(LinearGradient(colors: [FZ.C.cobalt, FZ.C.waveEnd], startPoint: .leading, endPoint: .trailing), style: StrokeStyle(lineWidth: 4, lineCap: .round))
                         Circle().fill(.white).frame(width: 18, height: 18).overlay(Circle().stroke(FZ.C.ink3.opacity(0.6), lineWidth: 4)).position(p0)
                         Circle().fill(.white).frame(width: 18, height: 18).overlay(Circle().stroke(FZ.C.cobalt, lineWidth: 4)).position(p1).opacity(drawn > 0.5 ? 1 : 0)
-                        Text("20").font(FZ.T.caption).foregroundStyle(FZ.C.ink2).padding(.horizontal, 8).padding(.vertical, 3)
+                        Text("\(app.projectedWords / 2)").font(FZ.T.caption).foregroundStyle(FZ.C.ink2).padding(.horizontal, 8).padding(.vertical, 3)
                             .background(.white, in: RoundedRectangle(cornerRadius: 8)).position(x: p1.x - 16, y: p1.y + 24).opacity(drawn > 0.5 ? 1 : 0)
                         Circle().fill(FZ.C.cobalt).frame(width: 18, height: 18).overlay(Circle().stroke(.white, lineWidth: 4)).position(p2).opacity(drawn > 0.95 ? 1 : 0)
-                        Text("50 words").font(FZ.T.bodyBold).foregroundStyle(.white).padding(.horizontal, 12).padding(.vertical, 6)
+                        Text("\(app.projectedWords) words").font(FZ.T.bodyBold).foregroundStyle(.white).padding(.horizontal, 12).padding(.vertical, 6)
                             .background(FZ.C.cobalt, in: UnevenRoundedRectangle(topLeadingRadius: 12, bottomLeadingRadius: 12, bottomTrailingRadius: 4, topTrailingRadius: 12))
                             .position(x: p2.x - 42, y: p2.y + 30).opacity(drawn > 0.95 ? 1 : 0)
                             .scaleEffect(drawn > 0.95 ? 1 : 0.6)
@@ -541,7 +532,7 @@ struct YourPlanScreen: View {
             .background(FZ.C.frost, in: RoundedRectangle(cornerRadius: 22, style: .continuous))
             .padding(.top, 20)
             VStack(spacing: 0) {
-                planRow("globe", "Language", "Spanish")
+                planRow("globe", "Language", app.language.name)
                 Divider().overlay(FZ.C.line)
                 planRow("level", "Level", app.level.short)
                 Divider().overlay(FZ.C.line)
@@ -597,7 +588,7 @@ struct NotificationsScreen: View {
     var body: some View {
         StepScaffold {
             AskHeader(mood: .idle, reaction: "I'll be gentle.", title: "Want a nudge when it's time to practise?")
-            LockScreenPreview(time: app.nudgeLabel, streak: app.streak, goal: app.goalMinutes)
+            LockScreenPreview(time: app.nudgeLabel, first: app.nudgeCopy, second: app.deck.count > 1 ? "New word: \(app.deck[1].es) means “\(app.deck[1].en)”." : nil)
             NudgeRow(title: "Every day at \(app.nudgeLabel)", action: "Change").padding(.top, 14)
         } cta: {
             PillButton(title: "Turn on nudges") { Task { await app.turnOnNudges(); next() } }
@@ -606,10 +597,11 @@ struct NotificationsScreen: View {
     }
 }
 
+/// The nudge as it will look, with the real copy from the deck.
 struct LockScreenPreview: View {
     let time: String
-    let streak: Int
-    let goal: Int
+    let first: String
+    let second: String?
     @State private var shown = false
 
     var body: some View {
@@ -619,8 +611,8 @@ struct LockScreenPreview: View {
                 .padding(.top, 22)
             Text(String(parts.first ?? "8:30")).font(FZ.font(70, .regular)).foregroundStyle(.white).monospacedDigit()
             VStack(spacing: 10) {
-                notif("\(goal) minutes left today. Your \(streak)-day streak is waiting.", "now", opacity: 1)
-                notif("You typed \"see you tomorrow\" 3 times. Learn hasta mañana?", "1h ago", opacity: 0.85).scaleEffect(0.96)
+                notif(first, "now", opacity: 1)
+                if let second { notif(second, "1h ago", opacity: 0.85).scaleEffect(0.96) }
             }
             .padding(.horizontal, 14)
             .padding(.bottom, 44)
@@ -675,5 +667,21 @@ struct CloudConsentScreen: View {
 
     private func row(_ t: String) -> some View {
         HStack(spacing: 10) { Tick(size: 22); Text(t).font(FZ.T.caption).foregroundStyle(FZ.C.ink2).fixedSize(horizontal: false, vertical: true) }
+    }
+}
+
+/// A small badge for a language: the Spanish flag, or the language's first character.
+struct LanguageBadge: View {
+    let language: Language
+    var body: some View {
+        if language.code == "es" {
+            SpainFlag()
+        } else {
+            Text(language.code == "ko" ? "한" : language.code == "zh" ? "中" : "日")
+                .font(.system(size: 16, weight: .bold)).foregroundStyle(FZ.C.cobaltDeep)
+                .frame(width: 36, height: 26)
+                .background(.white, in: RoundedRectangle(cornerRadius: 7, style: .continuous))
+                .overlay(RoundedRectangle(cornerRadius: 7, style: .continuous).strokeBorder(FZ.C.iceLine, lineWidth: 1.5))
+        }
     }
 }

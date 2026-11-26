@@ -5,6 +5,7 @@ import SwiftUI
 struct HybridLingoApp: App {
     @StateObject private var app = AppState()
     @StateObject private var account = AccountStore()
+    @Environment(\.scenePhase) private var phase
 
     init() {
         FirebaseSetup.start()
@@ -38,6 +39,13 @@ struct HybridLingoApp: App {
             .environmentObject(app)
             .environmentObject(account)
             .onOpenURL { GIDSignIn.sharedInstance.handle($0) }
+            // The keyboard writes words and events while the app is away: read them again, then sync the deck.
+            .onChange(of: phase) { _, p in
+                guard p == .active else { return }
+                app.reload()
+                let deck = app.deck
+                Task { await CloudSync.push(deck) }
+            }
             // Light status bar text on the navy Welcome sky; dark everywhere else (the app is light-only).
             .preferredColorScheme(isWelcome ? .dark : .light)
         }

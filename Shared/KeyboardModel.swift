@@ -300,6 +300,13 @@ final class KeyboardModel: ObservableObject {
 
     /// "Send in Spanish" swaps the typed sentence for the Spanish line; "Send in English" leaves it.
     private func finish(_ f: LessonFlow, spanish: String?) {
+        // The taught word goes into the deck (App Group), and the lesson counts toward today's time.
+        if let l = f.lesson {
+            DeckStore.add(SavedWord(es: l.answer, en: l.gloss.isEmpty ? l.english : l.gloss, picture: nil, strength: 1, savedAt: Date(),
+                                    lang: l.language.code, reading: l.answerReading))
+            ProgressStore.append(ProgressEvent(kind: .lessonDone, date: Date(), word: l.answer, xp: 5, seconds: 60))
+            lingoLog.notice("LINGO saved word lang=\(l.language.code, privacy: .public) word=\(l.answer, privacy: .public)")
+        }
         if let spanish, let host {
             for _ in 0..<f.tailLength { host.deleteBackward() }
             let before = host.contextBeforeInput ?? ""

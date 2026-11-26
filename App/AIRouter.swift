@@ -47,9 +47,9 @@ enum AIRouter {
         let device = FirebaseAI.SystemLanguageModel.default
         guard route.allowsCloud else { return device }
         let cloud = ai.geminiModel(name: cloudModelName)
-        switch route {
-        default: return .hybridModel(primary: device, secondary: cloud)
-        }
+        // Profile > "On-device first" off: the cloud answers first for routes 3, 4 and 6 (on-device stays the fallback).
+        let onDeviceFirst = UserDefaults.standard.object(forKey: "fz.onDeviceFirst") as? Bool ?? true
+        return onDeviceFirst ? .hybridModel(primary: device, secondary: cloud) : .hybridModel(primary: cloud, secondary: device)
     }
 
     static var onDeviceAvailable: Bool { FirebaseAI.SystemLanguageModel.default.isAvailable }
@@ -107,20 +107,20 @@ struct Grade: Equatable {
 
 enum QuizGrader {
     static let instructions = """
-    You grade a Spanish-to-English translation quiz for a beginner. \
+    You grade a translation quiz (target language to English) for a beginner. \
     Reply with exactly one line: the word yes or no, a | character, then one short, kind sentence (max 20 words) \
-    that explains one Spanish grammar point in the sentence. \
+    that explains one grammar point of the target language in the sentence. \
     Say yes when the learner's answer means the same as the expected answer. \
     Example for "Tengo hambre" answered "I am hungry": yes|Spanish uses "tener" (to have) for hunger, so "tengo hambre" is "I have hunger".
     """
 
-    static func prompt(spanish: String, expected: String, answer: String) -> String {
-        "Spanish: \(spanish)\nExpected English: \(expected)\nLearner's answer: \(answer)"
+    static func prompt(spanish: String, expected: String, answer: String, language: Language = Language(code: "es")) -> String {
+        "\(language.name): \(spanish)\nExpected English: \(expected)\nLearner's answer: \(answer)"
     }
 
     /// Cloud first (route 5 hybrid). If that throws, on-device through Firebase. If that throws too, a plain string check.
-    static func grade(spanish: String, expected: String, answer: String) async -> Grade {
-        let p = prompt(spanish: spanish, expected: expected, answer: answer)
+    static func grade(spanish: String, expected: String, answer: String, language: Language = Language(code: "es")) async -> Grade {
+        let p = prompt(spanish: spanish, expected: expected, answer: answer, language: language)
         let reason: String
         do {
             let a = try await AIRouter.respondCloud(to: p, instructions: instructions)

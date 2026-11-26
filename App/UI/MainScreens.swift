@@ -67,20 +67,29 @@ struct HomeScreen: View {
                     .padding(.top, 8)
                     Text("Today").fzDisplay().padding(.top, 18)
                     Text(Date.now, format: .dateTime.weekday(.wide).month(.abbreviated).day()).font(FZ.T.body).foregroundStyle(FZ.C.ink3)
-                    QuizHeroCard(words: min(8, app.deck.count), goal: app.goalMinutes, done: app.quizDoneToday, start: startQuiz).padding(.top, 16)
+                    if app.demoMode {
+                        Text("Demo data").font(FZ.T.micro).foregroundStyle(FZ.C.cloudInk)
+                            .padding(.horizontal, 10).frame(minHeight: 24).background(FZ.C.cloudFill, in: Capsule()).padding(.top, 8)
+                            .accessibilityIdentifier("home.demo")
+                    }
+                    QuizHeroCard(words: min(3, app.deck.count), goal: app.goalMinutes, done: app.quizDoneToday, start: startQuiz).padding(.top, 16)
                     DailyCard(app: app).padding(.top, 12)
                     HStack(alignment: .firstTextBaseline, spacing: 10) {
                         Text("Your deck").font(FZ.font(17, .heavy)).foregroundStyle(FZ.C.ink)
-                        Text("\(app.deck.count) words").font(FZ.T.caption).foregroundStyle(FZ.C.ink3)
+                        Text(plural(app.deck.count, "word")).font(FZ.T.caption).foregroundStyle(FZ.C.ink3)
                         Spacer()
                         Button("See all") { open(.deck) }.font(FZ.font(17, .heavy)).foregroundStyle(FZ.C.cobalt)
                             .accessibilityIdentifier("home.seeall")
                     }
                     .padding(.top, 24)
-                    HStack(spacing: 10) {
-                        ForEach(app.deck.prefix(3)) { w in WordCard(word: w, compact: true) }
+                    if app.deck.isEmpty {
+                        EmptyDeck(tryDemo: app.startDemo).padding(.top, 10)
+                    } else {
+                        HStack(spacing: 10) {
+                            ForEach(app.deck.prefix(3)) { w in WordCard(word: w, compact: true) }
+                        }
+                        .padding(.top, 10)
                     }
-                    .padding(.top, 10)
                 }
                 .padding(.horizontal, FZ.gutter)
                 .padding(.bottom, 12)
@@ -122,7 +131,7 @@ struct QuizHeroCard: View {
             }
             VStack(alignment: .leading, spacing: 0) {
                 Text(done ? "Quiz done today" : "Today's quiz").font(FZ.T.caption).foregroundStyle(.white.opacity(0.85))
-                Text("\(words) words from your week").font(FZ.T.title).foregroundStyle(.white)
+                Text(words == 0 ? "Save your first words" : "\(plural(words, "word")) from your deck").font(FZ.T.title).foregroundStyle(.white)
                     .frame(maxWidth: typeSize.isAccessibilitySize ? .infinity : 210, alignment: .leading).fixedSize(horizontal: false, vertical: true).padding(.top, 4)
                 HStack(spacing: 8) {
                     pill("\(goal) min"); pill("+20 XP")
@@ -149,7 +158,7 @@ struct QuizHeroCard: View {
 struct DailyCard: View {
     @ObservedObject var app: AppState
     var body: some View {
-        let doneMin = app.quizDoneToday ? app.goalMinutes : max(0, app.goalMinutes - 1)
+        let doneMin = min(app.goalMinutes, app.stats.secondsToday / 60)
         VStack(spacing: 16) {
             HStack(spacing: 16) {
                 ZStack {
@@ -161,7 +170,7 @@ struct DailyCard: View {
                 .frame(width: 54, height: 54)
                 VStack(alignment: .leading, spacing: 2) {
                     Text(app.quizDoneToday ? "Goal met today" : "\(app.goalMinutes - doneMin) min to go").font(FZ.font(17, .heavy)).foregroundStyle(FZ.C.ink)
-                    Text("Keep your \(app.streak)-day streak").font(FZ.T.body).foregroundStyle(FZ.C.ink3)
+                    Text(app.streak == 0 ? "Start a streak today" : "Keep your \(app.streak)-day streak").font(FZ.T.body).foregroundStyle(FZ.C.ink3)
                 }
                 Spacer()
             }
@@ -174,6 +183,7 @@ struct DailyCard: View {
 
 /// M to S. Monday to yesterday come from DemoData; today is real.
 struct WeekRow: View {
+    @EnvironmentObject var app: AppState
     let doneToday: Bool
     var size: CGFloat = 32
     var popIn = false
@@ -186,7 +196,8 @@ struct WeekRow: View {
         HStack {
             ForEach(0..<7, id: \.self) { i in
                 let isToday = i == todayIndex
-                let done = i < todayIndex ? i >= todayIndex - DemoData.streakBeforeToday : (isToday && doneToday)
+                let day = app.stats.weekDays[i]
+                let done = i < todayIndex ? app.stats.quizDone(on: day) : (isToday && (doneToday || app.stats.quizDone(on: day)))
                 VStack(spacing: 8) {
                     Text(labels[i]).font(FZ.T.caption).foregroundStyle(isToday ? FZ.C.tangerine : FZ.C.ink3)
                     ZStack {
@@ -227,7 +238,9 @@ struct WordCard: View {
                 if let p = word.picture {
                     Image("word.\(p)").resizable().scaledToFit().padding(compact ? 6 : 10)
                 } else {
-                    Text(word.es.prefix(1).uppercased()).font(FZ.T.display).foregroundStyle(FZ.C.cobalt)
+                    // No illustration for this word: the SF Symbol picked from its English meaning.
+                    Image(systemName: LessonPictures.symbol(gloss: word.en, pick: "")).font(.system(size: compact ? 28 : 40, weight: .semibold))
+                        .foregroundStyle(FZ.C.cobalt)
                 }
             }
             .frame(height: compact ? 64 : 92)
@@ -235,6 +248,7 @@ struct WordCard: View {
             HStack(alignment: .bottom) {
                 VStack(alignment: .leading, spacing: 0) {
                     Text(word.es).font(FZ.T.bodyHeavy).foregroundStyle(FZ.C.ink).lineLimit(1).minimumScaleFactor(0.8)
+                    if let r = word.reading { Text(r).font(FZ.T.micro).foregroundStyle(FZ.C.iceInk).lineLimit(1) }
                     Text(word.en).font(FZ.T.caption).foregroundStyle(FZ.C.ink3).lineLimit(1)
                 }
                 Spacer(minLength: 2)
@@ -282,7 +296,7 @@ struct DeckScreen: View {
                 ScrollView {
                     VStack(alignment: .leading, spacing: 0) {
                         Text("Your deck").fzDisplay().padding(.top, 8)
-                        Text("\(app.deck.count) words, all from your own messages").font(FZ.T.body).foregroundStyle(FZ.C.ink3)
+                        Text("\(plural(app.deck.count, "word")), all from your own messages").font(FZ.T.body).foregroundStyle(FZ.C.ink3)
                         Segmented(labels: ["All \(app.deck.count)", "Learning \(learning.count)", "Known \(known.count)"], selection: $filter).padding(.top, 16)
                         HStack {
                             Text("This week").font(FZ.font(17, .heavy)).foregroundStyle(FZ.C.ink)
@@ -291,6 +305,9 @@ struct DeckScreen: View {
                             StrengthBars(level: 3, size: 16)
                         }
                         .padding(.top, 22).padding(.bottom, 10)
+                        if app.deck.isEmpty {
+                            EmptyDeck(tryDemo: app.startDemo)
+                        }
                         LazyVGrid(columns: [GridItem(.flexible(), spacing: 10), GridItem(.flexible(), spacing: 10)], spacing: 10) {
                             ForEach(shown) { w in WordCard(word: w) }
                         }
@@ -301,8 +318,9 @@ struct DeckScreen: View {
                 .scrollIndicators(.hidden)
             }
             .safeAreaInset(edge: .bottom, spacing: 0) {
+            if !app.deck.isEmpty {
             HStack {
-                Text("\(learning.count) words to review").font(FZ.T.bodyHeavy).foregroundStyle(FZ.C.ink)
+                Text("\(plural(learning.count, "word")) to review").font(FZ.T.bodyHeavy).foregroundStyle(FZ.C.ink)
                     .lineLimit(1).minimumScaleFactor(0.8)
                 Spacer(minLength: 8)
                 Button(action: startQuiz) { Text("Review").fixedSize() }.buttonStyle(PillButtonStyle(kind: .primary, height: 44)).fixedSize()
@@ -313,6 +331,7 @@ struct DeckScreen: View {
             .overlay(Capsule().stroke(Color.black.opacity(0.06), lineWidth: 1))
             .shadow(color: Color(hex: 0x141E5A).opacity(0.12), radius: 12, y: 8)
             .padding(.horizontal, 16).padding(.top, 6).padding(.bottom, 4)
+            }
             }
         .background(Color.white.ignoresSafeArea())
         .onAppear { app.reloadDeck() }
@@ -355,7 +374,7 @@ struct ProgressScreen: View {
 
     var body: some View {
         let todayIdx = (Calendar(identifier: .iso8601).component(.weekday, from: Date()) + 5) % 7
-        let values: [Int] = (0..<7).map { i in i < todayIdx ? DemoData.weekXP[safe: i - (todayIdx - DemoData.weekXP.count)] ?? 0 : (i == todayIdx ? app.xpToday : 0) }
+        let values: [Int] = app.stats.weekXP
         let maxV = max(50, values.max() ?? 0)
         VStack(spacing: 0) {
             PlainNav()
@@ -407,11 +426,11 @@ struct ProgressScreen: View {
                     .padding(.top, 18)
                     Text("At a glance").font(FZ.font(14, .bold)).foregroundStyle(FZ.C.ink3).padding(.top, 26).padding(.leading, 6).padding(.bottom, 8)
                     VStack(spacing: 0) {
-                        GroupRow(icon: "flame", variant: "tang", tint: FZ.C.tangerineTint, label: "Streak", value: "\(app.streak) days")
-                        GroupRow(icon: "trophy", tint: FZ.C.ice, label: "Best streak", value: "\(max(app.streak, DemoData.bestStreak)) days")
+                        GroupRow(icon: "flame", variant: "tang", tint: FZ.C.tangerineTint, label: "Streak", value: plural(app.streak, "day"))
+                        GroupRow(icon: "trophy", tint: FZ.C.ice, label: "Best streak", value: plural(app.stats.bestStreak, "day"))
                         GroupRow(icon: "cards", tint: FZ.C.ice, label: "Words saved", value: "\(app.deck.count)", chevron: true)
                         GroupRow(icon: "star", tint: FZ.C.ice, label: "Known", value: "\(app.deck.filter { $0.strength >= 4 }.count)", chevron: true)
-                        GroupRow(icon: "clock", variant: "tang", tint: FZ.C.tangerineTint, label: "Time this week", value: "\(DemoData.minutesThisWeek) min", last: true)
+                        GroupRow(icon: "clock", variant: "tang", tint: FZ.C.tangerineTint, label: "Time this week", value: "\(app.stats.minutesThisWeek) min", last: true)
                     }
                     .padding(.horizontal, 16)
                     .background(.white, in: RoundedRectangle(cornerRadius: 20, style: .continuous))
@@ -485,8 +504,8 @@ struct ProfileScreen: View {
                         .frame(width: 96, height: 96).background(FZ.C.cobaltDeep).clipShape(Circle())
                         .overlay(Circle().stroke(.white, lineWidth: 4)).padding(4)
                         .background(Circle().fill(Color(hex: 0xDCE6FF)))
-                    Text(DemoData.profileName).fzTitle().padding(.top, 10)
-                    Text("Learning Spanish since \(Date.now.formatted(.dateTime.month(.wide)))").font(FZ.T.body).foregroundStyle(FZ.C.ink3)
+                    Text(account.displayName).fzTitle().padding(.top, 10)
+                    Text("Learning \(Language.current.name) since \((app.stats.firstDay ?? Date()).formatted(.dateTime.month(.wide)))").font(FZ.T.body).foregroundStyle(FZ.C.ink3)
                     HStack(spacing: 0) {
                         stat("flame", "tang", "\(app.streak)", "Day streak")
                         Divider().frame(height: 44)
@@ -502,7 +521,23 @@ struct ProfileScreen: View {
                         GroupRow(icon: "bell", variant: "tang", tint: FZ.C.tangerineTint, label: "Nudge at \(app.nudgeLabel)") {
                             AnyView(Toggle("", isOn: $app.nudgesOn).labelsHidden().tint(FZ.C.cobalt))
                         }
-                        GroupRow(icon: "level", tint: FZ.C.ice, label: "Level", value: app.level.short, chevron: true, last: true)
+                        GroupRow(icon: "globe", tint: FZ.C.ice, label: "Language") {
+                            AnyView(Menu {
+                                ForEach(Language.all) { l in Button(l.name) { app.language = l } }
+                            } label: {
+                                HStack(spacing: 6) {
+                                    Text(app.language.name).font(FZ.T.bodyBold).foregroundStyle(FZ.C.ink3).fixedSize()
+                                    FZIcon(name: "chev", size: 20)
+                                }
+                            }
+                            .accessibilityIdentifier("profile.language"))
+                        }
+                        GroupRow(icon: "level", tint: FZ.C.ice, label: "Level", value: app.level.short, chevron: true, last: !app.demoMode)
+                        if app.demoMode {
+                            GroupRow(icon: "star", tint: FZ.C.cloudFill, label: "Demo data") {
+                                AnyView(Button("Remove") { app.endDemo() }.font(FZ.T.bodyBold).foregroundStyle(FZ.C.cobalt).fixedSize())
+                            }
+                        }
                     }
                     group("Account") {
                         if account.signedInWithGoogle {
@@ -512,7 +547,7 @@ struct ProfileScreen: View {
                                     .accessibilityIdentifier("profile.signout"))
                             }
                         } else {
-                            GroupRow(icon: "shield", tint: FZ.C.ice, label: "Save your progress") {
+                            GroupRow(icon: "shield", tint: FZ.C.ice, label: "Account") {
                                 AnyView(Button(account.busy ? "Opening…" : "Continue with Google") { Task { await account.continueWithGoogle() } }
                                     .font(FZ.T.bodyBold).foregroundStyle(FZ.C.cobalt).fixedSize()
                                     .accessibilityIdentifier("profile.google"))
@@ -570,5 +605,22 @@ struct ProfileScreen: View {
                 .background(.white, in: RoundedRectangle(cornerRadius: 20, style: .continuous))
         }
         .padding(.top, 24)
+    }
+}
+
+/// No saved words yet: how to get some, and the labelled demo for judges.
+struct EmptyDeck: View {
+    let tryDemo: () -> Void
+    var body: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            Text("Your deck is empty").font(FZ.T.bodyHeavy).foregroundStyle(FZ.C.ink)
+            Text("Type in any app with the Frizi keyboard and tap Teach me this. The word you learn lands here.")
+                .font(FZ.T.caption).foregroundStyle(FZ.C.ink2).fixedSize(horizontal: false, vertical: true)
+            Button("Try the demo (sample words)", action: tryDemo).font(FZ.T.captionHeavy).foregroundStyle(FZ.C.cobalt)
+                .accessibilityIdentifier("deck.trydemo")
+        }
+        .padding(16)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(FZ.C.frost, in: RoundedRectangle(cornerRadius: 22, style: .continuous))
     }
 }

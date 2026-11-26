@@ -11,15 +11,31 @@ import Foundation
 enum FirebaseLesson {
     static let modelName = "gemini-3.5-flash-lite"
 
-    static let instructions = """
-    You teach Spanish to an English speaker. Translate the sentence into natural, casual Spanish, \
-    then pick the one most useful Spanish word in your translation to teach (a noun, adverb or verb, not an article). \
-    Reply with JSON only, no code fence: {"spanish": "...", "word": "...", "gloss": "...", "picture": "..."}. \
-    "word" is copied exactly from "spanish". "gloss" is its English meaning in one or two words. \
-    "picture" is one of: \(LessonPictures.keys.joined(separator: ", ")).
-    """
+    static func instructions(_ lang: Language) -> String {
+        """
+        You teach \(lang.name) to an English speaker. Translate the sentence into natural, casual \(lang.name), \
+        then pick the one most useful word in your translation to teach (a noun, adverb or verb, not an article or particle). \
+        Reply with JSON only, no code fence: \
+        {"translation": "...", "word": "...", "gloss": "...", "reading": "...", "picture": "...", "decoys": ["...", "...", "..."]}. \
+        "word" is copied exactly from "translation". \
+        "gloss" is what that word means IN THIS SENTENCE, with person and tense (for "estaré" in "I'll be there": "I'll be"), \
+        not the dictionary form. \
+        "reading" is the word's everyday reading: pinyin for Chinese, hiragana for Japanese, romanization for Korean, \
+        empty for Spanish. \
+        "picture" is one of these, for the most picturable word of the whole sentence (a noun or time word, e.g. tomorrow is \
+        sunrise; never a person for a verb): \(LessonPictures.keys.joined(separator: ", ")). \
+        "decoys" are three \(lang.name) words of the same kind as "word" that do not fit the sentence.
+        """
+    }
 
-    private struct Reply: Decodable { let spanish: String; let word: String?; let gloss: String?; let picture: String? }
+    private struct Reply: Decodable {
+        let translation: String
+        let word: String?
+        let gloss: String?
+        let reading: String?
+        let picture: String?
+        let decoys: [String]?
+    }
 
     private static var configured = false
 
@@ -46,24 +62,27 @@ enum FirebaseLesson {
         let before = physFootprintMB()
         let ai = FirebaseAI.firebaseAI(backend: .googleAI())
         let model: any LanguageModelProvider = onDevice ? FirebaseAI.SystemLanguageModel.default : ai.geminiModel(name: modelName)
-        let session = ai.generativeModelSession(model: model, instructions: instructions)
+        let lang = Language.current
+        let session = ai.generativeModelSession(model: model, instructions: instructions(lang))
         let response = try await session.respond(to: "Sentence: \(sentence)")
         let version = response.rawResponse.modelVersion
         var text = response.content.trimmingCharacters(in: .whitespacesAndNewlines)
         if text.hasPrefix("```") {
             text = text.split(separator: "\n").dropFirst().filter { !$0.hasPrefix("```") }.joined(separator: "\n")
         }
-        guard let data = text.data(using: .utf8), let reply = try? JSONDecoder().decode(Reply.self, from: data), !reply.spanish.isEmpty else {
+        guard let data = text.data(using: .utf8), let reply = try? JSONDecoder().decode(Reply.self, from: data), !reply.translation.isEmpty else {
             lingoLog.error("LINGO lesson unreadable reply: \(text, privacy: .public)")
             throw CloudLessonError.unreadable
         }
-        var spanish = reply.spanish.trimmingCharacters(in: .whitespacesAndNewlines)
+        var spanish = reply.translation.trimmingCharacters(in: .whitespacesAndNewlines)
         if let last = sentence.last, !".!?".contains(last), spanish.hasSuffix(".") { spanish.removeLast() }
-        let words = Lesson.words(spanish)
+        let words = Lesson.words(spanish, lang)
         let index = reply.word.flatMap { w in words.firstIndex { $0.lowercased() == Lesson.strip(w).lowercased() } }
         let source: LessonSource = version.hasPrefix("apple-foundation-models") ? .onDevice : .cloud
-        let lesson = Lesson(english: sentence, spanish: spanish, index: index, gloss: reply.gloss, picture: reply.picture, source: source)
-        lingoLog.notice("LINGO lesson engine=firebase-\(onDevice ? "ondevice" : "cloud", privacy: .public) model=\(version, privacy: .public) totalMs=\(Int(Date().timeIntervalSince(t0) * 1000), privacy: .public) memBeforeMB=\(before, privacy: .public) memMB=\(physFootprintMB(), privacy: .public) es=\(spanish, privacy: .public) key=\(lesson.answer, privacy: .public)")
+        let reading = reply.reading.flatMap { $0.trimmingCharacters(in: .whitespaces).isEmpty ? nil : $0 }
+        let lesson = Lesson(english: sentence, spanish: spanish, index: index, gloss: reply.gloss, picture: reply.picture, source: source,
+                            language: lang, wordReading: reading, decoys: reply.decoys ?? [])
+        lingoLog.notice("LINGO lesson engine=firebase-\(onDevice ? "ondevice" : "cloud", privacy: .public) model=\(version, privacy: .public) totalMs=\(Int(Date().timeIntervalSince(t0) * 1000), privacy: .public) memBeforeMB=\(before, privacy: .public) memMB=\(physFootprintMB(), privacy: .public) lang=\(lang.code, privacy: .public) line=\(spanish, privacy: .public) key=\(lesson.answer, privacy: .public) gloss=\(lesson.gloss, privacy: .public) symbol=\(lesson.symbol, privacy: .public)")
         return lesson
     }
 

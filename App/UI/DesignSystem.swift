@@ -71,6 +71,9 @@ enum FZ {
     static var heightScale: CGFloat { min(1.1, max(0.72, UIScreen.main.bounds.height / 852)) }
 }
 
+/// "1 word", "3 words".
+func plural(_ n: Int, _ one: String, _ many: String? = nil) -> String { "\(n) \(n == 1 ? one : (many ?? one + "s"))" }
+
 extension View {
     func fzDisplay() -> some View { font(FZ.T.display).tracking(-0.6).foregroundStyle(FZ.C.ink) }
     func fzTitle() -> some View { font(FZ.T.title).tracking(-0.4).lineSpacing(2).foregroundStyle(FZ.C.ink) }

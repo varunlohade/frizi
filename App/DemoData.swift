@@ -1,10 +1,10 @@
 import Foundation
 
-/// Fake data for screens that have no real source yet. Everything fake in the app comes from here.
+/// "Try the demo" only (for judges): sample words and five days of quizzes, clearly labelled in the app.
+/// Nothing in normal use reads this.
 enum DemoData {
-    static let profileName = "Alex Rivera"
 
-    /// Seeds the App Group deck on first launch, so Home and Deck have words before the keyboard saves any.
+    /// Sample words for "Try the demo".
     static let deck: [SavedWord] = {
         let now = Date()
         func w(_ es: String, _ en: String, _ pic: String?, _ s: Int, _ daysAgo: Double) -> SavedWord {
@@ -18,33 +18,23 @@ enum DemoData {
         ]
     }()
 
-    /// The deck in the design shows 48 words; the seed has 12 with pictures. Shown counts come from the real store.
-    static func seedDeckIfEmpty() {
-        if DeckStore.load().isEmpty { DeckStore.save(deck) }
+    /// "Try the demo" only: writes the seeded words and five days of finished quizzes to the real stores.
+    /// Demo events carry word "demo", so `clear()` removes exactly what `seed()` added.
+    static func seed() {
+        for w in deck { DeckStore.add(w) }
+        let cal = Calendar(identifier: .iso8601)
+        let today = cal.startOfDay(for: Date())
+        var events = ProgressStore.load()
+        for d in 1...5 {
+            let day = cal.date(byAdding: .day, value: -d, to: today)!.addingTimeInterval(20 * 3600)
+            events.append(ProgressEvent(kind: .quizDone, date: day, word: "demo", xp: [18, 28, 12, 44, 33][d - 1], seconds: 240))
+        }
+        ProgressStore.save(events)
     }
 
-    /// Streak days before today (Mon to Fri done), as in the design.
-    static let streakBeforeToday = 5
-    static let bestStreak = 6
-    /// XP for Mon to Fri; today comes from real quiz XP.
-    static let weekXP: [Int] = [18, 28, 12, 44, 33]
-    static let totalXPBeforeThisWeek = 220
-    static let minutesThisWeek = 21
-
-    struct Question {
-        let spanish: String
-        let english: String
-        let keys: [String]
-        let context: String
+    static func clear() {
+        let demoWords = Set(deck.map(\.es))
+        DeckStore.save(DeckStore.load().filter { !demoWords.contains($0.es) })
+        ProgressStore.save(ProgressStore.load().filter { $0.word != "demo" })
     }
-
-    /// Quiz questions. Route 4 (generate from the deck) is not built yet, so these are canned.
-    static let quiz: [Question] = [
-        Question(spanish: "¿Nos vemos mañana en la reunión?", english: "See you tomorrow at the meeting",
-                 keys: ["See", "you", "tomorrow", "at", "the", "meeting", "we", "table"], context: "From a text you sent on Tuesday"),
-        Question(spanish: "Llego tarde al café", english: "I am late to the café",
-                 keys: ["I", "am", "late", "to", "the", "café", "train", "early"], context: "From a text you sent on Monday"),
-        Question(spanish: "El tren sale por la tarde", english: "The train leaves in the afternoon",
-                 keys: ["The", "train", "leaves", "in", "the", "afternoon", "table", "morning"], context: "From a text you sent on Friday"),
-    ]
 }

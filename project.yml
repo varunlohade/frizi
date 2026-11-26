@@ -59,6 +59,8 @@ targets:
         product: FirebaseAuth
       - package: GoogleSignIn
         product: GoogleSignIn
+      - package: Firebase
+        product: FirebaseFirestore
   LingoKeyboard:
     type: app-extension
     platform: iOS

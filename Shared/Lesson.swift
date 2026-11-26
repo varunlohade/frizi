@@ -17,7 +17,7 @@ enum LessonPictures {
         "drive": "car", "plane": "airplane", "trip": "airplane", "airport": "airplane", "train": "tram", "bus": "bus",
         "bike": "bicycle", "there": "mappin.and.ellipse", "here": "mappin.and.ellipse", "place": "mappin.and.ellipse",
         "city": "building.2", "map": "map", "walk": "figure.walk", "go": "figure.walk", "come": "figure.walk",
-        "run": "figure.run", "be": "person", "book": "book", "read": "book", "phone": "phone", "call": "phone",
+        "run": "figure.run", "book": "book", "read": "book", "phone": "phone", "call": "phone",
         "message": "envelope", "write": "pencil", "love": "heart", "like": "heart", "buy": "cart", "shop": "cart",
         "money": "dollarsign.circle", "gift": "gift", "birthday": "birthday.cake", "party": "party.popper",
         "music": "music.note", "song": "music.note", "friend": "person.2", "family": "person.3", "people": "person.2",
@@ -32,10 +32,10 @@ enum LessonPictures {
     ]
     static let keys = map.keys.sorted()
 
-    /// The SF Symbol for an English gloss: an exact key wins, then the model's pick, then a star.
+    /// The SF Symbol: the model's pick (the most picturable word of the sentence) wins, then the gloss, then a star.
     static func symbol(gloss: String, pick: String) -> String {
         let g = gloss.lowercased().trimmingCharacters(in: .whitespaces)
-        let name = map[g] ?? map[pick] ?? "star"
+        let name = map[pick] ?? map[g] ?? g.split(separator: " ").compactMap { map[String($0)] }.first ?? "star"
         return UIImage(systemName: name) == nil ? "star" : name
     }
 }
@@ -56,11 +56,19 @@ struct Lesson: Equatable {
     struct Tile: Identifiable, Equatable { let id: Int; let word: String }
 
     let english: String
+    /// The line in the target language (named `spanish` from build 1; any of the four languages).
     let spanish: String
+    let language: Language
+    /// Reading of the whole line (pinyin, kana, romanization); nil for Spanish.
+    let reading: String?
     let symbol: String
-    /// Card a: the Spanish line with the key word as `nil`, and the three options.
+    /// Card a: the line with the key word as `nil`, and the three options.
     let blanked: [String?]
     let answer: String
+    /// The key word's meaning in this sentence (person and tense), e.g. "I'll be".
+    let gloss: String
+    /// The key word's reading, confirmed by the model when it gave one.
+    let answerReading: String?
     let options: [String]
     let pictureTip: String
     /// Card b: the words in order, and every tile (words plus decoys) shuffled.
@@ -73,19 +81,20 @@ struct Lesson: Equatable {
 
     static func strip(_ w: String) -> String { w.trimmingCharacters(in: .punctuationCharacters.union(.whitespaces)) }
 
-    static func words(_ spanish: String) -> [String] {
-        spanish.split(separator: " ").map { strip(String($0)) }.filter { !$0.isEmpty }
-    }
+    static func words(_ line: String, _ language: Language = Language(code: "es")) -> [String] { language.tokens(line) }
 
     init(english: String, spanish: String, pick: KeyPick?) {
         self.init(english: english, spanish: spanish, index: pick?.index, gloss: pick?.gloss, picture: pick?.picture)
     }
 
-    init(english: String, spanish: String, index: Int?, gloss: String?, picture: String?, source: LessonSource = .onDevice) {
+    init(english: String, spanish: String, index: Int?, gloss: String?, picture: String?, source: LessonSource = .onDevice,
+         language: Language = Language(code: "es"), wordReading: String? = nil, decoys: [String] = []) {
         self.english = english
         self.spanish = spanish
         self.source = source
-        let words = Self.words(spanish)
+        self.language = language
+        reading = language.reading(spanish)
+        let words = Self.words(spanish, language)
         self.words = words
         // The model's index if it is a real word; else the longest word.
         let longest = words.indices.max { words[$0].count < words[$1].count } ?? 0
@@ -93,17 +102,26 @@ struct Lesson: Equatable {
         let answer = words.isEmpty ? spanish : words[hit]
         self.answer = answer
         blanked = words.enumerated().map { $0.offset == hit ? nil : $0.element }
-        let capital = answer.first?.isUppercase == true
-        let picks = SpanishWords.decoys(2, kind: SpanishWords.kind(of: answer), avoid: words)
-            .map { capital ? $0.prefix(1).uppercased() + $0.dropFirst() : $0 }
+        let picks: [String]
+        if language.code == "es" {
+            let capital = answer.first?.isUppercase == true
+            picks = SpanishWords.decoys(2, kind: SpanishWords.kind(of: answer), avoid: words)
+                .map { capital ? $0.prefix(1).uppercased() + $0.dropFirst() : $0 }
+        } else {
+            picks = Array(decoys.filter { !words.contains($0) }.prefix(2))
+        }
         options = ([answer] + picks).shuffled()
         let gloss = gloss?.trimmingCharacters(in: .whitespaces) ?? ""
+        self.gloss = gloss
+        answerReading = language.hasReading ? (wordReading ?? language.reading(answer)) : nil
+        // The picture is for the most picturable word of the sentence (the model's pick), never a generic person.
         symbol = LessonPictures.symbol(gloss: gloss, pick: picture ?? "")
-        pictureTip = gloss.isEmpty ? "\(answer.lowercased()) is the missing word." : "\(answer.lowercased()) means “\(gloss.lowercased())”."
-        let tileDecoys = SpanishWords.decoys(2, kind: .function, avoid: words)
+        let shown = answerReading.map { "\(answer) (\($0))" } ?? answer.lowercased()
+        pictureTip = gloss.isEmpty ? "\(shown) is the missing word." : "\(shown) means “\(gloss)”."
+        let tileDecoys = language.code == "es" ? SpanishWords.decoys(2, kind: .function, avoid: words) : Array(decoys.filter { !words.contains($0) }.suffix(1))
         tiles = (words + tileDecoys).enumerated().map { Tile(id: $0.offset, word: $0.element) }.shuffled()
-        buildTip = "\(words.count) Spanish words say it all."
-        finalTip = "Send it in Spanish and practise for real."
+        buildTip = "\(words.count) \(language.name) words say it all."
+        finalTip = "Send it in \(language.name) and practise for real."
     }
 }
 

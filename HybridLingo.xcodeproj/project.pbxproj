@@ -12,6 +12,7 @@
 		0CE25AEAC398D8FB9C5990CE /* AppState.swift in Sources */ = {isa = PBXBuildFile; fileRef = AB9DDA31A7B21AE8D522FAE0 /* AppState.swift */; };
 		0E06B5013F150593FDC23CE9 /* FirebaseAILogic in Frameworks */ = {isa = PBXBuildFile; productRef = 51788AC517ED8C91774CBDEE /* FirebaseAILogic */; };
 		13A78337172A1C01136FBEBF /* LessonPanel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 77089D3F11FE3094A29422EE /* LessonPanel.swift */; };
+		160B1FD44A0F65EA96BD1124 /* FirebaseFirestore in Frameworks */ = {isa = PBXBuildFile; productRef = 0757E567D65FE8A935FB88D8 /* FirebaseFirestore */; };
 		19EFAA8DAD5BCAB0BB1065AE /* FirebaseAILogic in Frameworks */ = {isa = PBXBuildFile; productRef = 7F7BD4684F88B4ACECC400BC /* FirebaseAILogic */; };
 		1CADF17BE2F652ABB1778C94 /* AccountStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 689D7FF6BEDD9DC1B85EE717 /* AccountStore.swift */; };
 		1FEFB8F7F0A83C1DB2AC10DD /* FirebaseAppCheck in Frameworks */ = {isa = PBXBuildFile; productRef = C74B809FA17975DD45283E3C /* FirebaseAppCheck */; };
@@ -31,14 +32,19 @@
 		654A47C805E7BF49FF9F106A /* FirebaseSetup.swift in Sources */ = {isa = PBXBuildFile; fileRef = C982D821B405BF3525240255 /* FirebaseSetup.swift */; };
 		65695F0548E2C98C3DB3412B /* Mascot.swift in Sources */ = {isa = PBXBuildFile; fileRef = 35DAE35BACD214ABC9D809D7 /* Mascot.swift */; };
 		668E81295167AF3D115B5F78 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = CEE6C5FBC8ECF919156DE4AF /* Assets.xcassets */; };
+		6B7BE1A626D481BE09BC5C7D /* Language.swift in Sources */ = {isa = PBXBuildFile; fileRef = E6FC910FA03A68F3F6127B5F /* Language.swift */; };
 		6BEBAA54D931123A8D24C03B /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = CEE6C5FBC8ECF919156DE4AF /* Assets.xcassets */; };
 		7403C98C058DF73864C0FF73 /* KeyboardView.swift in Sources */ = {isa = PBXBuildFile; fileRef = FDD21744DE5CFD04CD474969 /* KeyboardView.swift */; };
 		7B773E883BB4AB59712BBCB6 /* DeckStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4BFF7842EEF9BDD31B63E8E2 /* DeckStore.swift */; };
 		7D1C7EF5203FB8D31E57419F /* TildeView.swift in Sources */ = {isa = PBXBuildFile; fileRef = BDE8F9E68E80E5352F182A71 /* TildeView.swift */; };
 		82200F87F8B06A774E40863B /* KeyboardSetupScreens.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6ABAF03AD74FFA024EACA81A /* KeyboardSetupScreens.swift */; };
+		82BD3BB9ACC9F028CA24FAE7 /* Language.swift in Sources */ = {isa = PBXBuildFile; fileRef = E6FC910FA03A68F3F6127B5F /* Language.swift */; };
 		85692FEDAA1DFACB8C0F6D24 /* Theme.swift in Sources */ = {isa = PBXBuildFile; fileRef = A025746406DD4E475279B136 /* Theme.swift */; };
 		8721F771892719097136342D /* HybridLingoApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4347B776BCE3E620613E60E2 /* HybridLingoApp.swift */; };
 		890BC28C9435A71982BC3DA2 /* SpanishWords.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4C6B7CF5DAB7F547AD9994C7 /* SpanishWords.swift */; };
+		8993601BC306DD566062A175 /* QuizMaker.swift in Sources */ = {isa = PBXBuildFile; fileRef = BC4FB0CDD244E786D3888FDF /* QuizMaker.swift */; };
+		8A843FA884C9AED13736E9EE /* CloudSync.swift in Sources */ = {isa = PBXBuildFile; fileRef = E4177A76954881D495D7AC3A /* CloudSync.swift */; };
+		938ACAFAACA3120F5D5BBDB3 /* ProgressStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = C0ECC84F32FC8CD4C0C511DF /* ProgressStore.swift */; };
 		9DD070B771E29C0E5FDE6DAF /* QuizScreens.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3C75FD086BA5593850A9AE73 /* QuizScreens.swift */; };
 		A1898219F74E484271E69EFB /* LingoKeyboard.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = 36507C52582AACB8B5E5A3A4 /* LingoKeyboard.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 		A22969DF4E00EC02726CD0F3 /* SharedFlags.swift in Sources */ = {isa = PBXBuildFile; fileRef = D4C61B680E48ABD5B345CC68 /* SharedFlags.swift */; };
@@ -53,6 +59,7 @@
 		DB7C9602B957AC42207AC99B /* KeyboardModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = D0E3EEDE2839EE7721A61274 /* KeyboardModel.swift */; };
 		DDAC7D87C3CF401326780E37 /* GoogleService-Info.plist in Resources */ = {isa = PBXBuildFile; fileRef = 66266D0A70AD8C4678E5287F /* GoogleService-Info.plist */; };
 		EB9EFEAA80C3AB91DE2AC55D /* GoogleService-Info.plist in Resources */ = {isa = PBXBuildFile; fileRef = 66266D0A70AD8C4678E5287F /* GoogleService-Info.plist */; };
+		FF1712734736546D68148A12 /* ProgressStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = C0ECC84F32FC8CD4C0C511DF /* ProgressStore.swift */; };
 		FFADCBC3BAC6CA4C71576B31 /* KeyboardViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 36226BD594AE7BC7826EF3C6 /* KeyboardViewController.swift */; };
 /* End PBXBuildFile section */
 
@@ -113,12 +120,16 @@
 		77089D3F11FE3094A29422EE /* LessonPanel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LessonPanel.swift; sourceTree = "<group>"; };
 		A025746406DD4E475279B136 /* Theme.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Theme.swift; sourceTree = "<group>"; };
 		AB9DDA31A7B21AE8D522FAE0 /* AppState.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppState.swift; sourceTree = "<group>"; };
+		BC4FB0CDD244E786D3888FDF /* QuizMaker.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = QuizMaker.swift; sourceTree = "<group>"; };
 		BDE8F9E68E80E5352F182A71 /* TildeView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TildeView.swift; sourceTree = "<group>"; };
+		C0ECC84F32FC8CD4C0C511DF /* ProgressStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ProgressStore.swift; sourceTree = "<group>"; };
 		C982D821B405BF3525240255 /* FirebaseSetup.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FirebaseSetup.swift; sourceTree = "<group>"; };
 		CEE6C5FBC8ECF919156DE4AF /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
 		D0E3EEDE2839EE7721A61274 /* KeyboardModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = KeyboardModel.swift; sourceTree = "<group>"; };
 		D4C61B680E48ABD5B345CC68 /* SharedFlags.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SharedFlags.swift; sourceTree = "<group>"; };
+		E4177A76954881D495D7AC3A /* CloudSync.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CloudSync.swift; sourceTree = "<group>"; };
 		E5356DAB1C088255CF913879 /* CloudLesson.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CloudLesson.swift; sourceTree = "<group>"; };
+		E6FC910FA03A68F3F6127B5F /* Language.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Language.swift; sourceTree = "<group>"; };
 		EB5DFBDB81AEACD60EBC6752 /* DemoData.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DemoData.swift; sourceTree = "<group>"; };
 		ECECDC8CE7B239A85D2914BD /* HybridLingoUITests.xctest */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.cfbundle; path = HybridLingoUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		F08263FEE70F9B487EBCAD0A /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
@@ -135,6 +146,7 @@
 				1FEFB8F7F0A83C1DB2AC10DD /* FirebaseAppCheck in Frameworks */,
 				038E6CF4E4FAB1E88126B7E8 /* FirebaseAuth in Frameworks */,
 				C28E488A61317243BD0F2095 /* GoogleSignIn in Frameworks */,
+				160B1FD44A0F65EA96BD1124 /* FirebaseFirestore in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -198,12 +210,14 @@
 				38FBD3B53FD8EFAA14612064 /* AIRouter.swift */,
 				AB9DDA31A7B21AE8D522FAE0 /* AppState.swift */,
 				F08263FEE70F9B487EBCAD0A /* Assets.xcassets */,
+				E4177A76954881D495D7AC3A /* CloudSync.swift */,
 				EB5DFBDB81AEACD60EBC6752 /* DemoData.swift */,
 				C982D821B405BF3525240255 /* FirebaseSetup.swift */,
 				0A618040D0FC1B5D6F63CCD5 /* Frizi.entitlements */,
 				63793A260BCFE8D5E7FD0446 /* Frizi.xcconfig */,
 				4347B776BCE3E620613E60E2 /* HybridLingoApp.swift */,
 				04628C0331D98F577AC4F5B3 /* Info.plist */,
+				BC4FB0CDD244E786D3888FDF /* QuizMaker.swift */,
 				FD72D7BFBA426259949F7A1E /* UI */,
 			);
 			path = App;
@@ -224,9 +238,11 @@
 				4BFF7842EEF9BDD31B63E8E2 /* DeckStore.swift */,
 				D0E3EEDE2839EE7721A61274 /* KeyboardModel.swift */,
 				FDD21744DE5CFD04CD474969 /* KeyboardView.swift */,
+				E6FC910FA03A68F3F6127B5F /* Language.swift */,
 				2097A40034E3D70204FE2C65 /* Lesson.swift */,
 				77089D3F11FE3094A29422EE /* LessonPanel.swift */,
 				35DAE35BACD214ABC9D809D7 /* Mascot.swift */,
+				C0ECC84F32FC8CD4C0C511DF /* ProgressStore.swift */,
 				D4C61B680E48ABD5B345CC68 /* SharedFlags.swift */,
 				4C6B7CF5DAB7F547AD9994C7 /* SpanishWords.swift */,
 				155D895667B82568D113DCE7 /* SystemKeyboard.swift */,
@@ -292,6 +308,7 @@
 				C74B809FA17975DD45283E3C /* FirebaseAppCheck */,
 				494B451666F5879B3E37532C /* FirebaseAuth */,
 				1D5333215C9DA622A070B8F2 /* GoogleSignIn */,
+				0757E567D65FE8A935FB88D8 /* FirebaseFirestore */,
 			);
 			productName = HybridLingo;
 			productReference = 6F66C216B03E54E46996D3F6 /* HybridLingo.app */;
@@ -391,6 +408,7 @@
 				C66126F8DC75146820D4B7FE /* AIRouter.swift in Sources */,
 				1CADF17BE2F652ABB1778C94 /* AccountStore.swift in Sources */,
 				0CE25AEAC398D8FB9C5990CE /* AppState.swift in Sources */,
+				8A843FA884C9AED13736E9EE /* CloudSync.swift in Sources */,
 				40EADA6D857594ECDFB64F70 /* DeckStore.swift in Sources */,
 				D3D31B4409EBDCA98EA7C971 /* DemoData.swift in Sources */,
 				285ED7889C5B742F5DFDADA4 /* DesignSystem.swift in Sources */,
@@ -399,11 +417,14 @@
 				DB7C9602B957AC42207AC99B /* KeyboardModel.swift in Sources */,
 				82200F87F8B06A774E40863B /* KeyboardSetupScreens.swift in Sources */,
 				7403C98C058DF73864C0FF73 /* KeyboardView.swift in Sources */,
+				6B7BE1A626D481BE09BC5C7D /* Language.swift in Sources */,
 				21107A57634445F58E70F539 /* Lesson.swift in Sources */,
 				BFCC7918F808EC652C77CA30 /* LessonPanel.swift in Sources */,
 				0CD593212B8DF3C3E39E185D /* MainScreens.swift in Sources */,
 				65695F0548E2C98C3DB3412B /* Mascot.swift in Sources */,
 				35F6B9F99B7A5B4BD6188521 /* Onboarding.swift in Sources */,
+				938ACAFAACA3120F5D5BBDB3 /* ProgressStore.swift in Sources */,
+				8993601BC306DD566062A175 /* QuizMaker.swift in Sources */,
 				9DD070B771E29C0E5FDE6DAF /* QuizScreens.swift in Sources */,
 				A22969DF4E00EC02726CD0F3 /* SharedFlags.swift in Sources */,
 				890BC28C9435A71982BC3DA2 /* SpanishWords.swift in Sources */,
@@ -430,9 +451,11 @@
 				C0AEF55B62825BA030861E24 /* KeyboardModel.swift in Sources */,
 				4D125A83E43668C9818B2FC3 /* KeyboardView.swift in Sources */,
 				FFADCBC3BAC6CA4C71576B31 /* KeyboardViewController.swift in Sources */,
+				82BD3BB9ACC9F028CA24FAE7 /* Language.swift in Sources */,
 				4EC97A49698CDF10820525C4 /* Lesson.swift in Sources */,
 				13A78337172A1C01136FBEBF /* LessonPanel.swift in Sources */,
 				2C28DDC4713BAA3E377A81D1 /* Mascot.swift in Sources */,
+				FF1712734736546D68148A12 /* ProgressStore.swift in Sources */,
 				BEAE30B848A1A1BB71131784 /* SharedFlags.swift in Sources */,
 				3B705FA5E8C8BE45F75D220C /* SpanishWords.swift in Sources */,
 				33B7CDF3DC175988AE418382 /* SystemKeyboard.swift in Sources */,
@@ -748,6 +771,11 @@
 /* End XCRemoteSwiftPackageReference section */
 
 /* Begin XCSwiftPackageProductDependency section */
+		0757E567D65FE8A935FB88D8 /* FirebaseFirestore */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = 518DACD0BAAFD8DB2587E0A9 /* XCRemoteSwiftPackageReference "firebase-ios-sdk" */;
+			productName = FirebaseFirestore;
+		};
 		1D5333215C9DA622A070B8F2 /* GoogleSignIn */ = {
 			isa = XCSwiftPackageProductDependency;
 			package = 384280DBD3FC705327EC8FB5 /* XCRemoteSwiftPackageReference "GoogleSignIn-iOS" */;

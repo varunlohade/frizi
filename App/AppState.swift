@@ -43,41 +43,62 @@ final class AppState: ObservableObject {
     @AppStorage("fz.typeTime") private var typeTimeRaw = TypeTime.evening.rawValue
     @AppStorage("fz.nudges") var nudgesOn = false
     @AppStorage("fz.onDeviceFirst") var onDeviceFirst = true
-    /// ISO day strings ("2026-11-28") on which a quiz was finished.
-    @AppStorage("fz.quizDays") private var quizDaysRaw = ""
-    @AppStorage("fz.xpToday") private var xpTodayRaw = ""
+    /// "Try the demo": seeded words and a few days of events, clearly labelled. Off for real use.
+    @AppStorage("fz.demoMode") var demoMode = false
 
     @Published var deck: [SavedWord] = []
+    @Published private(set) var events: [ProgressEvent] = []
 
     var level: Level { get { Level(rawValue: levelRaw) ?? .someWords } set { levelRaw = newValue.rawValue; objectWillChange.send() } }
+    /// The target language, shared with the keyboard through the App Group.
+    var language: Language { get { Language.current } set { Language.current = newValue; objectWillChange.send() } }
     var typeTime: TypeTime { get { TypeTime(rawValue: typeTimeRaw) ?? .evening } set { typeTimeRaw = newValue.rawValue; objectWillChange.send() } }
 
-    init() {
-        DemoData.seedDeckIfEmpty()
+    init() { reload() }
+
+    /// Reads the deck and the event log again (the keyboard writes to both).
+    func reload() {
         deck = DeckStore.load()
+        events = ProgressStore.load()
     }
 
-    func reloadDeck() { deck = DeckStore.load() }
+    func reloadDeck() { reload() }
 
-    static func dayKey(_ d: Date = Date()) -> String {
-        let f = DateFormatter(); f.calendar = Calendar(identifier: .gregorian); f.dateFormat = "yyyy-MM-dd"
-        return f.string(from: d)
+    var stats: ProgressStats { ProgressStats(events: events) }
+    var quizDoneToday: Bool { stats.quizDoneToday }
+    var streak: Int { stats.streak }
+    var totalXP: Int { stats.totalXP }
+    var weekXP: Int { stats.xpThisWeek }
+    var xpToday: Int { stats.xp(on: Date()) }
+
+    func record(_ e: ProgressEvent) {
+        ProgressStore.append(e)
+        events.append(e)
     }
 
-    var quizDoneToday: Bool { quizDaysRaw.split(separator: ",").contains(Substring(Self.dayKey())) }
-    var xpToday: Int {
-        let parts = xpTodayRaw.split(separator: "=")
-        return parts.count == 2 && parts[0] == Substring(Self.dayKey()) ? Int(parts[1]) ?? 0 : 0
+    /// One answer: an event, and the word's strength moves up or down.
+    func recordAnswer(word: String?, correct: Bool) {
+        record(ProgressEvent(kind: .answer, date: Date(), word: word, correct: correct, xp: correct ? 5 : 0))
+        if let word {
+            DeckStore.update(word) { w in w.strength = max(1, min(4, w.strength + (correct ? 1 : -1))) }
+            deck = DeckStore.load()
+        }
     }
-    /// Demo streak before today, plus today when a quiz is done.
-    var streak: Int { DemoData.streakBeforeToday + (quizDoneToday ? 1 : 0) }
-    var totalXP: Int { DemoData.totalXPBeforeThisWeek + DemoData.weekXP.reduce(0, +) + xpToday }
-    var weekXP: Int { DemoData.weekXP.reduce(0, +) + xpToday }
 
-    func finishQuiz(xp: Int) {
-        if !quizDoneToday { quizDaysRaw = (quizDaysRaw.isEmpty ? "" : quizDaysRaw + ",") + Self.dayKey() }
-        xpTodayRaw = "\(Self.dayKey())=\(xpToday + xp)"
-        objectWillChange.send()
+    func finishQuiz(xp: Int, seconds: Int) {
+        record(ProgressEvent(kind: .quizDone, date: Date(), xp: xp, seconds: seconds))
+    }
+
+    func startDemo() {
+        DemoData.seed()
+        demoMode = true
+        reload()
+    }
+
+    func endDemo() {
+        DemoData.clear()
+        demoMode = false
+        reload()
     }
 
     var nudgeLabel: String {
@@ -96,11 +117,23 @@ final class AppState: ObservableObject {
         guard granted else { return }
         let content = UNMutableNotificationContent()
         content.title = "Frizi"
-        content.body = "\(goalMinutes) minutes left today. Your \(streak)-day streak is waiting."
+        content.body = nudgeCopy
         var when = DateComponents(); when.hour = typeTime.nudge / 60; when.minute = typeTime.nudge % 60
         let request = UNNotificationRequest(identifier: "fz.nudge", content: content, trigger: UNCalendarNotificationTrigger(dateMatching: when, repeats: true))
         try? await center.add(request)
     }
+
+    /// Nudge text from the real deck.
+    var nudgeCopy: String {
+        if let w = deck.first(where: { $0.strength < 4 }) ?? deck.first {
+            let more = max(0, deck.filter { $0.strength < 4 }.count - 1)
+            return "Review “\(w.es)”\(more > 0 ? " and \(more) more" : ""). \(goalMinutes) minutes is enough."
+        }
+        return "\(goalMinutes) minutes today. Type in any app and tap Teach me this."
+    }
+
+    /// Plan screen projection, from the daily goal (about 0.8 new words per minute a day) over 30 days.
+    var projectedWords: Int { max(10, Int((Double(goalMinutes) * 0.8 * 30 / 5).rounded()) * 5) }
 
     func resetOnboarding() { step = 1; onboarded = false }
 }

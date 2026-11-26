@@ -177,6 +177,7 @@ struct LessonPanel: View {
             Mascot(mood: .dance, size: 52).padding(.top, 6)
             Text(l.spanish).font(Theme.Font.rounded(22, .bold)).foregroundStyle(Theme.Color.ink)
                 .multilineTextAlignment(.center).accessibilityIdentifier("final.spanish")
+            if let r = l.reading { Text(r).font(Theme.Font.rounded(14, .semibold)).foregroundStyle(Theme.Color.iceInk).multilineTextAlignment(.center) }
             Text("“\(l.english)”").font(Theme.Font.rounded(15, .medium)).foregroundStyle(Theme.Color.ink2)
             Label(l.finalTip, systemImage: "lightbulb.fill")
                 .font(Theme.Font.rounded(14, .medium)).foregroundStyle(Theme.Color.ink)
@@ -192,7 +193,7 @@ struct LessonPanel: View {
                 }
                 .accessibilityIdentifier("send.english")
                 Button { flow.onFinish(l.spanish) } label: {
-                    Text("Send in Spanish").font(Theme.Font.rounded(16, .heavy)).foregroundStyle(.white)
+                    Text("Send in \(l.language.name)").font(Theme.Font.rounded(16, .heavy)).foregroundStyle(.white)
                         .frame(maxWidth: .infinity, minHeight: 48)
                         .background { FurPill() }
                 }

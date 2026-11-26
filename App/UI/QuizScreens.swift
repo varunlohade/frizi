@@ -4,7 +4,9 @@ import SwiftUI
 struct QuizFlow: View {
     @EnvironmentObject var app: AppState
     let close: () -> Void
-    var questions: [DemoData.Question] = DemoData.quiz
+    /// Made from the owner's deck when the quiz opens (route 4).
+    @State private var questions: [QuizQuestion] = []
+    @State private var loaded = false
 
     @State private var index = 0
     @State private var picked: [Int] = []
@@ -16,34 +18,57 @@ struct QuizFlow: View {
     @State private var shiver = 0
     @State private var hint = false
 
-    private var q: DemoData.Question { questions[index] }
+    private var q: QuizQuestion { questions[index] }
     private var answer: String { picked.map { q.keys[$0] }.joined(separator: " ") }
 
     var body: some View {
-        if finished {
-            StreakScreen(streak: app.streak, xp: 20, accuracy: Double(correctCount) / Double(questions.count),
-                         seconds: Int(Date().timeIntervalSince(started)), done: close)
-        } else {
-            question
+        Group {
+            if finished {
+                StreakScreen(streak: app.streak, xp: xpEarned, accuracy: Double(correctCount) / Double(max(1, questions.count)),
+                             seconds: Int(Date().timeIntervalSince(started)), practised: questions.count, done: close)
+            } else if !loaded {
+                QuizWaiting(text: "Making today's quiz from your words…", close: close)
+            } else if questions.isEmpty {
+                QuizWaiting(text: "No saved words yet. Type in any app with Frizi and tap Teach me this, then come back.", close: close, empty: true)
+            } else {
+                question
+            }
+        }
+        .task {
+            guard !loaded else { return }
+            questions = await QuizMaker.questions(deck: app.deck, mistakes: app.stats.recentMistakes)
+            started = Date()
+            loaded = true
+            if ProcessInfo.processInfo.arguments.contains("-fzQuizPicked"), !questions.isEmpty { picked = [0, 1].filter { $0 < q.keys.count } }
+            if ProcessInfo.processInfo.arguments.contains("-fzAutoCheck"), !questions.isEmpty {
+                picked = q.english.split(separator: " ").compactMap { w in q.keys.firstIndex(of: String(w)) }
+                check()
+            }
         }
     }
+
+    private var xpEarned: Int { 10 + correctCount * 5 }
 
     private var question: some View {
         ZStack(alignment: .bottom) {
             StepScaffold {
                 HStack(spacing: 10) {
                     Text("Translate this").fzTitle()
+                    // Before grading: where the question came from (route 4). After: where the grade came from (route 5).
                     if let g = grade { SourceBadge(source: g.source).transition(.scale(scale: 0.6).combined(with: .opacity)) }
+                    else if let s = q.source { SourceBadge(source: s) }
                 }
                 .padding(.top, 18)
                 HStack(alignment: .top, spacing: 4) {
                     TildeView(mood: grade.map { $0.correct ? .cheer : .sulk } ?? .think, cut: .full, size: 112, droop: grade?.correct == false)
                         .padding(.top, 30).padding(.leading, -10)
                     VStack(alignment: .leading, spacing: 8) {
-                        Text(q.spanish).font(FZ.font(17, .heavy)).foregroundStyle(FZ.C.ink)
+                        Text(q.target).font(FZ.font(17, .heavy)).foregroundStyle(FZ.C.ink)
                             .lineSpacing(6)
                             .underline(pattern: .dot, color: FZ.C.ink3.opacity(0.6))
                             .fixedSize(horizontal: false, vertical: true)
+                            .accessibilityIdentifier("quiz.target")
+                        if let r = q.reading { Text(r).font(FZ.T.caption).foregroundStyle(FZ.C.iceInk).fixedSize(horizontal: false, vertical: true) }
                         Text(q.context).font(FZ.T.caption).foregroundStyle(FZ.C.ink3)
                     }
                     .padding(16)
@@ -85,11 +110,6 @@ struct QuizFlow: View {
         }
         .background(Color.white.ignoresSafeArea())
         .animation(.spring(response: 0.5, dampingFraction: 0.86), value: grade)
-        .onAppear {
-            let args = ProcessInfo.processInfo.arguments
-            if args.contains("-fzQuizPicked") { picked = [1, 2] }
-            if args.contains("-fzAutoCheck") { picked = [0, 1, 2, 3, 4, 5]; check() }
-        }
     }
 
     private var answerBox: some View {
@@ -146,18 +166,19 @@ struct QuizFlow: View {
 
     private func check() {
         grading = true
-        let spanish = q.spanish, expected = q.english, given = answer
+        let target = q.target, expected = q.english, given = answer, word = q.word, lang = Language(code: q.lang)
         Task {
-            let g = await QuizGrader.grade(spanish: spanish, expected: expected, answer: given)
+            let g = await QuizGrader.grade(spanish: target, expected: expected, answer: given, language: lang)
             grading = false
             if g.correct { correctCount += 1 } else { shiver += 1 }
+            app.recordAnswer(word: word, correct: g.correct)
             grade = g
         }
     }
 
     private func advance() {
         if index + 1 == questions.count {
-            app.finishQuiz(xp: 20)
+            app.finishQuiz(xp: 10, seconds: Int(Date().timeIntervalSince(started)))
             withAnimation(.easeOut(duration: 0.3)) { finished = true }
             return
         }
@@ -228,6 +249,7 @@ struct StreakScreen: View {
     let xp: Int
     let accuracy: Double
     let seconds: Int
+    var practised = 0
     let done: () -> Void
 
     @State private var rolled = false
@@ -273,7 +295,7 @@ struct StreakScreen: View {
                 }
                 .padding(.top, -20)
                 Text("day streak!").font(FZ.T.title).foregroundStyle(FZ.C.tangerine).padding(.top, -10)
-                Text("Quiz done. You learned 3 new words.").font(FZ.T.body).foregroundStyle(FZ.C.ink3).multilineTextAlignment(.center)
+                Text("Quiz done. You practised \(plural(practised, "word")).").font(FZ.T.body).foregroundStyle(FZ.C.ink3).multilineTextAlignment(.center)
                     .fixedSize(horizontal: false, vertical: true).padding(.top, 4)
                 WeekRow(doneToday: true, size: 32, popIn: true)
                     .padding(16)
@@ -393,5 +415,29 @@ struct FlowLayout: Layout {
             rows[rows.count - 1].height = max(rows[rows.count - 1].height, s.height)
         }
         return rows
+    }
+}
+
+/// While the quiz is being made, or when there are no saved words yet.
+struct QuizWaiting: View {
+    let text: String
+    let close: () -> Void
+    var empty = false
+    var body: some View {
+        VStack(spacing: 18) {
+            Spacer()
+            TildeView(mood: .think, cut: .full, size: 150)
+            Text(text).font(FZ.T.body).foregroundStyle(FZ.C.ink2).multilineTextAlignment(.center)
+                .fixedSize(horizontal: false, vertical: true).padding(.horizontal, 32)
+                .accessibilityIdentifier(empty ? "quiz.empty" : "quiz.loading")
+            if !empty { Spinner() }
+            Spacer()
+            if empty { PillButton(title: "OK", action: close).padding(.horizontal, FZ.gutter).padding(.bottom, 6) }
+        }
+        .safeAreaInset(edge: .top, spacing: 0) {
+            HStack { Button(action: close) { FZIcon(name: "x", size: 24).frame(width: 30, height: 30) }.accessibilityLabel("Close"); Spacer() }
+                .padding(.horizontal, FZ.gutter).frame(height: 44)
+        }
+        .background(Color.white.ignoresSafeArea())
     }
 }
