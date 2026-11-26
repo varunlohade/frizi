@@ -58,6 +58,8 @@ final class KeyboardModel: ObservableObject {
     /// Set by the keyboard extension: the on-device lesson through Firebase AI Logic. Nil (app preview) uses
     /// Foundation Models directly.
     var onDeviceLesson: ((String) async throws -> Lesson)?
+    /// On-device "worth a lesson?" decision (Apple Intelligence only, never the network). Nil: the rules decide.
+    var worthLesson: ((String) async throws -> Bool)?
     var hasFullAccess: () -> Bool = { false }
     var cloudConsent: () -> Bool = { SharedFlags.cloudConsent }
 
@@ -171,6 +173,15 @@ final class KeyboardModel: ObservableObject {
                 self.quietSkipped = s
                 return
             }
+            // Agentic gate: with Apple Intelligence, the on-device model decides if this sentence is worth a lesson.
+            // Without it (or if it fails or takes over 3 s), the rules above decide. Never the cloud.
+            if self.onDeviceUsable, let worth = self.worthLesson {
+                let ok = await Self.decide(s, worth)
+                guard !Task.isCancelled, self.sentence == s else { return }
+                if !ok { self.finished.insert(s); return }
+            } else {
+                lingoLog.notice("LINGO worth=yes source=rules (no on-device model)")
+            }
             self.cleared = s
             self.countChip(s)
             switch self.lesson {
@@ -181,6 +192,17 @@ final class KeyboardModel: ObservableObject {
             default: self.prefetch(s)
             }
             self.objectWillChange.send()
+        }
+    }
+
+    private static func decide(_ s: String, _ worth: @escaping (String) async throws -> Bool) async -> Bool {
+        await withTaskGroup(of: Bool?.self) { g in
+            g.addTask { do { return try await worth(s) } catch { lingoLog.notice("LINGO worth=yes source=rules (on-device failed: \(String(describing: error), privacy: .public))"); return true } }
+            g.addTask { try? await Task.sleep(for: .seconds(3)); return nil }
+            let first = await g.next() ?? nil
+            g.cancelAll()
+            if first == nil { lingoLog.notice("LINGO worth=yes source=rules (on-device took over 3 s)") }
+            return first ?? true
         }
     }
 
@@ -295,8 +317,18 @@ final class KeyboardModel: ObservableObject {
     }
 
     func closeLesson() {
-        withAnimation(Theme.Motion.panel) { flow = nil }
+        lingoLog.notice("LINGO closeLesson")
+        flow = nil
+        // One frame later, say it again, so the keyboard redraws even if the first change was not flushed.
+        DispatchQueue.main.async { [weak self] in
+            guard let self, self.flow == nil else { return }
+            self.objectWillChange.send()
+            self.afterClose?()
+        }
     }
+
+    /// Set by the keyboard controller: forces a layout pass after the panel hides.
+    var afterClose: (() -> Void)?
 
     /// "Send in Spanish" swaps the typed sentence for the Spanish line; "Send in English" leaves it.
     private func finish(_ f: LessonFlow, spanish: String?) {

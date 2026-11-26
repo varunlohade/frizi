@@ -1,0 +1,37 @@
+2026-11-27 03:47:48.183 Df LingoKeyboard[61153:8345b9] [com.hybridlingo:lesson] LINGO closeLesson
+2026-11-27 03:49:51.750 Df LingoKeyboard[61361:836f3d] [com.hybridlingo:lesson] LINGO closeLesson
+2026-11-27 03:49:56.400 Df LingoKeyboard[61361:836f3d] [com.hybridlingo:lesson] LINGO closeLesson
+2026-11-27 03:52:54.315 Df LingoKeyboard[61745:83a1ea] [com.hybridlingo:lesson] LINGO worth=yes source=rules (no on-device model)
+2026-11-27 03:52:55.768 Df LingoKeyboard[61745:83a1ea] [com.hybridlingo:lesson] LINGO worth=yes source=rules (no on-device model)
+2026-11-27 03:52:57.246 Df LingoKeyboard[61745:83a1ea] [com.hybridlingo:lesson] LINGO worth=yes source=rules (no on-device model)
+2026-11-27 03:52:58.686 Df LingoKeyboard[61745:83a1ea] [com.hybridlingo:lesson] LINGO worth=yes source=rules (no on-device model)
+2026-11-27 03:53:00.547 Df LingoKeyboard[61745:83a1ea] [com.hybridlingo:lesson] LINGO worth=yes source=rules (no on-device model)
+2026-11-27 03:53:02.010 Df LingoKeyboard[61745:83a1ea] [com.hybridlingo:lesson] LINGO worth=yes source=rules (no on-device model)
+2026-11-27 03:53:03.481 Df LingoKeyboard[61745:83a1ea] [com.hybridlingo:lesson] LINGO worth=yes source=rules (no on-device model)
+2026-11-27 03:53:04.948 Df LingoKeyboard[61745:83a1ea] [com.hybridlingo:lesson] LINGO worth=yes source=rules (no on-device model)
+2026-11-27 03:53:06.388 Df LingoKeyboard[61745:83a1ea] [com.hybridlingo:lesson] LINGO worth=yes source=rules (no on-device model)
+2026-11-27 03:53:07.876 Df LingoKeyboard[61745:83a1ea] [com.hybridlingo:lesson] LINGO worth=yes source=rules (no on-device model)
+2026-11-27 03:53:09.343 Df LingoKeyboard[61745:83a1ea] [com.hybridlingo:lesson] LINGO worth=yes source=rules (no on-device model)
+2026-11-27 03:53:10.813 Df LingoKeyboard[61745:83a1ea] [com.hybridlingo:lesson] LINGO worth=yes source=rules (no on-device model)
+2026-11-27 03:53:12.263 Df LingoKeyboard[61745:83a1ea] [com.hybridlingo:lesson] LINGO worth=yes source=rules (no on-device model)
+2026-11-27 03:53:14.983 Df LingoKeyboard[61745:83a1ea] [com.hybridlingo:lesson] LINGO closeLesson
+2026-11-27 03:54:08.568 Df LingoKeyboard[61826:83aa25] [com.hybridlingo:lesson] LINGO worth=yes source=rules (on-device took over 3 s)
+2026-11-27 03:54:08.741 Df LingoKeyboard[61826:83ab89] [com.hybridlingo:lesson] LINGO worth=yes source=rules (on-device failed: CancellationError())
+2026-11-27 03:54:10.034 Df LingoKeyboard[61826:83aa25] [com.hybridlingo:lesson] LINGO worth=yes source=rules (on-device took over 3 s)
+2026-11-27 03:54:10.109 Df LingoKeyboard[61826:83ac25] [com.hybridlingo:lesson] LINGO worth=yes source=rules (on-device failed: Error Domain=FoundationModels.LanguageModelSession.GenerationError Code=-1 "(null)" UserInfo
+2026-11-27 03:54:11.370 Df LingoKeyboard[61826:83aba4] [com.hybridlingo:lesson] LINGO worth=yes source=rules (on-device failed: Error Domain=FoundationModels.LanguageModelSession.GenerationError Code=-1 "(null)" UserInfo
+2026-11-27 03:54:12.766 Df LingoKeyboard[61826:83aa25] [com.hybridlingo:lesson] LINGO worth=yes source=rules (no on-device model)
+2026-11-27 03:54:14.627 Df LingoKeyboard[61826:83aa25] [com.hybridlingo:lesson] LINGO worth=yes source=rules (no on-device model)
+2026-11-27 03:54:16.085 Df LingoKeyboard[61826:83aa25] [com.hybridlingo:lesson] LINGO worth=yes source=rules (no on-device model)
+2026-11-27 03:54:17.564 Df LingoKeyboard[61826:83aa25] [com.hybridlingo:lesson] LINGO worth=yes source=rules (no on-device model)
+2026-11-27 03:54:19.014 Df LingoKeyboard[61826:83aa25] [com.hybridlingo:lesson] LINGO worth=yes source=rules (no on-device model)
+2026-11-27 03:54:20.389 Df LingoKeyboard[61826:83aa25] [com.hybridlingo:lesson] LINGO worth=yes source=rules (no on-device model)
+2026-11-27 03:54:21.855 Df LingoKeyboard[61826:83aa25] [com.hybridlingo:lesson] LINGO worth=yes source=rules (no on-device model)
+2026-11-27 03:54:23.381 Df LingoKeyboard[61826:83aa25] [com.hybridlingo:lesson] LINGO worth=yes source=rules (no on-device model)
+2026-11-27 03:54:24.823 Df LingoKeyboard[61826:83aa25] [com.hybridlingo:lesson] LINGO worth=yes source=rules (no on-device model)
+2026-11-27 03:54:26.302 Df LingoKeyboard[61826:83aa25] [com.hybridlingo:lesson] LINGO worth=yes source=rules (no on-device model)
+2026-11-27 03:54:46.854 Df LingoKeyboard[61826:83aa25] [com.hybridlingo:lesson] LINGO closeLesson
+2026-11-27 03:55:38.386 Df LingoKeyboard[61917:83b3f7] [com.hybridlingo:lesson] LINGO worth=yes source=rules (no on-device model)
+2026-11-27 03:55:39.918 Df LingoKeyboard[61917:83b3f7] [com.hybridlingo:lesson] LINGO worth=yes source=rules (no on-device model)
+2026-11-27 03:55:41.367 Df LingoKeyboard[61917:83b3f7] [com.hybridlingo:lesson] LINGO worth=yes source=rules (no on-device model)
+2026-11-27 03:55:42.865 Df LingoKeyboard[61917:83b3f7] [com.hybridlingo:lesson] LINGO worth=yes source=rules (no on-device model)

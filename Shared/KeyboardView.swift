@@ -4,21 +4,32 @@ import SwiftUI
 struct KeyboardView: View {
     @ObservedObject var model: KeyboardModel
     typealias M = Theme.SystemKeyboard
+    /// The last lesson shown. The panel and the keys both stay in the view tree and switch by opacity and hit
+    /// testing: removing the panel from inside its own close button did not redraw in the keyboard until the next touch.
+    @State private var shown: LessonFlow?
 
     var body: some View {
         let p = model.isDark ? M.dark : M.light
+        let open = model.flow != nil
         ZStack(alignment: .top) {
-            if let flow = model.flow {
+            ZStack(alignment: .top) {
+                SystemKeysView(model: model)
+                chipBar.frame(height: M.barHeight)
+            }
+            .opacity(open ? 0 : 1)
+            .offset(y: open ? 300 : 0)
+            .allowsHitTesting(!open)
+            .accessibilityHidden(open)
+            if let flow = model.flow ?? shown {
                 LessonPanel(flow: flow, close: model.closeLesson)
-                    .transition(.move(edge: .bottom).combined(with: .opacity))
-            } else {
-                ZStack(alignment: .top) {
-                    SystemKeysView(model: model)
-                    chipBar.frame(height: M.barHeight)
-                }
-                .transition(.offset(y: 300).combined(with: .opacity))
+                    .opacity(open ? 1 : 0)
+                    .offset(y: open ? 0 : 300)
+                    .allowsHitTesting(open)
+                    .accessibilityHidden(!open)
             }
         }
+        .animation(Theme.Motion.panel, value: open)
+        .onChange(of: model.flow.map(ObjectIdentifier.init)) { _, _ in if let f = model.flow { shown = f } }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
         .background(p.bed)
         .environment(\.colorScheme, model.isDark ? .dark : .light)

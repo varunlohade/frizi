@@ -53,6 +53,28 @@ enum FirebaseLesson {
         configured = true
     }
 
+    /// "Worth a lesson?" for a finished sentence. On-device only (Apple Intelligence through Firebase's
+    /// SystemLanguageModel): the sentence never leaves the phone for this decision. Throws if the answer did not
+    /// come from the on-device model.
+    static func worthLesson(_ sentence: String) async throws -> Bool {
+        try configure()
+        let ai = FirebaseAI.firebaseAI(backend: .googleAI())
+        let lang = Language.current
+        let session = ai.generativeModelSession(model: FirebaseAI.SystemLanguageModel.default, instructions: """
+        You decide if an English sentence someone typed is worth a tiny \(lang.name) lesson. Reply with one word: yes or no.
+        Say no for: greetings or fillers only ("ok", "lol", "thanks so much"), codes, names, lists, addresses,
+        numbers, links, very private or sensitive content, or text that is not English. Say yes for an everyday
+        sentence with a useful word to learn.
+        """)
+        let t0 = Date()
+        let r = try await session.respond(to: "Sentence: \(sentence)")
+        let v = r.rawResponse.modelVersion
+        guard v.hasPrefix("apple-foundation-models") else { throw CloudLessonError.notConfigured }
+        let yes = r.content.trimmingCharacters(in: .whitespacesAndNewlines).lowercased().hasPrefix("yes")
+        lingoLog.notice("LINGO worth=\(yes ? "yes" : "no", privacy: .public) source=on-device model=\(v, privacy: .public) ms=\(Int(Date().timeIntervalSince(t0) * 1000), privacy: .public)")
+        return yes
+    }
+
     static func generate(_ sentence: String, onDevice: Bool) async throws -> Lesson {
         #if DEBUG
         if !onDevice && SharedFlags.debugFailCloud { throw CloudLessonError.debugForcedFailure }

@@ -153,6 +153,9 @@ final class LessonFlowUITests: XCTestCase {
         let close = el(app, "lesson.close")
         print("LINGO close frame=\(close.frame) hittable=\(close.isHittable)")
         close.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.2)).tap()
+        Thread.sleep(forTimeInterval: 1)
+        shot("fail-1b-after-first-tap")
+        print("LINGO after first tap: panel=\(close.exists) chipFailed=\(el(app, "chip.failed").exists) chipTeach=\(el(app, "chip.teach").exists) keys=\(el(app, "k.0.q").exists)")
         if !el(app, "chip.failed").waitForExistence(timeout: 3) {
             print("LINGO close: top of the button ignored the tap; trying its bottom")
             close.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.85)).tap()

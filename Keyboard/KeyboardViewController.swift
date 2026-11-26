@@ -25,6 +25,7 @@ final class KeyboardViewController: UIInputViewController, TextHost {
         model.hasFullAccess = { [weak self] in self?.hasFullAccess ?? false }
         model.cloudLesson = { try await FirebaseLesson.generate($0, onDevice: false) }
         model.onDeviceLesson = { try await FirebaseLesson.generate($0, onDevice: true) }
+        model.worthLesson = { try await FirebaseLesson.worthLesson($0) }
         let hosting = UIHostingController(rootView: KeyboardView(model: model))
         hosting.view.translatesAutoresizingMaskIntoConstraints = false
         hosting.view.backgroundColor = .clear
@@ -43,10 +44,21 @@ final class KeyboardViewController: UIInputViewController, TextHost {
         // The lesson needs more room than the keys. @Published sends before the change, so read the new value.
         bag = model.$flow.map { $0 != nil }.removeDuplicates().sink { [weak self] open in
             guard let self else { return }
-            self.heightConstraint?.constant = open ? Theme.SystemKeyboard.lessonHeight : Theme.SystemKeyboard.height
-            UIView.animate(withDuration: 0.35, delay: 0, usingSpringWithDamping: 0.85, initialSpringVelocity: 0) {
-                self.view.superview?.layoutIfNeeded()
+            if open {
+                self.heightConstraint?.constant = Theme.SystemKeyboard.lessonHeight
+                UIView.animate(withDuration: 0.35, delay: 0, usingSpringWithDamping: 0.85, initialSpringVelocity: 0) {
+                    self.view.superview?.layoutIfNeeded()
+                }
             }
+            // Closing: the height drops in afterClose, once the panel is hidden.
+        }
+        model.afterClose = { [weak self, weak hosting] in
+            guard let self else { return }
+            self.heightConstraint?.constant = Theme.SystemKeyboard.height
+            hosting?.view.setNeedsLayout()
+            hosting?.view.layoutIfNeeded()
+            self.view.setNeedsLayout()
+            self.view.layoutIfNeeded()
         }
         registerForTraitChanges([UITraitUserInterfaceStyle.self]) { (vc: KeyboardViewController, _) in vc.updateAppearance() }
     }
