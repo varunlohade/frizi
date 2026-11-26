@@ -1,0 +1,393 @@
+import SwiftUI
+
+/// The lesson in place of the keys: progress, one card at a time, and the result bar that slides up on a right answer.
+struct LessonPanel: View {
+    @ObservedObject var flow: LessonFlow
+    let close: () -> Void
+    @Namespace private var ns
+
+    var body: some View {
+        VStack(spacing: 0) {
+            header
+            ZStack {
+                if let l = flow.lesson {
+                    Group {
+                        switch flow.card {
+                        case 0: pictureCard(l)
+                        case 1: buildCard(l)
+                        default: finalCard(l)
+                        }
+                    }
+                    .id(flow.card)
+                    .transition(.asymmetric(insertion: .move(edge: .trailing).combined(with: .opacity),
+                                            removal: .move(edge: .leading).combined(with: .opacity)))
+                } else {
+                    ThinkingView(failed: flow.failed)
+                }
+            }
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .padding(.horizontal, 16)
+        }
+        .overlay(alignment: .bottom) {
+            if case .right(let tip) = flow.result { ResultBar(tip: tip, next: flow.next).transition(.move(edge: .bottom)) }
+        }
+        .background(Theme.Color.cream)
+        .clipped()
+    }
+
+    private var header: some View {
+        HStack(spacing: 12) {
+            Button(action: close) {
+                Image(systemName: "xmark").font(.system(size: 15, weight: .bold)).foregroundStyle(Theme.Color.ink2)
+                    .frame(width: 32, height: 32).background(Theme.Color.card, in: Circle())
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel("Close lesson")
+            .accessibilityIdentifier("lesson.close")
+            GeometryReader { g in
+                ZStack(alignment: .leading) {
+                    Capsule().fill(Theme.Color.slot)
+                    Capsule().fill(LinearGradient(colors: [Theme.Color.sunshine, Theme.Color.tangerine], startPoint: .leading, endPoint: .trailing))
+                        .frame(width: max(14, g.size.width * CGFloat(flow.card + 1) / 3))
+                }
+            }
+            .frame(height: 14)
+            .animation(Theme.Motion.bar, value: flow.card)
+            Text("\(flow.card + 1)/3").font(Theme.Font.rounded(14)).foregroundStyle(Theme.Color.ink2).monospacedDigit()
+                .accessibilityIdentifier("lesson.progress")
+        }
+        .padding(.horizontal, 14)
+        .frame(height: 48)
+    }
+
+    // MARK: Card a: picture + fill the blank
+
+    private func pictureCard(_ l: Lesson) -> some View {
+        VStack(spacing: 14) {
+            Text("Pick the missing word").font(Theme.Font.rounded(15)).foregroundStyle(Theme.Color.ink2)
+                .frame(maxWidth: .infinity, alignment: .leading)
+            HStack(alignment: .center, spacing: 14) {
+                RoundedRectangle(cornerRadius: 22, style: .continuous).fill(Theme.Color.sunshine.opacity(0.3))
+                    .overlay { Image(systemName: l.symbol).font(.system(size: 42, weight: .semibold)).foregroundStyle(Theme.Color.chili) }
+                    .overlay(alignment: .bottomTrailing) { Mascot(mood: flow.mood, size: 40).offset(x: 14, y: 12) }
+                    .frame(width: 96, height: 96)
+                    .accessibilityIdentifier("card.picture")
+                VStack(alignment: .leading, spacing: 8) {
+                    Text("“\(l.english)”").font(Theme.Font.rounded(14, .medium)).foregroundStyle(Theme.Color.ink2)
+                    WrapLayout(spacing: 6) {
+                        ForEach(Array(l.blanked.enumerated()), id: \.offset) { _, w in
+                            if let w {
+                                Text(w).font(Theme.Font.rounded(19)).foregroundStyle(Theme.Color.ink).padding(.vertical, 6)
+                            } else if flow.picked != nil {
+                                TileView(word: l.answer, tone: .right).matchedGeometryEffect(id: "answer", in: ns)
+                            } else {
+                                RoundedRectangle(cornerRadius: 10).strokeBorder(Theme.Color.tangerine, style: StrokeStyle(lineWidth: 2, dash: [5, 4]))
+                                    .frame(width: 74, height: 38)
+                            }
+                        }
+                    }
+                    .overlay { SparkleBurst(trigger: flow.sparkles) }
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+            }
+            HStack(spacing: 10) {
+                ForEach(Array(l.options.enumerated()), id: \.offset) { i, o in
+                    let wrong = flow.wrongPicks.contains(o)
+                    Group {
+                        if o == l.answer && flow.picked != nil {
+                            TileView(word: o, tone: .ghost)
+                        } else if o == l.answer {
+                            TileView(word: o, tone: .plain).matchedGeometryEffect(id: "answer", in: ns)
+                        } else {
+                            TileView(word: o, tone: wrong ? .wrong : .plain)
+                        }
+                    }
+                    .onTapGesture { flow.pick(o) }
+                    .accessibilityElement(children: .ignore)
+                    .accessibilityLabel(o)
+                    .accessibilityAddTraits(.isButton)
+                    .accessibilityIdentifier(TestID.option(o == l.answer, i))
+                }
+            }
+            .modifier(Shake(animatableData: CGFloat(flow.shakes)))
+            Spacer(minLength: 0)
+        }
+        .padding(.top, 6)
+    }
+
+    // MARK: Card b: build the sentence from tiles
+
+    private func buildCard(_ l: Lesson) -> some View {
+        VStack(spacing: 12) {
+            HStack(spacing: 10) {
+                Mascot(mood: flow.mood, size: 48)
+                Text("Build: “\(l.english)”").font(Theme.Font.rounded(16)).foregroundStyle(Theme.Color.ink)
+                    .padding(.horizontal, 12).padding(.vertical, 8)
+                    .background(Theme.Color.card, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+                Spacer(minLength: 0)
+            }
+            ZStack(alignment: .topLeading) {
+                VStack(spacing: 46) {
+                    Rectangle().fill(Theme.Color.cardEdge).frame(height: 2)
+                    Rectangle().fill(Theme.Color.cardEdge).frame(height: 2)
+                }
+                .padding(.top, 44)
+                WrapLayout(spacing: 8) {
+                    ForEach(flow.placed, id: \.self) { id in
+                        let t = l.tiles.first { $0.id == id }!
+                        TileView(word: t.word, tone: .plain)
+                            .matchedGeometryEffect(id: id, in: ns)
+                            .onTapGesture { flow.tapTile(id) }
+                            .accessibilityIdentifier("slot.\(id)")
+                    }
+                }
+                .padding(.top, 2)
+            }
+            .frame(height: 96)
+            .modifier(Shake(animatableData: CGFloat(flow.shakes)))
+            .overlay { SparkleBurst(trigger: flow.sparkles) }
+            WrapLayout(spacing: 8) {
+                ForEach(l.tiles) { t in
+                    if flow.placed.contains(t.id) {
+                        TileView(word: t.word, tone: .ghost)
+                    } else {
+                        TileView(word: t.word, tone: .plain)
+                            .matchedGeometryEffect(id: t.id, in: ns)
+                            .onTapGesture { flow.tapTile(t.id) }
+                            .accessibilityElement(children: .ignore)
+                            .accessibilityLabel(t.word)
+                            .accessibilityAddTraits(.isButton)
+                            .accessibilityIdentifier(TestID.tile(t.id))
+                    }
+                }
+            }
+            .frame(maxWidth: .infinity)
+            Spacer(minLength: 0)
+        }
+        .padding(.top, 4)
+    }
+
+    // MARK: Card c: the Spanish line, then send
+
+    private func finalCard(_ l: Lesson) -> some View {
+        VStack(spacing: 10) {
+            Mascot(mood: .dance, size: 92).padding(.top, 14)
+            Text(l.spanish).font(Theme.Font.rounded(25, .bold)).foregroundStyle(Theme.Color.ink)
+                .multilineTextAlignment(.center).accessibilityIdentifier("final.spanish")
+            Text("“\(l.english)”").font(Theme.Font.rounded(15, .medium)).foregroundStyle(Theme.Color.ink2)
+            Label(l.finalTip, systemImage: "lightbulb.fill")
+                .font(Theme.Font.rounded(14, .medium)).foregroundStyle(Theme.Color.ink)
+                .padding(.horizontal, 12).padding(.vertical, 8)
+                .background(Theme.Color.rightBar, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+            Spacer(minLength: 0)
+            HStack(spacing: 10) {
+                Button { flow.onFinish(nil) } label: {
+                    Text("Send in English").font(Theme.Font.rounded(16)).foregroundStyle(Theme.Color.ink)
+                        .frame(maxWidth: .infinity, minHeight: 48)
+                        .background(Theme.Color.card, in: Capsule())
+                        .overlay(Capsule().strokeBorder(Theme.Color.cardEdge, lineWidth: 2))
+                }
+                .accessibilityIdentifier("send.english")
+                Button { flow.onFinish(l.spanish) } label: {
+                    Text("Send in Spanish").font(Theme.Font.rounded(16)).foregroundStyle(.white)
+                        .frame(maxWidth: .infinity, minHeight: 48)
+                        .background(Theme.Color.chili, in: Capsule())
+                        .shadow(color: Theme.Color.chiliDeep, radius: 0, y: 3)
+                }
+                .accessibilityIdentifier("send.spanish")
+            }
+            .buttonStyle(.plain)
+            .padding(.bottom, 14)
+        }
+    }
+}
+
+/// Debug builds tag the right option and each tile's place, so the UI test can answer wrong on purpose and then right.
+enum TestID {
+    static func option(_ right: Bool, _ i: Int) -> String {
+        #if DEBUG
+        right ? "option.right" : "option.wrong.\(i)"
+        #else
+        "option.\(i)"
+        #endif
+    }
+    static func tile(_ id: Int) -> String {
+        #if DEBUG
+        "tile.\(id)"
+        #else
+        "tile"
+        #endif
+    }
+}
+
+struct TileView: View {
+    enum Tone { case plain, right, wrong, ghost }
+    let word: String
+    let tone: Tone
+
+    var body: some View {
+        let edge: Color = switch tone {
+        case .right: Theme.Color.tangerine
+        case .wrong: Theme.Color.berry
+        default: Theme.Color.cardEdge
+        }
+        Text(word)
+            .font(Theme.Font.rounded(18))
+            .foregroundStyle(tone == .wrong ? Theme.Color.berry : Theme.Color.ink)
+            .padding(.horizontal, 14).frame(height: 40)
+            .background {
+                RoundedRectangle(cornerRadius: 12, style: .continuous).fill(tone == .wrong ? Theme.Color.wrongBar : Theme.Color.card)
+                    .shadow(color: edge, radius: 0, y: 3)
+                    .overlay(RoundedRectangle(cornerRadius: 12, style: .continuous).strokeBorder(edge, lineWidth: 2))
+            }
+            .opacity(tone == .ghost ? 0 : 1)
+            .background {
+                if tone == .ghost { RoundedRectangle(cornerRadius: 12, style: .continuous).fill(Theme.Color.slot) }
+            }
+            .contentShape(Rectangle())
+    }
+}
+
+struct ResultBar: View {
+    let tip: String
+    let next: () -> Void
+
+    var body: some View {
+        VStack(spacing: 12) {
+            HStack(spacing: 14) {
+                Mascot(mood: .cheer, size: 72)
+                VStack(alignment: .leading, spacing: 4) {
+                    Text("¡Muy bien!").font(Theme.Font.rounded(21, .heavy)).foregroundStyle(Theme.Color.chiliDeep)
+                    Text(tip).font(Theme.Font.rounded(14, .medium)).foregroundStyle(Theme.Color.ink)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+                Spacer(minLength: 0)
+            }
+            Button(action: next) {
+                Text("Continue").font(Theme.Font.rounded(17, .bold)).foregroundStyle(.white)
+                    .frame(maxWidth: .infinity, minHeight: 48)
+                    .background(Theme.Color.chili, in: Capsule())
+                    .shadow(color: Theme.Color.chiliDeep, radius: 0, y: 3)
+            }
+            .buttonStyle(.plain)
+            .accessibilityIdentifier("result.continue")
+        }
+        .padding(.horizontal, 16).padding(.top, 14).padding(.bottom, 12)
+        .background(Theme.Color.rightBar, in: UnevenRoundedRectangle(topLeadingRadius: 24, topTrailingRadius: 24, style: .continuous))
+        .accessibilityElement(children: .contain)
+        .accessibilityIdentifier("result.bar")
+    }
+}
+
+/// While the lesson is still on its way: Pico thinks, and three lines shimmer.
+struct ThinkingView: View {
+    let failed: Bool
+
+    var body: some View {
+        VStack(spacing: 18) {
+            Mascot(mood: failed ? .sulk : .think, size: 96)
+            Text(failed ? "Pico could not make this one. Close and try again." : "Pico is cooking up your lesson…")
+                .font(Theme.Font.rounded(16)).foregroundStyle(Theme.Color.ink2)
+            if !failed {
+                VStack(spacing: 10) {
+                    ForEach([1.0, 0.8, 0.6], id: \.self) { f in
+                        GeometryReader { g in ShimmerBar().frame(width: g.size.width * f) }.frame(height: 16)
+                    }
+                }
+                .padding(.horizontal, 30)
+            }
+        }
+        .accessibilityElement(children: .contain)
+        .accessibilityIdentifier("lesson.thinking")
+    }
+}
+
+struct ShimmerBar: View {
+    var body: some View {
+        PhaseAnimator([false, true]) { on in
+            Capsule().fill(Theme.Color.slot)
+                .overlay {
+                    GeometryReader { g in
+                        LinearGradient(colors: [.clear, Theme.Color.sunshine.opacity(0.8), .clear], startPoint: .leading, endPoint: .trailing)
+                            .frame(width: g.size.width * 0.45)
+                            .offset(x: on ? g.size.width : -g.size.width * 0.45)
+                    }
+                }
+                .clipShape(Capsule())
+        } animation: { on in on ? .linear(duration: 1.1) : .linear(duration: 0) }
+    }
+}
+
+struct Shake: GeometryEffect {
+    var animatableData: CGFloat
+    func effectValue(size: CGSize) -> ProjectionTransform {
+        ProjectionTransform(CGAffineTransform(translationX: 9 * sin(animatableData * .pi * 6), y: 0))
+    }
+}
+
+struct SparkleBurst: View {
+    let trigger: Int
+
+    var body: some View {
+        ZStack {
+            ForEach(0..<14, id: \.self) { i in
+                let angle = Double(i) / 14 * 2 * .pi
+                let colors = [Theme.Color.sunshine, Theme.Color.tangerine, Theme.Color.chili]
+                Image(systemName: i % 2 == 0 ? "sparkle" : "circle.fill")
+                    .font(.system(size: i % 2 == 0 ? 18 : 7, weight: .bold))
+                    .foregroundStyle(colors[i % 3])
+                    .keyframeAnimator(initialValue: 0.0, trigger: trigger) { v, t in
+                        v.offset(x: cos(angle) * t * 90, y: sin(angle) * t * 60)
+                            .scaleEffect(0.4 + t)
+                            .opacity(t == 0 ? 0 : 1 - t * t)
+                    } keyframes: { _ in
+                        LinearKeyframe(0.02, duration: 0.01)
+                        CubicKeyframe(1.0, duration: 0.75)
+                    }
+            }
+        }
+        .allowsHitTesting(false)
+        .accessibilityHidden(true)
+    }
+}
+
+/// Lays words out in lines, left to right, wrapping when a line is full.
+struct WrapLayout: Layout {
+    var spacing: CGFloat = 8
+
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+        let rows = arrange(width: proposal.width ?? .infinity, subviews)
+        let h = rows.map(\.height).reduce(0, +) + spacing * CGFloat(max(rows.count - 1, 0))
+        let w = rows.map(\.width).max() ?? 0
+        return CGSize(width: proposal.width ?? w, height: h)
+    }
+
+    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+        var y = bounds.minY
+        for row in arrange(width: bounds.width, subviews) {
+            var x = bounds.minX
+            for i in row.items {
+                let s = subviews[i].sizeThatFits(.unspecified)
+                subviews[i].place(at: CGPoint(x: x, y: y + (row.height - s.height) / 2), proposal: ProposedViewSize(s))
+                x += s.width + spacing
+            }
+            y += row.height + spacing
+        }
+    }
+
+    private struct Row { var items: [Int] = []; var width: CGFloat = 0; var height: CGFloat = 0 }
+
+    private func arrange(width: CGFloat, _ subviews: Subviews) -> [Row] {
+        var rows: [Row] = [Row()]
+        for (i, v) in subviews.enumerated() {
+            let s = v.sizeThatFits(.unspecified)
+            if !rows[rows.count - 1].items.isEmpty, rows[rows.count - 1].width + spacing + s.width > width { rows.append(Row()) }
+            var r = rows[rows.count - 1]
+            r.width += (r.items.isEmpty ? 0 : spacing) + s.width
+            r.height = max(r.height, s.height)
+            r.items.append(i)
+            rows[rows.count - 1] = r
+        }
+        return rows.filter { !$0.items.isEmpty }
+    }
+}

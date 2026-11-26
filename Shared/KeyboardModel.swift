@@ -1,0 +1,301 @@
+import SwiftUI
+import UIKit
+
+/// What the keyboard needs from the text field. The extension's controller and the app's preview both provide it.
+@MainActor
+protocol TextHost: AnyObject {
+    var contextBeforeInput: String? { get }
+    var needsGlobeKey: Bool { get }
+    func insert(_ text: String)
+    func deleteBackward()
+    func nextKeyboard()
+    func playClick()
+}
+
+enum ShiftState { case off, once, locked }
+
+/// The lesson for the sentence being typed.
+enum LessonState: Equatable {
+    case none
+    case unavailable
+    case generating(String)
+    case ready(Lesson)
+    case failed(String)
+}
+
+@MainActor
+final class KeyboardModel: ObservableObject {
+    weak var host: TextHost?
+
+    @Published var isDark = false
+    @Published var layout: KeyLayout = .letters
+    @Published var shift: ShiftState = .once
+    @Published private(set) var pressedKeys: Set<String> = []
+    @Published private(set) var calloutKeyID: String?
+    @Published private(set) var lesson: LessonState = .none
+    /// The open lesson; nil shows the keys.
+    @Published var flow: LessonFlow?
+
+    private var touches: [ObjectIdentifier: KeyCap] = [:]
+    private var repeatTask: Task<Void, Never>?
+    private var debounce: Task<Void, Never>?
+    private var generation: Task<Void, Never>?
+    /// A sentence the owner just finished a lesson for: no chip for it again.
+    private var finished: Set<String> = []
+    var isAvailable: () -> Bool = { LessonGenerator.isAvailable }
+
+    func display(_ c: String) -> String { shift == .off ? c : c.uppercased() }
+
+    // MARK: Sentence
+
+    /// The sentence before the cursor: text after the last . ! ? or new line.
+    var sentence: String {
+        let before = host?.contextBeforeInput ?? ""
+        let tail = before.split(omittingEmptySubsequences: false) { ".!?\n".contains($0) }.last ?? ""
+        return tail.trimmingCharacters(in: .whitespaces)
+    }
+
+    private var tailLength: Int {
+        let before = host?.contextBeforeInput ?? ""
+        let tail = before.split(omittingEmptySubsequences: false) { ".!?\n".contains($0) }.last ?? ""
+        return tail.count
+    }
+
+    static func wordCount(_ s: String) -> Int { s.split { $0 == " " }.filter { $0.contains(where: \.isLetter) }.count }
+
+    /// Shown above the keys: nil, or the chip for the current sentence.
+    var chipVisible: Bool {
+        let s = sentence
+        guard Self.wordCount(s) >= 3, !finished.contains(s) else { return false }
+        switch lesson {
+        case .none: return false
+        case .unavailable: return true
+        case .generating(let t), .failed(let t): return t == s
+        case .ready(let l): return l.english == s
+        }
+    }
+
+    // MARK: Text changes
+
+    func textChanged() {
+        updateAutoShift()
+        objectWillChange.send()
+        debounce?.cancel()
+        let s = sentence
+        guard Self.wordCount(s) >= 3, !finished.contains(s) else { return }
+        if case .ready(let l) = lesson, l.english == s { return }
+        if case .generating(let t) = lesson, t == s { return }
+        debounce = Task { [weak self] in
+            try? await Task.sleep(for: .milliseconds(600))
+            guard !Task.isCancelled, let self, self.sentence == s else { return }
+            self.prefetch(s)
+        }
+    }
+
+    private func prefetch(_ s: String) {
+        guard isAvailable() else { lesson = .unavailable; return }
+        generation?.cancel()
+        lesson = .generating(s)
+        generation = Task { [weak self] in
+            do {
+                let l = try await LessonGenerator.generate(s)
+                guard !Task.isCancelled else { return }
+                self?.lessonArrived(l)
+            } catch {
+                guard !Task.isCancelled else { return }
+                lingoLog.error("LINGO lesson error \(String(describing: error), privacy: .public)")
+                self?.lesson = .failed(s)
+                if let f = self?.flow, f.english == s { f.failed = true }
+            }
+        }
+    }
+
+    private func lessonArrived(_ l: Lesson) {
+        lesson = .ready(l)
+        if let f = flow, f.lesson == nil, f.english == l.english { f.lesson = l }
+    }
+
+    // MARK: Lesson panel
+
+    func tapChip() {
+        let s = sentence
+        switch lesson {
+        case .unavailable, .none: return
+        case .failed: prefetch(s); return
+        default: break
+        }
+        let f = LessonFlow(english: s, tailLength: tailLength)
+        if case .ready(let l) = lesson, l.english == s { f.lesson = l }
+        if case .generating(let t) = lesson, t != s { prefetch(s) }
+        f.onFinish = { [weak self] spanish in self?.finish(f, spanish: spanish) }
+        withAnimation(Theme.Motion.panel) { flow = f }
+    }
+
+    func closeLesson() {
+        withAnimation(Theme.Motion.panel) { flow = nil }
+    }
+
+    /// "Send in Spanish" swaps the typed sentence for the Spanish line; "Send in English" leaves it.
+    private func finish(_ f: LessonFlow, spanish: String?) {
+        if let spanish, let host {
+            for _ in 0..<f.tailLength { host.deleteBackward() }
+            let before = host.contextBeforeInput ?? ""
+            host.insert((before.isEmpty || before.hasSuffix(" ") || before.hasSuffix("\n") ? "" : " ") + spanish)
+            finished.insert(sentence)
+        }
+        finished.insert(f.english)
+        closeLesson()
+        textChanged()
+    }
+
+    // MARK: Keys
+
+    func touchBegan(_ id: ObjectIdentifier, _ key: KeyCap) {
+        touches[id] = key
+        pressedKeys.insert(key.id)
+        if case .char = key.kind { calloutKeyID = key.id }
+        host?.playClick()
+        if key.kind == .delete {
+            activate(key)
+            repeatTask = Task { [weak self] in
+                try? await Task.sleep(for: .milliseconds(500))
+                while !Task.isCancelled {
+                    self?.activate(key)
+                    try? await Task.sleep(for: .milliseconds(90))
+                }
+            }
+        }
+    }
+
+    func touchMoved(_ id: ObjectIdentifier, _ key: KeyCap) {
+        guard let old = touches[id], old.id != key.id, old.kind != .delete else { return }
+        pressedKeys.remove(old.id)
+        touches[id] = key
+        pressedKeys.insert(key.id)
+        if case .char = key.kind { calloutKeyID = key.id } else { calloutKeyID = nil }
+    }
+
+    func touchEnded(_ id: ObjectIdentifier) {
+        guard let key = touches.removeValue(forKey: id) else { return }
+        release(key)
+        if key.kind != .delete { activate(key) }
+    }
+
+    func touchCancelled(_ id: ObjectIdentifier) {
+        if let key = touches.removeValue(forKey: id) { release(key) }
+    }
+
+    private func release(_ key: KeyCap) {
+        pressedKeys.remove(key.id)
+        if calloutKeyID == key.id { calloutKeyID = nil }
+        if key.kind == .delete { repeatTask?.cancel(); repeatTask = nil }
+    }
+
+    func activate(_ key: KeyCap) {
+        guard let host else { return }
+        switch key.kind {
+        case .char(let c):
+            host.insert(display(c))
+            if shift == .once { shift = .off }
+            if layout != .letters && c == "'" { layout = .letters }
+        case .space:
+            host.insert(" ")
+            if layout != .letters { layout = .letters }
+        case .ret: host.insert("\n")
+        case .delete: host.deleteBackward()
+        case .shift: shift = shift == .off ? .once : .off
+        case .mode(let l): layout = l
+        case .globe: host.nextKeyboard()
+        }
+        textChanged()
+    }
+
+    private func updateAutoShift() {
+        guard shift != .locked else { return }
+        let before = host?.contextBeforeInput ?? ""
+        let t = before.trimmingCharacters(in: .whitespaces)
+        let start = t.isEmpty || (before.hasSuffix(" ") && ".!?".contains(t.last!)) || before.hasSuffix("\n")
+        if start { shift = .once } else if shift == .once, !before.isEmpty, !before.hasSuffix(" ") { shift = .off }
+    }
+}
+
+/// One open lesson: which card, what the owner picked, and how the mascot feels.
+@MainActor
+final class LessonFlow: ObservableObject, Identifiable {
+    enum Result: Equatable { case right(String) }
+
+    let english: String
+    let tailLength: Int
+    @Published var lesson: Lesson?
+    @Published var failed = false
+    @Published var card = 0
+    @Published var mood: MascotMood = .idle
+    @Published var result: Result?
+    /// Card a.
+    @Published var picked: String?
+    @Published var wrongPicks: Set<String> = []
+    /// Card b: tile ids in the slots, in order.
+    @Published var placed: [Int] = []
+    @Published var shakes = 0
+    @Published var sparkles = 0
+    var onFinish: (String?) -> Void = { _ in }
+    private let haptic = UINotificationFeedbackGenerator()
+
+    init(english: String, tailLength: Int) {
+        self.english = english
+        self.tailLength = tailLength
+        haptic.prepare()
+    }
+
+    func pick(_ option: String) {
+        guard let l = lesson, picked == nil else { return }
+        if option == l.answer {
+            withAnimation(Theme.Motion.fly) { picked = option }
+            right(l.pictureTip)
+        } else {
+            wrongPicks.insert(option)
+            wrong()
+        }
+    }
+
+    func tapTile(_ id: Int) {
+        guard let l = lesson, result == nil else { return }
+        withAnimation(Theme.Motion.fly) {
+            if let i = placed.firstIndex(of: id) { placed.remove(at: i) } else if placed.count < l.words.count { placed.append(id) }
+        }
+        guard placed.count == l.words.count else { return }
+        let built = placed.compactMap { id in l.tiles.first { $0.id == id }?.word.lowercased() }
+        if built == l.words.map({ $0.lowercased() }) {
+            right(l.buildTip)
+        } else {
+            wrong()
+            Task { @MainActor in
+                try? await Task.sleep(for: .milliseconds(650))
+                withAnimation(Theme.Motion.fly) { placed = [] }
+            }
+        }
+    }
+
+    private func right(_ tip: String) {
+        haptic.notificationOccurred(.success)
+        sparkles += 1
+        mood = .cheer
+        withAnimation(Theme.Motion.bar.delay(0.25)) { result = .right(tip) }
+    }
+
+    private func wrong() {
+        haptic.notificationOccurred(.error)
+        withAnimation(.linear(duration: 0.45)) { shakes += 1 }
+        mood = .sulk
+        Task { @MainActor in
+            try? await Task.sleep(for: .milliseconds(1400))
+            if mood == .sulk { mood = .idle }
+        }
+    }
+
+    func next() {
+        withAnimation(Theme.Motion.bar) { result = nil }
+        withAnimation(Theme.Motion.panel) { card += 1 }
+        mood = card == 2 ? .dance : .idle
+    }
+}

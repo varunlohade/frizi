@@ -1,0 +1,142 @@
+import XCTest
+
+/// End to end in the simulator: enable the keyboard, type a sentence, take the lesson (one wrong pick first), send in Spanish.
+/// Set TEST_RUNNER_SHOT_DIR to save the demo frames.
+final class LessonFlowUITests: XCTestCase {
+    private let shotDir = ProcessInfo.processInfo.environment["SHOT_DIR"]
+
+    override func setUp() { continueAfterFailure = false }
+
+    private func shot(_ name: String) {
+        guard let dir = shotDir else { return }
+        try? XCUIScreen.main.screenshot().pngRepresentation.write(to: URL(fileURLWithPath: dir).appendingPathComponent(name + ".png"))
+    }
+
+    private func el(_ app: XCUIApplication, _ id: String) -> XCUIElement {
+        app.descendants(matching: .any).matching(NSPredicate(format: "identifier == %@", id)).firstMatch
+    }
+
+    private func enableKeyboardInSettings() {
+        let settings = XCUIApplication(bundleIdentifier: "com.apple.Preferences")
+        settings.terminate()
+        settings.launch()
+        func tapCell(_ label: String) {
+            let e = settings.staticTexts[label].firstMatch
+            for _ in 0..<6 where !e.isHittable { settings.swipeUp() }
+            XCTAssertTrue(e.waitForExistence(timeout: 5), "no \(label) in Settings")
+            e.tap()
+        }
+        tapCell("General")
+        tapCell("Keyboard")
+        let kbCell = settings.cells["KEYBOARDS"].firstMatch
+        XCTAssertTrue(kbCell.waitForExistence(timeout: 8), "no Keyboards cell")
+        Thread.sleep(forTimeInterval: 1)
+        for _ in 0..<6 where !kbCell.isHittable { settings.swipeDown() }
+        kbCell.tap()
+        if settings.staticTexts["Hybrid Lingo"].waitForExistence(timeout: 2) { return }
+        settings.cells["AddNewKeyboard"].tap()
+        settings.cells["com.hybridlingo.app"].tap()
+        let sub = settings.cells.containing(NSPredicate(format: "label CONTAINS 'Hybrid Lingo'")).firstMatch
+        if sub.waitForExistence(timeout: 3) && settings.buttons["Done"].exists { sub.tap(); settings.buttons["Done"].tap() }
+        XCTAssertTrue(settings.staticTexts["Hybrid Lingo"].waitForExistence(timeout: 5), "keyboard not added")
+    }
+
+    /// Taps the keyboard's own keys, so typing runs through the keyboard as it does for a person.
+    private func typeKeys(_ app: XCUIApplication, _ text: String) {
+        for ch in text {
+            if ch == " " { el(app, "space").tap(); continue }
+            if ch == "'" {
+                el(app, "mode").tap()
+                let apo = el(app, "k.2.'")
+                XCTAssertTrue(apo.waitForExistence(timeout: 2), "no apostrophe key")
+                apo.tap()
+                continue
+            }
+            let key = app.descendants(matching: .any)
+                .matching(NSPredicate(format: "identifier BEGINSWITH 'k.' AND label ==[c] %@", String(ch))).firstMatch
+            XCTAssertTrue(key.waitForExistence(timeout: 2), "no key \(ch)")
+            key.tap()
+        }
+    }
+
+    func testMascotSheet() throws {
+        let app = XCUIApplication()
+        app.launchArguments = ["-mascotSheet"]
+        app.launch()
+        XCTAssertTrue(el(app, "mascot.idle").waitForExistence(timeout: 10))
+        Thread.sleep(forTimeInterval: 1.2)
+        shot("mascot-states")
+    }
+
+    func testFullLesson() throws {
+        enableKeyboardInSettings()
+        let app = XCUIApplication()
+        app.launch()
+        el(app, "setup.tryit").tap()
+        let field = el(app, "tryit.field")
+        XCTAssertTrue(field.waitForExistence(timeout: 10))
+        field.tap()
+
+        let ours = el(app, "k.0.q")
+        let globe = app.buttons["Next keyboard"]
+        for _ in 0..<5 where !ours.waitForExistence(timeout: 2) { if globe.exists { globe.tap() } }
+        XCTAssertTrue(ours.exists, "Hybrid Lingo keyboard not shown")
+
+        typeKeys(app, "I'll be there tomorrow")
+        XCTAssertEqual(field.value as? String, "I'll be there tomorrow")
+
+        let chip = el(app, "chip.teach")
+        XCTAssertTrue(chip.waitForExistence(timeout: 10), "no chip")
+        Thread.sleep(forTimeInterval: 0.6)
+        shot("1-chip")
+        if !chip.isHittable { print("LINGO tree: \(app.debugDescription)") }
+        chip.tap()
+
+        // Card a: picture + fill the blank. A wrong pick first, then the right one.
+        XCTAssertTrue(el(app, "card.picture").waitForExistence(timeout: 90), "no picture card")
+        Thread.sleep(forTimeInterval: 0.8)
+        shot("2-picture-card")
+        print("LINGO card tree: \(app.debugDescription)")
+        let wrong = app.descendants(matching: .any).matching(NSPredicate(format: "identifier BEGINSWITH 'option.wrong'")).firstMatch
+        XCTAssertTrue(wrong.exists, "no wrong option")
+        wrong.tap()
+        Thread.sleep(forTimeInterval: 1.0)
+        XCTAssertFalse(el(app, "result.continue").exists, "a wrong pick showed the result bar")
+        el(app, "option.right").tap()
+        let next = el(app, "result.continue")
+        XCTAssertTrue(next.waitForExistence(timeout: 5), "no result bar after the right pick")
+        Thread.sleep(forTimeInterval: 0.7)
+        shot("4-result")
+        next.tap()
+
+        // Card b: tiles in order.
+        XCTAssertTrue(el(app, "tile.0").waitForExistence(timeout: 5), "no tiles")
+        Thread.sleep(forTimeInterval: 0.6)
+        for k in 0..<20 {
+            if next.exists { break }
+            let t = el(app, "tile.\(k)")
+            guard t.exists else { break }
+            print("LINGO tile.\(k) frame=\(t.frame) label=\(t.label)")
+            t.tap()
+            Thread.sleep(forTimeInterval: 0.5)
+            if k == 0 { shot("3-tiles") }
+        }
+        if !next.waitForExistence(timeout: 5) { print("LINGO tiles tree: \(app.debugDescription)") }
+        XCTAssertTrue(next.exists, "tiles in order did not pass")
+        Thread.sleep(forTimeInterval: 1.0)
+        next.tap()
+
+        // Card c: send in Spanish.
+        let spanish = el(app, "final.spanish")
+        XCTAssertTrue(spanish.waitForExistence(timeout: 5))
+        let line = spanish.label
+        Thread.sleep(forTimeInterval: 1.5)
+        el(app, "send.spanish").tap()
+        XCTAssertTrue(ours.waitForExistence(timeout: 5), "keys did not return")
+        let value = field.value as? String ?? ""
+        print("LINGO field value: \(value) | spanish: \(line)")
+        XCTAssertEqual(value, line)
+        XCTAssertFalse(value.contains("tomorrow"))
+        Thread.sleep(forTimeInterval: 1.5)
+    }
+}

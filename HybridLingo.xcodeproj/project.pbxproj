@@ -1,0 +1,562 @@
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	classes = {
+	};
+	objectVersion = 77;
+	objects = {
+
+/* Begin PBXBuildFile section */
+		13A78337172A1C01136FBEBF /* LessonPanel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 77089D3F11FE3094A29422EE /* LessonPanel.swift */; };
+		21107A57634445F58E70F539 /* Lesson.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2097A40034E3D70204FE2C65 /* Lesson.swift */; };
+		21A144A5737A3691B96ED8F7 /* LessonFlowUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 43FF2D18308790A6BB02FCC8 /* LessonFlowUITests.swift */; };
+		2C28DDC4713BAA3E377A81D1 /* Mascot.swift in Sources */ = {isa = PBXBuildFile; fileRef = 35DAE35BACD214ABC9D809D7 /* Mascot.swift */; };
+		33B7CDF3DC175988AE418382 /* SystemKeyboard.swift in Sources */ = {isa = PBXBuildFile; fileRef = 155D895667B82568D113DCE7 /* SystemKeyboard.swift */; };
+		4D125A83E43668C9818B2FC3 /* KeyboardView.swift in Sources */ = {isa = PBXBuildFile; fileRef = FDD21744DE5CFD04CD474969 /* KeyboardView.swift */; };
+		4EC97A49698CDF10820525C4 /* Lesson.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2097A40034E3D70204FE2C65 /* Lesson.swift */; };
+		58210AE5E1EAEBA31085206C /* SystemKeyboard.swift in Sources */ = {isa = PBXBuildFile; fileRef = 155D895667B82568D113DCE7 /* SystemKeyboard.swift */; };
+		59F96071481139FA417666C1 /* Theme.swift in Sources */ = {isa = PBXBuildFile; fileRef = A025746406DD4E475279B136 /* Theme.swift */; };
+		65695F0548E2C98C3DB3412B /* Mascot.swift in Sources */ = {isa = PBXBuildFile; fileRef = 35DAE35BACD214ABC9D809D7 /* Mascot.swift */; };
+		7403C98C058DF73864C0FF73 /* KeyboardView.swift in Sources */ = {isa = PBXBuildFile; fileRef = FDD21744DE5CFD04CD474969 /* KeyboardView.swift */; };
+		85692FEDAA1DFACB8C0F6D24 /* Theme.swift in Sources */ = {isa = PBXBuildFile; fileRef = A025746406DD4E475279B136 /* Theme.swift */; };
+		8721F771892719097136342D /* HybridLingoApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4347B776BCE3E620613E60E2 /* HybridLingoApp.swift */; };
+		A1898219F74E484271E69EFB /* LingoKeyboard.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = 36507C52582AACB8B5E5A3A4 /* LingoKeyboard.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
+		BFCC7918F808EC652C77CA30 /* LessonPanel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 77089D3F11FE3094A29422EE /* LessonPanel.swift */; };
+		C0AEF55B62825BA030861E24 /* KeyboardModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = D0E3EEDE2839EE7721A61274 /* KeyboardModel.swift */; };
+		DB7C9602B957AC42207AC99B /* KeyboardModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = D0E3EEDE2839EE7721A61274 /* KeyboardModel.swift */; };
+		FFADCBC3BAC6CA4C71576B31 /* KeyboardViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 36226BD594AE7BC7826EF3C6 /* KeyboardViewController.swift */; };
+/* End PBXBuildFile section */
+
+/* Begin PBXContainerItemProxy section */
+		B43C60309BA5E313EDCBB62D /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 2E9FED516A95E80E5D33790C /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = BE47DD1E6B0BAE37A2AB2A9E;
+			remoteInfo = HybridLingo;
+		};
+		C8D81B7701BDA9792124B8FB /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 2E9FED516A95E80E5D33790C /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = 81A5E4616E2548D71AADB459;
+			remoteInfo = LingoKeyboard;
+		};
+/* End PBXContainerItemProxy section */
+
+/* Begin PBXCopyFilesBuildPhase section */
+		AAE65B0E0A9AF4F306EF078D /* Embed Foundation Extensions */ = {
+			isa = PBXCopyFilesBuildPhase;
+			buildActionMask = 2147483647;
+			dstPath = "";
+			dstSubfolderSpec = 13;
+			files = (
+				A1898219F74E484271E69EFB /* LingoKeyboard.appex in Embed Foundation Extensions */,
+			);
+			name = "Embed Foundation Extensions";
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXCopyFilesBuildPhase section */
+
+/* Begin PBXFileReference section */
+		04628C0331D98F577AC4F5B3 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist; path = Info.plist; sourceTree = "<group>"; };
+		155D895667B82568D113DCE7 /* SystemKeyboard.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SystemKeyboard.swift; sourceTree = "<group>"; };
+		2097A40034E3D70204FE2C65 /* Lesson.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Lesson.swift; sourceTree = "<group>"; };
+		35DAE35BACD214ABC9D809D7 /* Mascot.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Mascot.swift; sourceTree = "<group>"; };
+		36226BD594AE7BC7826EF3C6 /* KeyboardViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = KeyboardViewController.swift; sourceTree = "<group>"; };
+		36507C52582AACB8B5E5A3A4 /* LingoKeyboard.appex */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = "wrapper.app-extension"; path = LingoKeyboard.appex; sourceTree = BUILT_PRODUCTS_DIR; };
+		4347B776BCE3E620613E60E2 /* HybridLingoApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HybridLingoApp.swift; sourceTree = "<group>"; };
+		43FF2D18308790A6BB02FCC8 /* LessonFlowUITests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LessonFlowUITests.swift; sourceTree = "<group>"; };
+		5EE1346950FE88F9BFC54FCC /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist; path = Info.plist; sourceTree = "<group>"; };
+		6F66C216B03E54E46996D3F6 /* HybridLingo.app */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.application; path = HybridLingo.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		77089D3F11FE3094A29422EE /* LessonPanel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LessonPanel.swift; sourceTree = "<group>"; };
+		A025746406DD4E475279B136 /* Theme.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Theme.swift; sourceTree = "<group>"; };
+		D0E3EEDE2839EE7721A61274 /* KeyboardModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = KeyboardModel.swift; sourceTree = "<group>"; };
+		ECECDC8CE7B239A85D2914BD /* HybridLingoUITests.xctest */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.cfbundle; path = HybridLingoUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+		FDD21744DE5CFD04CD474969 /* KeyboardView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = KeyboardView.swift; sourceTree = "<group>"; };
+/* End PBXFileReference section */
+
+/* Begin PBXGroup section */
+		061743BD55006BA4CE89906B /* Keyboard */ = {
+			isa = PBXGroup;
+			children = (
+				5EE1346950FE88F9BFC54FCC /* Info.plist */,
+				36226BD594AE7BC7826EF3C6 /* KeyboardViewController.swift */,
+			);
+			path = Keyboard;
+			sourceTree = "<group>";
+		};
+		1C4498642E322BFA6865382D /* UITests */ = {
+			isa = PBXGroup;
+			children = (
+				43FF2D18308790A6BB02FCC8 /* LessonFlowUITests.swift */,
+			);
+			path = UITests;
+			sourceTree = "<group>";
+		};
+		28C8E4DEA33E628475761FA2 /* Products */ = {
+			isa = PBXGroup;
+			children = (
+				6F66C216B03E54E46996D3F6 /* HybridLingo.app */,
+				ECECDC8CE7B239A85D2914BD /* HybridLingoUITests.xctest */,
+				36507C52582AACB8B5E5A3A4 /* LingoKeyboard.appex */,
+			);
+			name = Products;
+			sourceTree = "<group>";
+		};
+		5D786485A5C599F7CBD04B0C = {
+			isa = PBXGroup;
+			children = (
+				670AB3F7CA51A746F1499631 /* App */,
+				061743BD55006BA4CE89906B /* Keyboard */,
+				E72C341823722165F5B53ECC /* Shared */,
+				1C4498642E322BFA6865382D /* UITests */,
+				28C8E4DEA33E628475761FA2 /* Products */,
+			);
+			sourceTree = "<group>";
+		};
+		670AB3F7CA51A746F1499631 /* App */ = {
+			isa = PBXGroup;
+			children = (
+				4347B776BCE3E620613E60E2 /* HybridLingoApp.swift */,
+				04628C0331D98F577AC4F5B3 /* Info.plist */,
+			);
+			path = App;
+			sourceTree = "<group>";
+		};
+		E72C341823722165F5B53ECC /* Shared */ = {
+			isa = PBXGroup;
+			children = (
+				D0E3EEDE2839EE7721A61274 /* KeyboardModel.swift */,
+				FDD21744DE5CFD04CD474969 /* KeyboardView.swift */,
+				2097A40034E3D70204FE2C65 /* Lesson.swift */,
+				77089D3F11FE3094A29422EE /* LessonPanel.swift */,
+				35DAE35BACD214ABC9D809D7 /* Mascot.swift */,
+				155D895667B82568D113DCE7 /* SystemKeyboard.swift */,
+				A025746406DD4E475279B136 /* Theme.swift */,
+			);
+			path = Shared;
+			sourceTree = "<group>";
+		};
+/* End PBXGroup section */
+
+/* Begin PBXNativeTarget section */
+		81A5E4616E2548D71AADB459 /* LingoKeyboard */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 399078E0044F86E6D48C9C69 /* Build configuration list for PBXNativeTarget "LingoKeyboard" */;
+			buildPhases = (
+				5BEEFCAFF0E92395123FB45E /* Sources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = LingoKeyboard;
+			packageProductDependencies = (
+			);
+			productName = LingoKeyboard;
+			productReference = 36507C52582AACB8B5E5A3A4 /* LingoKeyboard.appex */;
+			productType = "com.apple.product-type.app-extension";
+		};
+		BE47DD1E6B0BAE37A2AB2A9E /* HybridLingo */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 8A1BCEA5B38FAD386DC4B881 /* Build configuration list for PBXNativeTarget "HybridLingo" */;
+			buildPhases = (
+				01FC19FFC899D218D622E8BE /* Sources */,
+				AAE65B0E0A9AF4F306EF078D /* Embed Foundation Extensions */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				A08F31CFFAFBCC568A1A983B /* PBXTargetDependency */,
+			);
+			name = HybridLingo;
+			packageProductDependencies = (
+			);
+			productName = HybridLingo;
+			productReference = 6F66C216B03E54E46996D3F6 /* HybridLingo.app */;
+			productType = "com.apple.product-type.application";
+		};
+		D900530A2A2AA1F84382A1B2 /* HybridLingoUITests */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = D1F18098E7F25153F5CA6B49 /* Build configuration list for PBXNativeTarget "HybridLingoUITests" */;
+			buildPhases = (
+				3583B0ACED300ECE6B29B3C9 /* Sources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				F7409C58A992469AB20318BE /* PBXTargetDependency */,
+			);
+			name = HybridLingoUITests;
+			packageProductDependencies = (
+			);
+			productName = HybridLingoUITests;
+			productReference = ECECDC8CE7B239A85D2914BD /* HybridLingoUITests.xctest */;
+			productType = "com.apple.product-type.bundle.ui-testing";
+		};
+/* End PBXNativeTarget section */
+
+/* Begin PBXProject section */
+		2E9FED516A95E80E5D33790C /* Project object */ = {
+			isa = PBXProject;
+			attributes = {
+				BuildIndependentTargetsInParallel = YES;
+				LastUpgradeCheck = 1430;
+				TargetAttributes = {
+					81A5E4616E2548D71AADB459 = {
+						ProvisioningStyle = Automatic;
+					};
+					BE47DD1E6B0BAE37A2AB2A9E = {
+						ProvisioningStyle = Automatic;
+					};
+					D900530A2A2AA1F84382A1B2 = {
+						ProvisioningStyle = Automatic;
+						TestTargetID = BE47DD1E6B0BAE37A2AB2A9E;
+					};
+				};
+			};
+			buildConfigurationList = CBF89BB127B57F265315CA2F /* Build configuration list for PBXProject "HybridLingo" */;
+			developmentRegion = en;
+			hasScannedForEncodings = 0;
+			knownRegions = (
+				Base,
+				en,
+			);
+			mainGroup = 5D786485A5C599F7CBD04B0C;
+			minimizedProjectReferenceProxies = 1;
+			preferredProjectObjectVersion = 77;
+			productRefGroup = 28C8E4DEA33E628475761FA2 /* Products */;
+			projectDirPath = "";
+			projectRoot = "";
+			targets = (
+				BE47DD1E6B0BAE37A2AB2A9E /* HybridLingo */,
+				81A5E4616E2548D71AADB459 /* LingoKeyboard */,
+				D900530A2A2AA1F84382A1B2 /* HybridLingoUITests */,
+			);
+		};
+/* End PBXProject section */
+
+/* Begin PBXSourcesBuildPhase section */
+		01FC19FFC899D218D622E8BE /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				8721F771892719097136342D /* HybridLingoApp.swift in Sources */,
+				DB7C9602B957AC42207AC99B /* KeyboardModel.swift in Sources */,
+				7403C98C058DF73864C0FF73 /* KeyboardView.swift in Sources */,
+				21107A57634445F58E70F539 /* Lesson.swift in Sources */,
+				BFCC7918F808EC652C77CA30 /* LessonPanel.swift in Sources */,
+				65695F0548E2C98C3DB3412B /* Mascot.swift in Sources */,
+				58210AE5E1EAEBA31085206C /* SystemKeyboard.swift in Sources */,
+				85692FEDAA1DFACB8C0F6D24 /* Theme.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		3583B0ACED300ECE6B29B3C9 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				21A144A5737A3691B96ED8F7 /* LessonFlowUITests.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		5BEEFCAFF0E92395123FB45E /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				C0AEF55B62825BA030861E24 /* KeyboardModel.swift in Sources */,
+				4D125A83E43668C9818B2FC3 /* KeyboardView.swift in Sources */,
+				FFADCBC3BAC6CA4C71576B31 /* KeyboardViewController.swift in Sources */,
+				4EC97A49698CDF10820525C4 /* Lesson.swift in Sources */,
+				13A78337172A1C01136FBEBF /* LessonPanel.swift in Sources */,
+				2C28DDC4713BAA3E377A81D1 /* Mascot.swift in Sources */,
+				33B7CDF3DC175988AE418382 /* SystemKeyboard.swift in Sources */,
+				59F96071481139FA417666C1 /* Theme.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXSourcesBuildPhase section */
+
+/* Begin PBXTargetDependency section */
+		A08F31CFFAFBCC568A1A983B /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = 81A5E4616E2548D71AADB459 /* LingoKeyboard */;
+			targetProxy = C8D81B7701BDA9792124B8FB /* PBXContainerItemProxy */;
+		};
+		F7409C58A992469AB20318BE /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = BE47DD1E6B0BAE37A2AB2A9E /* HybridLingo */;
+			targetProxy = B43C60309BA5E313EDCBB62D /* PBXContainerItemProxy */;
+		};
+/* End PBXTargetDependency section */
+
+/* Begin XCBuildConfiguration section */
+		2AB63221FB88F899BD7F3BCE /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CODE_SIGN_IDENTITY = "iPhone Developer";
+				INFOPLIST_FILE = App/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = com.hybridlingo.app;
+				SDKROOT = iphoneos;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Debug;
+		};
+		2D95787194E9121E00D36A8A /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CODE_SIGN_IDENTITY = "iPhone Developer";
+				INFOPLIST_FILE = App/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = com.hybridlingo.app;
+				SDKROOT = iphoneos;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Release;
+		};
+		33F59F9C376A4BE0868A7220 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				GENERATE_INFOPLIST_FILE = YES;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@loader_path/Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = com.hybridlingo.HybridLingoUITests;
+				SDKROOT = iphoneos;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				TEST_TARGET_NAME = HybridLingo;
+			};
+			name = Debug;
+		};
+		3E34721ACE4F181EDF660DF0 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				GENERATE_INFOPLIST_FILE = YES;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@loader_path/Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = com.hybridlingo.HybridLingoUITests;
+				SDKROOT = iphoneos;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				TEST_TARGET_NAME = HybridLingo;
+			};
+			name = Release;
+		};
+		7E6B0229FB1DB6AA5117C37F /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				INFOPLIST_FILE = Keyboard/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = com.hybridlingo.app.keyboard;
+				SDKROOT = iphoneos;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Release;
+		};
+		848AF56734E717B9258CE0C1 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++14";
+				CLANG_CXX_LIBRARY = "libc++";
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CLANG_ENABLE_OBJC_WEAK = YES;
+				CLANG_WARN_BLOCK_CAPTURE_AUTORELEASING = YES;
+				CLANG_WARN_BOOL_CONVERSION = YES;
+				CLANG_WARN_COMMA = YES;
+				CLANG_WARN_CONSTANT_CONVERSION = YES;
+				CLANG_WARN_DEPRECATED_OBJC_IMPLEMENTATIONS = YES;
+				CLANG_WARN_DIRECT_OBJC_ISA_USAGE = YES_ERROR;
+				CLANG_WARN_DOCUMENTATION_COMMENTS = YES;
+				CLANG_WARN_EMPTY_BODY = YES;
+				CLANG_WARN_ENUM_CONVERSION = YES;
+				CLANG_WARN_INFINITE_RECURSION = YES;
+				CLANG_WARN_INT_CONVERSION = YES;
+				CLANG_WARN_NON_LITERAL_NULL_CONVERSION = YES;
+				CLANG_WARN_OBJC_IMPLICIT_RETAIN_SELF = YES;
+				CLANG_WARN_OBJC_LITERAL_CONVERSION = YES;
+				CLANG_WARN_OBJC_ROOT_CLASS = YES_ERROR;
+				CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER = YES;
+				CLANG_WARN_RANGE_LOOP_ANALYSIS = YES;
+				CLANG_WARN_STRICT_PROTOTYPES = YES;
+				CLANG_WARN_SUSPICIOUS_MOVE = YES;
+				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
+				CLANG_WARN_UNREACHABLE_CODE = YES;
+				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
+				CODE_SIGN_IDENTITY = "-";
+				CODE_SIGN_STYLE = Automatic;
+				COPY_PHASE_STRIP = NO;
+				CURRENT_PROJECT_VERSION = 1;
+				DEBUG_INFORMATION_FORMAT = dwarf;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				ENABLE_TESTABILITY = YES;
+				GCC_C_LANGUAGE_STANDARD = gnu11;
+				GCC_DYNAMIC_NO_PIC = NO;
+				GCC_NO_COMMON_BLOCKS = YES;
+				GCC_OPTIMIZATION_LEVEL = 0;
+				GCC_PREPROCESSOR_DEFINITIONS = (
+					"$(inherited)",
+					"DEBUG=1",
+				);
+				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
+				GCC_WARN_ABOUT_RETURN_TYPE = YES_ERROR;
+				GCC_WARN_UNDECLARED_SELECTOR = YES;
+				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
+				GCC_WARN_UNUSED_FUNCTION = YES;
+				GCC_WARN_UNUSED_VARIABLE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 26.0;
+				MARKETING_VERSION = 1.0;
+				MTL_ENABLE_DEBUG_INFO = INCLUDE_SOURCE;
+				MTL_FAST_MATH = YES;
+				ONLY_ACTIVE_ARCH = YES;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = iphoneos;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = DEBUG;
+				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = 1;
+			};
+			name = Debug;
+		};
+		982E88A5C990E8E7B73DDA91 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				INFOPLIST_FILE = Keyboard/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = com.hybridlingo.app.keyboard;
+				SDKROOT = iphoneos;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Debug;
+		};
+		ADE2B3B0065CE8E4AAC37E5A /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++14";
+				CLANG_CXX_LIBRARY = "libc++";
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CLANG_ENABLE_OBJC_WEAK = YES;
+				CLANG_WARN_BLOCK_CAPTURE_AUTORELEASING = YES;
+				CLANG_WARN_BOOL_CONVERSION = YES;
+				CLANG_WARN_COMMA = YES;
+				CLANG_WARN_CONSTANT_CONVERSION = YES;
+				CLANG_WARN_DEPRECATED_OBJC_IMPLEMENTATIONS = YES;
+				CLANG_WARN_DIRECT_OBJC_ISA_USAGE = YES_ERROR;
+				CLANG_WARN_DOCUMENTATION_COMMENTS = YES;
+				CLANG_WARN_EMPTY_BODY = YES;
+				CLANG_WARN_ENUM_CONVERSION = YES;
+				CLANG_WARN_INFINITE_RECURSION = YES;
+				CLANG_WARN_INT_CONVERSION = YES;
+				CLANG_WARN_NON_LITERAL_NULL_CONVERSION = YES;
+				CLANG_WARN_OBJC_IMPLICIT_RETAIN_SELF = YES;
+				CLANG_WARN_OBJC_LITERAL_CONVERSION = YES;
+				CLANG_WARN_OBJC_ROOT_CLASS = YES_ERROR;
+				CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER = YES;
+				CLANG_WARN_RANGE_LOOP_ANALYSIS = YES;
+				CLANG_WARN_STRICT_PROTOTYPES = YES;
+				CLANG_WARN_SUSPICIOUS_MOVE = YES;
+				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
+				CLANG_WARN_UNREACHABLE_CODE = YES;
+				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
+				CODE_SIGN_IDENTITY = "-";
+				CODE_SIGN_STYLE = Automatic;
+				COPY_PHASE_STRIP = NO;
+				CURRENT_PROJECT_VERSION = 1;
+				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
+				ENABLE_NS_ASSERTIONS = NO;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				GCC_C_LANGUAGE_STANDARD = gnu11;
+				GCC_NO_COMMON_BLOCKS = YES;
+				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
+				GCC_WARN_ABOUT_RETURN_TYPE = YES_ERROR;
+				GCC_WARN_UNDECLARED_SELECTOR = YES;
+				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
+				GCC_WARN_UNUSED_FUNCTION = YES;
+				GCC_WARN_UNUSED_VARIABLE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 26.0;
+				MARKETING_VERSION = 1.0;
+				MTL_ENABLE_DEBUG_INFO = NO;
+				MTL_FAST_MATH = YES;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = iphoneos;
+				SWIFT_COMPILATION_MODE = wholemodule;
+				SWIFT_OPTIMIZATION_LEVEL = "-O";
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = 1;
+			};
+			name = Release;
+		};
+/* End XCBuildConfiguration section */
+
+/* Begin XCConfigurationList section */
+		399078E0044F86E6D48C9C69 /* Build configuration list for PBXNativeTarget "LingoKeyboard" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				982E88A5C990E8E7B73DDA91 /* Debug */,
+				7E6B0229FB1DB6AA5117C37F /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+		8A1BCEA5B38FAD386DC4B881 /* Build configuration list for PBXNativeTarget "HybridLingo" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				2AB63221FB88F899BD7F3BCE /* Debug */,
+				2D95787194E9121E00D36A8A /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+		CBF89BB127B57F265315CA2F /* Build configuration list for PBXProject "HybridLingo" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				848AF56734E717B9258CE0C1 /* Debug */,
+				ADE2B3B0065CE8E4AAC37E5A /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+		D1F18098E7F25153F5CA6B49 /* Build configuration list for PBXNativeTarget "HybridLingoUITests" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				33F59F9C376A4BE0868A7220 /* Debug */,
+				3E34721ACE4F181EDF660DF0 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+/* End XCConfigurationList section */
+	};
+	rootObject = 2E9FED516A95E80E5D33790C /* Project object */;
+}

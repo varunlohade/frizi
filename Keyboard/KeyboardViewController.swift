@@ -1,0 +1,79 @@
+import Combine
+import SwiftUI
+import UIKit
+
+/// The input view adopts UIInputViewAudioFeedback, so key clicks follow the owner's Keyboard Clicks setting.
+final class ClickInputView: UIInputView, UIInputViewAudioFeedback {
+    var enableInputClicksWhenVisible: Bool { true }
+}
+
+final class KeyboardViewController: UIInputViewController, TextHost {
+    private let model = KeyboardModel()
+    private var heightConstraint: NSLayoutConstraint?
+    private var bag: AnyCancellable?
+
+    override func loadView() {
+        let v = ClickInputView(frame: .zero, inputViewStyle: .keyboard)
+        v.allowsSelfSizing = true
+        inputView = v
+    }
+
+    override func viewDidLoad() {
+        super.viewDidLoad()
+        lingoLog.notice("LINGO keyboard viewDidLoad available=\(LessonGenerator.isAvailable, privacy: .public) memMB=\(physFootprintMB(), privacy: .public)")
+        model.host = self
+        let hosting = UIHostingController(rootView: KeyboardView(model: model))
+        hosting.view.translatesAutoresizingMaskIntoConstraints = false
+        hosting.view.backgroundColor = .clear
+        let height = hosting.view.heightAnchor.constraint(equalToConstant: Theme.SystemKeyboard.height)
+        addChild(hosting)
+        view.addSubview(hosting.view)
+        NSLayoutConstraint.activate([
+            hosting.view.leadingAnchor.constraint(equalTo: view.leadingAnchor),
+            hosting.view.trailingAnchor.constraint(equalTo: view.trailingAnchor),
+            hosting.view.topAnchor.constraint(equalTo: view.topAnchor),
+            hosting.view.bottomAnchor.constraint(equalTo: view.bottomAnchor),
+            height,
+        ])
+        hosting.didMove(toParent: self)
+        heightConstraint = height
+        // The lesson needs more room than the keys. @Published sends before the change, so read the new value.
+        bag = model.$flow.map { $0 != nil }.removeDuplicates().sink { [weak self] open in
+            guard let self else { return }
+            self.heightConstraint?.constant = open ? Theme.SystemKeyboard.lessonHeight : Theme.SystemKeyboard.height
+            UIView.animate(withDuration: 0.35, delay: 0, usingSpringWithDamping: 0.85, initialSpringVelocity: 0) {
+                self.view.superview?.layoutIfNeeded()
+            }
+        }
+        registerForTraitChanges([UITraitUserInterfaceStyle.self]) { (vc: KeyboardViewController, _) in vc.updateAppearance() }
+    }
+
+    override func viewWillAppear(_ animated: Bool) {
+        super.viewWillAppear(animated)
+        updateAppearance()
+        model.textChanged()
+    }
+
+    override func textDidChange(_ textInput: UITextInput?) {
+        super.textDidChange(textInput)
+        updateAppearance()
+        model.textChanged()
+    }
+
+    private func updateAppearance() {
+        switch textDocumentProxy.keyboardAppearance ?? .default {
+        case .dark: model.isDark = true
+        case .light: model.isDark = false
+        default: model.isDark = traitCollection.userInterfaceStyle == .dark
+        }
+    }
+
+    // MARK: TextHost
+
+    var contextBeforeInput: String? { textDocumentProxy.documentContextBeforeInput }
+    var needsGlobeKey: Bool { needsInputModeSwitchKey }
+    func insert(_ text: String) { textDocumentProxy.insertText(text) }
+    func deleteBackward() { textDocumentProxy.deleteBackward() }
+    func nextKeyboard() { advanceToNextInputMode() }
+    func playClick() { UIDevice.current.playInputClick() }
+}
