@@ -24,6 +24,18 @@ enum SharedFlags {
         set { defaults?.set(newValue, forKey: "fz.debugForceNoAI") }
     }
 
+    /// Quiet mode: the most lesson chips per hour. -1 = no limit, 0 = chips off. Default 6.
+    static var chipsPerHour: Int {
+        get { (defaults?.object(forKey: "fz.chipsPerHour") as? Int) ?? 6 }
+        set { defaults?.set(newValue, forKey: "fz.chipsPerHour") }
+    }
+
+    /// When chips were shown in the last hour (seconds since 1970), for quiet mode.
+    static var chipTimes: [Double] {
+        get { defaults?.array(forKey: "fz.chipTimes") as? [Double] ?? [] }
+        set { defaults?.set(newValue, forKey: "fz.chipTimes") }
+    }
+
     /// Debug only: make the keyboard's cloud lesson fail, to test the calm failure state.
     static var debugFailCloud: Bool {
         get {

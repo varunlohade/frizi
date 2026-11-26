@@ -55,6 +55,9 @@ final class KeyboardModel: ObservableObject {
     var isAvailable: () -> Bool = { LessonGenerator.isAvailable }
     /// Set by the keyboard extension: one Gemini call through Firebase AI Logic. Nil in the app preview.
     var cloudLesson: ((String) async throws -> Lesson)?
+    /// Set by the keyboard extension: the on-device lesson through Firebase AI Logic. Nil (app preview) uses
+    /// Foundation Models directly.
+    var onDeviceLesson: ((String) async throws -> Lesson)?
     var hasFullAccess: () -> Bool = { false }
     var cloudConsent: () -> Bool = { SharedFlags.cloudConsent }
 
@@ -62,25 +65,66 @@ final class KeyboardModel: ObservableObject {
 
     // MARK: Sentence
 
-    /// The sentence before the cursor: text after the last . ! ? or new line.
-    var sentence: String {
+    /// The sentence the chip is about, and how many characters to replace for it.
+    /// If the text before the cursor ends in . ! or ? (spaces allowed), it is the sentence just finished;
+    /// otherwise it is the sentence being typed.
+    private var sentenceInfo: (text: String, length: Int, finished: Bool) {
         let before = host?.contextBeforeInput ?? ""
-        let tail = before.split(omittingEmptySubsequences: false) { ".!?\n".contains($0) }.last ?? ""
-        return tail.trimmingCharacters(in: .whitespaces)
+        var body = before
+        while body.last == " " { body.removeLast() }
+        let finished = body.last.map { ".!?".contains($0) } ?? false
+        while let c = body.last, ".!?".contains(c) { body.removeLast() }
+        let startOffset = body.lastIndex(where: { ".!?\n".contains($0) }).map { body.distance(from: body.startIndex, to: $0) + 1 } ?? 0
+        let text = String(body.dropFirst(startOffset)).trimmingCharacters(in: .whitespaces)
+        return (text, before.count - startOffset, finished)
     }
 
-    private var tailLength: Int {
-        let before = host?.contextBeforeInput ?? ""
-        let tail = before.split(omittingEmptySubsequences: false) { ".!?\n".contains($0) }.last ?? ""
-        return tail.count
-    }
+    var sentence: String { sentenceInfo.text }
+    private var tailLength: Int { sentenceInfo.length }
 
     static func wordCount(_ s: String) -> Int { s.split { $0 == " " }.filter { $0.contains(where: \.isLetter) }.count }
 
-    /// Shown above the keys: nil, or the chip for the current sentence.
+    // MARK: Chip rules (not annoying)
+
+    /// A chip appears only for a finished sentence: 3+ words, then end punctuation or a 1.2 s pause.
+    static let minWords = 3
+    static let pauseAfterTyping: Duration = .milliseconds(1200)
+    static let pauseAfterPunctuation: Duration = .milliseconds(400)
+    /// Sentences that already had a chip: never offered again (also failed and dismissed ones).
+    private var offered: Set<String> = []
+    /// The sentence the debounce cleared for a chip; the chip shows only for it.
+    private var cleared: String?
+    private var quietSkipped: String?
+
+    /// Quiet mode: at most `SharedFlags.chipsPerHour` chips an hour (0 = no chips). Counted when a chip first shows.
+    private func quotaLeft() -> Bool {
+        let limit = SharedFlags.chipsPerHour
+        if limit < 0 { return true }
+        let hourAgo = Date().addingTimeInterval(-3600).timeIntervalSince1970
+        return SharedFlags.chipTimes.filter { $0 > hourAgo }.count < limit
+    }
+
+    private func countChip(_ s: String) {
+        guard !offered.contains(s) else { return }
+        offered.insert(s)
+        let hourAgo = Date().addingTimeInterval(-3600).timeIntervalSince1970
+        SharedFlags.chipTimes = SharedFlags.chipTimes.filter { $0 > hourAgo } + [Date().timeIntervalSince1970]
+    }
+
+    /// The ✕ on the chip: not now, and never again for this sentence.
+    func dismissChip() {
+        let s = sentence
+        lingoLog.notice("LINGO chip dismissed")
+        finished.insert(s)
+        if case .generating(let t) = lesson, t == s { generation?.cancel() }
+        lesson = .none
+        cleared = nil
+    }
+
+    /// Shown above the keys: the chip for the current sentence, once the rules allow it.
     var chipVisible: Bool {
         let s = sentence
-        guard host?.allowsLesson != false, Self.wordCount(s) >= 3, !finished.contains(s) else { return false }
+        guard host?.allowsLesson != false, Self.wordCount(s) >= Self.minWords, !finished.contains(s), cleared == s else { return false }
         switch lesson {
         case .none: return false
         case .unavailable, .needsFullAccess, .needsConsent: return true
@@ -95,7 +139,10 @@ final class KeyboardModel: ObservableObject {
         updateAutoShift()
         objectWillChange.send()
         debounce?.cancel()
-        let s = sentence
+        let info = sentenceInfo
+        let s = info.text
+        // Typing on hides the chip at once: it never shows while the owner types.
+        if cleared != s { cleared = nil }
         // A new keystroke makes an in-flight lesson for an older sentence useless.
         if case .generating(let t) = lesson, t != s, flow == nil {
             generation?.cancel()
@@ -106,21 +153,34 @@ final class KeyboardModel: ObservableObject {
             generation?.cancel()
             lesson = .none
             finished = []
+            cleared = nil
             if flow != nil { closeLesson() }
             return
         }
         guard host?.allowsLesson != false else { return }
-        if Self.wordCount(s) >= 1 { LessonGenerator.prewarm() }
-        guard Self.wordCount(s) >= 3, !finished.contains(s) else { return }
-        if case .ready(let l) = lesson, l.english == s { return }
-        if case .generating(let t) = lesson, t == s { return }
-        if case .tapToTeach(let t) = lesson, t == s { return }
-        // A failed lesson retries only when the owner taps the chip, never in a loop.
-        if case .failed(let t) = lesson, t == s { return }
+        if Self.wordCount(s) >= 1, onDeviceLesson == nil { LessonGenerator.prewarm() }
+        guard Self.wordCount(s) >= Self.minWords, !finished.contains(s), cleared != s else { return }
+        // At most once per sentence: a sentence that already had its chip does not get another one.
+        if offered.contains(s) { return }
+        let wait = info.finished ? Self.pauseAfterPunctuation : Self.pauseAfterTyping
         debounce = Task { [weak self] in
-            try? await Task.sleep(for: .milliseconds(600))
-            guard !Task.isCancelled, let self, self.sentence == s else { return }
-            self.prefetch(s)
+            try? await Task.sleep(for: wait)
+            guard !Task.isCancelled, let self, self.sentence == s, self.host?.allowsLesson != false else { return }
+            guard self.quotaLeft() else {
+                if self.quietSkipped != s { lingoLog.notice("LINGO chip skipped: quiet mode limit reached") }
+                self.quietSkipped = s
+                return
+            }
+            self.cleared = s
+            self.countChip(s)
+            switch self.lesson {
+            case .ready(let l) where l.english == s: break
+            case .generating(let t) where t == s: break
+            case .tapToTeach(let t) where t == s: break
+            case .failed(let t) where t == s: break
+            default: self.prefetch(s)
+            }
+            self.objectWillChange.send()
         }
     }
 
@@ -135,9 +195,11 @@ final class KeyboardModel: ObservableObject {
         guard onDeviceUsable else { lesson = cloudState(s); return }
         generation?.cancel()
         lesson = .generating(s)
+        let onDevice = onDeviceLesson
         let work = Task { [weak self] in
             do {
-                let l = try await LessonGenerator.generate(s)
+                let l: Lesson
+                if let onDevice { l = try await onDevice(s) } else { l = try await LessonGenerator.generate(s) }
                 guard !Task.isCancelled else { return }
                 self?.lessonArrived(l)
             } catch {

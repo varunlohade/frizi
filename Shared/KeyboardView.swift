@@ -57,7 +57,16 @@ struct KeyboardView: View {
                 .foregroundStyle(quiet ? iceInk : .white)
                 .lineLimit(1).minimumScaleFactor(0.8)
         }
-        .padding(.leading, 4).padding(.trailing, 16).frame(height: 42)
+        .padding(.leading, 4).padding(.trailing, 6).frame(height: 42)
+        .contentShape(Capsule())
+        .onTapGesture(perform: model.tapChip)
+        .accessibilityElement(children: .ignore)
+        .accessibilityAction { model.tapChip() }
+        .accessibilityLabel(title)
+        .accessibilityAddTraits(.isButton)
+        .accessibilityIdentifier(model.lesson == .needsFullAccess ? "chip.fullaccess" : model.lesson == .needsConsent ? "chip.consent"
+                                 : blockedTitle != nil ? "chip.unavailable" : failed ? "chip.failed" : "chip.teach")
+        .modifier(ChipDismiss(quiet: quiet, dismiss: model.dismissChip))
         .background {
             if quiet {
                 Capsule().fill(ice)
@@ -67,13 +76,26 @@ struct KeyboardView: View {
                     .shadow(color: Color(hex: 0x1C2F9C).opacity(0.45), radius: 0, y: 3)
             }
         }
-        .contentShape(Capsule())
-        .onTapGesture(perform: model.tapChip)
-        .accessibilityElement(children: .ignore)
-        .accessibilityAction { model.tapChip() }
-        .accessibilityLabel(title)
-        .accessibilityAddTraits(.isButton)
-        .accessibilityIdentifier(model.lesson == .needsFullAccess ? "chip.fullaccess" : model.lesson == .needsConsent ? "chip.consent"
-                                 : blockedTitle != nil ? "chip.unavailable" : failed ? "chip.failed" : "chip.teach")
+    }
+}
+
+/// "Not now": a small ✕ inside the chip. It hides the chip and never offers that sentence again.
+private struct ChipDismiss: ViewModifier {
+    let quiet: Bool
+    let dismiss: () -> Void
+    func body(content: Content) -> some View {
+        HStack(spacing: 2) {
+            content
+            Button(action: dismiss) {
+                Image(systemName: "xmark").font(.system(size: 12, weight: .bold))
+                    .foregroundStyle(quiet ? Color(hex: 0x1F45C9) : .white.opacity(0.9))
+                    .frame(width: 30, height: 30)
+                    .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel("Not now")
+            .accessibilityIdentifier("chip.dismiss")
+        }
+        .padding(.trailing, 6)
     }
 }

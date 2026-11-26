@@ -23,7 +23,8 @@ final class KeyboardViewController: UIInputViewController, TextHost {
         lingoLog.notice("LINGO keyboard viewDidLoad available=\(LessonGenerator.isAvailable, privacy: .public) memMB=\(physFootprintMB(), privacy: .public)")
         model.host = self
         model.hasFullAccess = { [weak self] in self?.hasFullAccess ?? false }
-        model.cloudLesson = { try await CloudLesson.generate($0) }
+        model.cloudLesson = { try await FirebaseLesson.generate($0, onDevice: false) }
+        model.onDeviceLesson = { try await FirebaseLesson.generate($0, onDevice: true) }
         let hosting = UIHostingController(rootView: KeyboardView(model: model))
         hosting.view.translatesAutoresizingMaskIntoConstraints = false
         hosting.view.backgroundColor = .clear
@@ -78,8 +79,13 @@ final class KeyboardViewController: UIInputViewController, TextHost {
         let p = textDocumentProxy
         if p.isSecureTextEntry == true { return false }
         let blocked: [UIKeyboardType] = [.numberPad, .phonePad, .decimalPad, .asciiCapableNumberPad, .numbersAndPunctuation,
-                                         .namePhonePad, .emailAddress, .URL]
-        return !blocked.contains(p.keyboardType ?? .default) && p.textContentType != .oneTimeCode
+                                         .namePhonePad, .emailAddress, .URL, .webSearch]
+        let searchReturn: [UIReturnKeyType] = [.search, .google, .yahoo]
+        let blockedContent: [UITextContentType] = [.oneTimeCode, .password, .newPassword, .creditCardNumber, .telephoneNumber,
+                                                   .emailAddress, .URL, .username]
+        return !blocked.contains(p.keyboardType ?? .default)
+            && !searchReturn.contains(p.returnKeyType ?? .default)
+            && !(p.textContentType.map { blockedContent.contains($0) } ?? false)
     }
     var returnIsSend: Bool { textDocumentProxy.returnKeyType == .send }
     func insert(_ text: String) { textDocumentProxy.insertText(text) }

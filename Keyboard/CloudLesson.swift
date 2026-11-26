@@ -3,10 +3,12 @@ import FirebaseAppCheck
 import FirebaseCore
 import Foundation
 
-/// Route 1 on phones without Apple Intelligence: after the owner taps the chip, one sentence goes to Gemini
-/// through Firebase AI Logic, and the same lesson is built from the reply. No prefetch, no keystrokes.
+/// Route 1 through Firebase AI Logic, both ways:
+/// - on-device: FirebaseAI.SystemLanguageModel only (Apple Intelligence), may prefetch while typing;
+/// - cloud: Gemini only, after the owner taps the chip (phones without Apple Intelligence, or after an on-device failure).
+/// The same lesson is built from either reply. The badge reads the reply's model, not the route asked for.
 @MainActor
-enum CloudLesson {
+enum FirebaseLesson {
     static let modelName = "gemini-3.5-flash-lite"
 
     static let instructions = """
@@ -35,14 +37,16 @@ enum CloudLesson {
         configured = true
     }
 
-    static func generate(_ sentence: String) async throws -> Lesson {
+    static func generate(_ sentence: String, onDevice: Bool) async throws -> Lesson {
         #if DEBUG
-        if SharedFlags.debugFailCloud { throw CloudLessonError.debugForcedFailure }
+        if !onDevice && SharedFlags.debugFailCloud { throw CloudLessonError.debugForcedFailure }
         #endif
         try configure()
         let t0 = Date()
+        let before = physFootprintMB()
         let ai = FirebaseAI.firebaseAI(backend: .googleAI())
-        let session = ai.generativeModelSession(model: ai.geminiModel(name: modelName), instructions: instructions)
+        let model: any LanguageModelProvider = onDevice ? FirebaseAI.SystemLanguageModel.default : ai.geminiModel(name: modelName)
+        let session = ai.generativeModelSession(model: model, instructions: instructions)
         let response = try await session.respond(to: "Sentence: \(sentence)")
         let version = response.rawResponse.modelVersion
         var text = response.content.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -50,7 +54,7 @@ enum CloudLesson {
             text = text.split(separator: "\n").dropFirst().filter { !$0.hasPrefix("```") }.joined(separator: "\n")
         }
         guard let data = text.data(using: .utf8), let reply = try? JSONDecoder().decode(Reply.self, from: data), !reply.spanish.isEmpty else {
-            lingoLog.error("LINGO cloud lesson unreadable reply: \(text, privacy: .public)")
+            lingoLog.error("LINGO lesson unreadable reply: \(text, privacy: .public)")
             throw CloudLessonError.unreadable
         }
         var spanish = reply.spanish.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -59,7 +63,7 @@ enum CloudLesson {
         let index = reply.word.flatMap { w in words.firstIndex { $0.lowercased() == Lesson.strip(w).lowercased() } }
         let source: LessonSource = version.hasPrefix("apple-foundation-models") ? .onDevice : .cloud
         let lesson = Lesson(english: sentence, spanish: spanish, index: index, gloss: reply.gloss, picture: reply.picture, source: source)
-        lingoLog.notice("LINGO lesson engine=cloud model=\(version, privacy: .public) totalMs=\(Int(Date().timeIntervalSince(t0) * 1000), privacy: .public) memMB=\(physFootprintMB(), privacy: .public) es=\(spanish, privacy: .public) key=\(lesson.answer, privacy: .public)")
+        lingoLog.notice("LINGO lesson engine=firebase-\(onDevice ? "ondevice" : "cloud", privacy: .public) model=\(version, privacy: .public) totalMs=\(Int(Date().timeIntervalSince(t0) * 1000), privacy: .public) memBeforeMB=\(before, privacy: .public) memMB=\(physFootprintMB(), privacy: .public) es=\(spanish, privacy: .public) key=\(lesson.answer, privacy: .public)")
         return lesson
     }
 
