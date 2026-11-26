@@ -8,6 +8,11 @@ struct HybridLingoApp: App {
         FirebaseSetup.start()
         #if DEBUG
         if ProcessInfo.processInfo.arguments.contains("-cloudProbe") { CloudProbe.run() }
+        if let v = UserDefaults.standard.object(forKey: "fzForceNoAI") as? String {
+            SharedFlags.forceNoAI = v == "1" || v == "YES"
+            print("FRIZI_FORCE_NO_AI=\(SharedFlags.forceNoAI)")
+        }
+        if let v = UserDefaults.standard.object(forKey: "fzCloudConsent") as? String { SharedFlags.cloudConsent = v == "1" || v == "YES" }
         #endif
     }
 

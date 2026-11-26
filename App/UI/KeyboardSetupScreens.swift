@@ -200,7 +200,7 @@ struct KeyboardFullAccessScreen: View {
 
 struct KeyboardTryScreen: View {
     let next: () -> Void
-    @State private var text = "I'm running late, see you at the café"
+    @State private var text = ProcessInfo.processInfo.arguments.contains("-fzEmptyTry") ? "" : "I'm running late, see you at the café"
     @FocusState private var focused: Bool
     @State private var keyboardOn = KeyboardStatus.isAdded
 

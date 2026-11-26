@@ -68,6 +68,8 @@ struct Lesson: Equatable {
     let tiles: [Tile]
     let buildTip: String
     let finalTip: String
+    /// Where the lesson was made: on this phone, or Gemini in the cloud (non-AI phones, after a tap).
+    var source: LessonSource = .onDevice
 
     static func strip(_ w: String) -> String { w.trimmingCharacters(in: .punctuationCharacters.union(.whitespaces)) }
 
@@ -76,13 +78,18 @@ struct Lesson: Equatable {
     }
 
     init(english: String, spanish: String, pick: KeyPick?) {
+        self.init(english: english, spanish: spanish, index: pick?.index, gloss: pick?.gloss, picture: pick?.picture)
+    }
+
+    init(english: String, spanish: String, index: Int?, gloss: String?, picture: String?, source: LessonSource = .onDevice) {
         self.english = english
         self.spanish = spanish
+        self.source = source
         let words = Self.words(spanish)
         self.words = words
         // The model's index if it is a real word; else the longest word.
         let longest = words.indices.max { words[$0].count < words[$1].count } ?? 0
-        let hit = pick.map { words.indices.contains($0.index) ? $0.index : longest } ?? longest
+        let hit = index.map { words.indices.contains($0) ? $0 : longest } ?? longest
         let answer = words.isEmpty ? spanish : words[hit]
         self.answer = answer
         blanked = words.enumerated().map { $0.offset == hit ? nil : $0.element }
@@ -90,8 +97,8 @@ struct Lesson: Equatable {
         let picks = SpanishWords.decoys(2, kind: SpanishWords.kind(of: answer), avoid: words)
             .map { capital ? $0.prefix(1).uppercased() + $0.dropFirst() : $0 }
         options = ([answer] + picks).shuffled()
-        let gloss = pick?.gloss.trimmingCharacters(in: .whitespaces) ?? ""
-        symbol = LessonPictures.symbol(gloss: gloss, pick: pick?.picture ?? "")
+        let gloss = gloss?.trimmingCharacters(in: .whitespaces) ?? ""
+        symbol = LessonPictures.symbol(gloss: gloss, pick: picture ?? "")
         pictureTip = gloss.isEmpty ? "\(answer.lowercased()) is the missing word." : "\(answer.lowercased()) means “\(gloss.lowercased())”."
         let tileDecoys = SpanishWords.decoys(2, kind: .function, avoid: words)
         tiles = (words + tileDecoys).enumerated().map { Tile(id: $0.offset, word: $0.element) }.shuffled()
@@ -157,7 +164,8 @@ enum Translator {
 /// One lesson: translate, then a tiny model call picks the key word, then plain code builds the cards.
 @MainActor
 enum LessonGenerator {
-    static var isAvailable: Bool { SystemLanguageModel.default.availability == .available }
+    /// Apple Intelligence is on and ready, and the debug flag does not force the cloud path.
+    static var isAvailable: Bool { !SharedFlags.forceNoAI && SystemLanguageModel.default.availability == .available }
 
     static let instructions = """
     You pick one Spanish word to teach from a translated sentence. Prefer the most useful noun, adverb or verb. \

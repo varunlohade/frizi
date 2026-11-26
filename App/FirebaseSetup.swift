@@ -24,6 +24,7 @@ enum FirebaseSetup {
         #if DEBUG
         if let app = FirebaseApp.app(), let debug = AppCheckDebugProvider(app: app) {
             print("FRIZI_APPCHECK_DEBUG_TOKEN=\(debug.currentDebugToken())")
+            SharedFlags.appCheckDebugToken = debug.currentDebugToken()
         }
         #endif
         Task {

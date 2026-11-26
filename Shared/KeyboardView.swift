@@ -33,10 +33,16 @@ struct KeyboardView: View {
     }
 
     private var chip: some View {
-        let unavailable = model.lesson == .unavailable
+        let blockedTitle: String? = switch model.lesson {
+        case .unavailable: "Turn on Apple Intelligence"
+        case .needsFullAccess: "Turn on Full Access for lessons"
+        case .needsConsent: "Allow cloud lessons in Frizi"
+        default: nil
+        }
+        let unavailable = blockedTitle != nil
         let failed = { if case .failed = model.lesson { return true } else { return false } }()
         let thinking = { if case .generating = model.lesson { return true } else { return false } }()
-        let title = unavailable ? "Turn on Apple Intelligence" : failed ? "Tap to try that lesson again" : "Teach me this in Spanish"
+        let title = blockedTitle ?? (failed ? "Tap to try that lesson again" : "Teach me this in Spanish")
         return HStack(spacing: 8) {
             MascotGlyph(thinking: thinking)
             Text(title)
@@ -55,6 +61,6 @@ struct KeyboardView: View {
         .accessibilityAction { model.tapChip() }
         .accessibilityLabel(title)
         .accessibilityAddTraits(.isButton)
-        .accessibilityIdentifier(unavailable ? "chip.unavailable" : "chip.teach")
+        .accessibilityIdentifier(model.lesson == .needsFullAccess ? "chip.fullaccess" : model.lesson == .needsConsent ? "chip.consent" : unavailable ? "chip.unavailable" : "chip.teach")
     }
 }

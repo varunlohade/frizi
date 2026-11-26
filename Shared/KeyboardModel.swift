@@ -20,7 +20,14 @@ enum ShiftState { case off, once, locked }
 /// The lesson for the sentence being typed.
 enum LessonState: Equatable {
     case none
+    /// No Apple Intelligence and no cloud path (e.g. the in-app preview).
     case unavailable
+    /// No Apple Intelligence: the cloud lesson needs Full Access for the network.
+    case needsFullAccess
+    /// No Apple Intelligence: the owner has not said yes on the consent screen.
+    case needsConsent
+    /// No Apple Intelligence: a cloud lesson is ready to make, but only after a tap.
+    case tapToTeach(String)
     case generating(String)
     case ready(Lesson)
     case failed(String)
@@ -46,6 +53,10 @@ final class KeyboardModel: ObservableObject {
     /// A sentence the owner just finished a lesson for: no chip for it again.
     private var finished: Set<String> = []
     var isAvailable: () -> Bool = { LessonGenerator.isAvailable }
+    /// Set by the keyboard extension: one Gemini call through Firebase AI Logic. Nil in the app preview.
+    var cloudLesson: ((String) async throws -> Lesson)?
+    var hasFullAccess: () -> Bool = { false }
+    var cloudConsent: () -> Bool = { SharedFlags.cloudConsent }
 
     func display(_ c: String) -> String { shift == .off ? c : c.uppercased() }
 
@@ -72,8 +83,8 @@ final class KeyboardModel: ObservableObject {
         guard host?.allowsLesson != false, Self.wordCount(s) >= 3, !finished.contains(s) else { return false }
         switch lesson {
         case .none: return false
-        case .unavailable: return true
-        case .generating(let t), .failed(let t): return t == s
+        case .unavailable, .needsFullAccess, .needsConsent: return true
+        case .tapToTeach(let t), .generating(let t), .failed(let t): return t == s
         case .ready(let l): return l.english == s
         }
     }
@@ -103,6 +114,9 @@ final class KeyboardModel: ObservableObject {
         guard Self.wordCount(s) >= 3, !finished.contains(s) else { return }
         if case .ready(let l) = lesson, l.english == s { return }
         if case .generating(let t) = lesson, t == s { return }
+        if case .tapToTeach(let t) = lesson, t == s { return }
+        // A failed lesson retries only when the owner taps the chip, never in a loop.
+        if case .failed(let t) = lesson, t == s { return }
         debounce = Task { [weak self] in
             try? await Task.sleep(for: .milliseconds(600))
             guard !Task.isCancelled, let self, self.sentence == s else { return }
@@ -111,7 +125,7 @@ final class KeyboardModel: ObservableObject {
     }
 
     private func prefetch(_ s: String) {
-        guard isAvailable() else { lesson = .unavailable; return }
+        guard isAvailable() else { lesson = cloudState(s); return }
         generation?.cancel()
         lesson = .generating(s)
         generation = Task { [weak self] in
@@ -128,6 +142,34 @@ final class KeyboardModel: ObservableObject {
         }
     }
 
+    /// No Apple Intelligence: nothing leaves the phone until the owner taps the chip.
+    private func cloudState(_ s: String) -> LessonState {
+        guard cloudLesson != nil else { return .unavailable }
+        guard hasFullAccess() else { return .needsFullAccess }
+        guard cloudConsent() else { return .needsConsent }
+        return .tapToTeach(s)
+    }
+
+    /// The tapped sentence, and only it, goes to Gemini.
+    private func startCloud(_ s: String) {
+        guard let cloudLesson, host?.allowsLesson != false, hasFullAccess(), cloudConsent() else { return }
+        generation?.cancel()
+        lesson = .generating(s)
+        lingoLog.notice("LINGO cloud lesson requested after tap, words=\(Self.wordCount(s), privacy: .public)")
+        generation = Task { [weak self] in
+            do {
+                let l = try await cloudLesson(s)
+                guard !Task.isCancelled else { return }
+                self?.lessonArrived(l)
+            } catch {
+                guard !Task.isCancelled else { return }
+                lingoLog.error("LINGO cloud lesson error \(String(describing: error), privacy: .public)")
+                self?.lesson = .failed(s)
+                if let f = self?.flow, f.english == s { f.failed = true }
+            }
+        }
+    }
+
     private func lessonArrived(_ l: Lesson) {
         lesson = .ready(l)
         if let f = flow, f.lesson == nil, f.english == l.english { f.lesson = l }
@@ -137,9 +179,11 @@ final class KeyboardModel: ObservableObject {
 
     func tapChip() {
         let s = sentence
+        let cloud = !isAvailable()
         switch lesson {
-        case .unavailable, .none: return
-        case .failed: prefetch(s); return
+        case .unavailable, .none, .needsFullAccess, .needsConsent: return
+        case .failed: if cloud { startCloud(s) } else { prefetch(s); return }
+        case .tapToTeach: startCloud(s)
         default: break
         }
         let f = LessonFlow(english: s, tailLength: tailLength)

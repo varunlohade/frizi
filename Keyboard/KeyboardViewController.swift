@@ -22,6 +22,8 @@ final class KeyboardViewController: UIInputViewController, TextHost {
         super.viewDidLoad()
         lingoLog.notice("LINGO keyboard viewDidLoad available=\(LessonGenerator.isAvailable, privacy: .public) memMB=\(physFootprintMB(), privacy: .public)")
         model.host = self
+        model.hasFullAccess = { [weak self] in self?.hasFullAccess ?? false }
+        model.cloudLesson = { try await CloudLesson.generate($0) }
         let hosting = UIHostingController(rootView: KeyboardView(model: model))
         hosting.view.translatesAutoresizingMaskIntoConstraints = false
         hosting.view.backgroundColor = .clear

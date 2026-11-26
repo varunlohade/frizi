@@ -3,8 +3,9 @@ import SwiftUI
 /// First run: 01-07, keyboard setup 08-10, notifications 13. Screens 11-12 (lesson in the keyboard) live in the keyboard.
 struct OnboardingFlow: View {
     @EnvironmentObject var app: AppState
-    static let order = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 13]
-    static let progress: [Int: Double] = [2: 0.08, 3: 0.16, 4: 0.24, 5: 0.32, 7: 0.40, 8: 0.50, 9: 0.60, 10: 0.70, 13: 1.0]
+    /// 20 is the cloud consent step: only on phones without Apple Intelligence.
+    static var order: [Int] { LessonGenerator.isAvailable ? [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 13] : [1, 2, 3, 4, 5, 6, 7, 8, 9, 20, 10, 13] }
+    static let progress: [Int: Double] = [2: 0.08, 3: 0.16, 4: 0.24, 5: 0.32, 7: 0.40, 8: 0.50, 9: 0.60, 20: 0.65, 10: 0.70, 13: 1.0]
     @State private var forward = true
 
     var body: some View {
@@ -22,6 +23,7 @@ struct OnboardingFlow: View {
                 case 8: KeyboardAddScreen(next: next)
                 case 9: KeyboardFullAccessScreen(next: next)
                 case 10: KeyboardTryScreen(next: next)
+                case 20: CloudConsentScreen(next: next)
                 default: NotificationsScreen(next: next)
                 }
             }
@@ -603,5 +605,35 @@ struct LockScreenPreview: View {
         .foregroundStyle(FZ.C.ink)
         .padding(12)
         .background(.white.opacity(0.82 * opacity), in: RoundedRectangle(cornerRadius: 24, style: .continuous))
+    }
+}
+
+// MARK: - Cloud consent (non-AI phones only)
+
+struct CloudConsentScreen: View {
+    let next: () -> Void
+    var body: some View {
+        StepScaffold {
+            AskHeader(mood: .think, reaction: "Quick heads-up.", title: "Lessons will use the cloud")
+            Text("Your phone can't run Apple's AI, so lessons use Gemini in the cloud. Only sentences you tap are sent.")
+                .font(FZ.T.body).foregroundStyle(FZ.C.ink2).fixedSize(horizontal: false, vertical: true)
+                .accessibilityIdentifier("consent.text")
+            VStack(alignment: .leading, spacing: 12) {
+                row("Nothing is sent while you type")
+                row("Tap \u{201C}Teach me this\u{201D} to send that one sentence")
+                row("Passwords, phone, email and web fields are never sent")
+            }
+            .padding(18)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .background(FZ.C.frost, in: RoundedRectangle(cornerRadius: 22, style: .continuous))
+            .padding(.top, 18)
+        } cta: {
+            PillButton(title: "Allow cloud lessons", id: "consent.allow") { SharedFlags.cloudConsent = true; next() }
+            PillButton(title: "Not now", kind: .text, id: "consent.no") { SharedFlags.cloudConsent = false; next() }
+        }
+    }
+
+    private func row(_ t: String) -> some View {
+        HStack(spacing: 10) { Tick(size: 22); Text(t).font(FZ.T.caption).foregroundStyle(FZ.C.ink2).fixedSize(horizontal: false, vertical: true) }
     }
 }

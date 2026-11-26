@@ -55,6 +55,7 @@ struct LessonPanel: View {
             .animation(Theme.Motion.bar, value: flow.card)
             Text("\(flow.card + 1)/3").font(Theme.Font.rounded(14)).foregroundStyle(Theme.Color.ink2).monospacedDigit()
                 .accessibilityIdentifier("lesson.progress")
+            if let l = flow.lesson { LessonSourceBadge(source: l.source) }
         }
         .padding(.horizontal, 14)
         .frame(height: 48)
@@ -389,5 +390,21 @@ struct WrapLayout: Layout {
             rows[rows.count - 1] = r
         }
         return rows.filter { !$0.items.isEmpty }
+    }
+}
+
+/// Where this lesson was made. Set from the reply, never from the route asked for.
+struct LessonSourceBadge: View {
+    let source: LessonSource
+    var body: some View {
+        let cloud = source == .cloud
+        HStack(spacing: 3) {
+            Image(systemName: cloud ? "cloud" : "iphone").font(.system(size: 10, weight: .bold))
+            Text(cloud ? "cloud" : "on-device").font(Theme.Font.rounded(12, .bold))
+        }
+        .foregroundStyle(cloud ? Color(hex: 0x5B4FD9) : Color(hex: 0x1F45C9))
+        .padding(.horizontal, 7).frame(height: 22)
+        .background(cloud ? Color(hex: 0xF0EEFF) : Color(hex: 0xE8F0FF), in: Capsule())
+        .accessibilityIdentifier(cloud ? "lesson.badge.cloud" : "lesson.badge.ondevice")
     }
 }

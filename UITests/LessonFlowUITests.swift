@@ -16,7 +16,8 @@ final class LessonFlowUITests: XCTestCase {
         app.descendants(matching: .any).matching(NSPredicate(format: "identifier == %@", id)).firstMatch
     }
 
-    private func enableKeyboardInSettings() {
+    /// Adds the Frizi keyboard if needed and sets Allow Full Access.
+    private func enableKeyboardInSettings(fullAccess: Bool = true) {
         let settings = XCUIApplication(bundleIdentifier: "com.apple.Preferences")
         settings.terminate()
         settings.launch()
@@ -33,12 +34,42 @@ final class LessonFlowUITests: XCTestCase {
         Thread.sleep(forTimeInterval: 1)
         for _ in 0..<6 where !kbCell.isHittable { settings.swipeDown() }
         kbCell.tap()
-        if settings.staticTexts["Frizi"].waitForExistence(timeout: 2) { return }
-        settings.cells["AddNewKeyboard"].tap()
-        settings.cells["com.hybridlingo.app"].tap()
-        let sub = settings.cells.containing(NSPredicate(format: "label CONTAINS 'Frizi'")).firstMatch
-        if sub.waitForExistence(timeout: 3) && settings.buttons["Done"].exists { sub.tap(); settings.buttons["Done"].tap() }
-        XCTAssertTrue(settings.staticTexts["Frizi"].waitForExistence(timeout: 5), "keyboard not added")
+        if !settings.staticTexts["Frizi"].waitForExistence(timeout: 2) {
+            settings.cells["AddNewKeyboard"].tap()
+            settings.cells["com.hybridlingo.app"].tap()
+            let sub = settings.cells.containing(NSPredicate(format: "label CONTAINS 'Frizi'")).firstMatch
+            if sub.waitForExistence(timeout: 3) && settings.buttons["Done"].exists { sub.tap(); settings.buttons["Done"].tap() }
+            XCTAssertTrue(settings.staticTexts["Frizi"].waitForExistence(timeout: 5), "keyboard not added")
+        }
+        let row = settings.cells["com.hybridlingo.app.keyboard"].firstMatch
+        XCTAssertTrue(row.waitForExistence(timeout: 5), "no Frizi row")
+        Thread.sleep(forTimeInterval: 0.8)
+        row.tap()
+        Thread.sleep(forTimeInterval: 1)
+        if row.exists && row.isHittable { row.tap() }
+        let toggle = settings.switches.matching(NSPredicate(format: "label CONTAINS 'Full Access'")).firstMatch
+        if !toggle.waitForExistence(timeout: 5) { print("LINGO settings tree: \(settings.debugDescription)") }
+        XCTAssertTrue(toggle.exists, "no Allow Full Access switch")
+        let isOn = (toggle.value as? String) == "1"
+        if isOn != fullAccess {
+            toggle.switches.firstMatch.exists ? toggle.switches.firstMatch.tap() : toggle.tap()
+            let allow = settings.alerts.buttons["Allow"]
+            if allow.waitForExistence(timeout: 3) { allow.tap() }
+        }
+        XCTAssertEqual((toggle.value as? String) == "1", fullAccess, "Full Access not set")
+        settings.terminate()
+    }
+
+    /// Launches the app on the Try-it screen with the cloud test flags.
+    private func launchTryIt(forceNoAI: Bool) -> (XCUIApplication, XCUIElement) {
+        let app = XCUIApplication()
+        app.launchArguments = ["-fzScreen", "10", "-fzForceNoAI", forceNoAI ? "1" : "0", "-fzCloudConsent", "1", "-fzEmptyTry"]
+        if let t = ProcessInfo.processInfo.environment["AppCheckDebugToken"] { app.launchEnvironment["AppCheckDebugToken"] = t }
+        app.launch()
+        let field = el(app, "tryit.field")
+        XCTAssertTrue(field.waitForExistence(timeout: 10))
+        field.tap()
+        return (app, field)
     }
 
     /// Taps the keyboard's own keys, so typing runs through the keyboard as it does for a person.
@@ -68,15 +99,31 @@ final class LessonFlowUITests: XCTestCase {
         shot("mascot-states")
     }
 
+    /// Apple Intelligence path: the lesson is made on the phone.
     func testFullLesson() throws {
         enableKeyboardInSettings()
-        let app = XCUIApplication()
-        app.launchArguments = ["-fzScreen", "10"]
-        app.launch()
-        let field = el(app, "tryit.field")
-        XCTAssertTrue(field.waitForExistence(timeout: 10))
-        field.tap()
-        runLesson(app, field, prefix: "v2-")
+        let (app, field) = launchTryIt(forceNoAI: false)
+        runLesson(app, field, prefix: "v4-device-", source: "ondevice")
+    }
+
+    /// No Apple Intelligence (forced): one tapped sentence goes to Gemini, badge "cloud".
+    func testCloudLesson() throws {
+        enableKeyboardInSettings()
+        let (app, field) = launchTryIt(forceNoAI: true)
+        runLesson(app, field, prefix: "v4-cloud-", source: "cloud")
+    }
+
+    /// No Apple Intelligence and no Full Access: the chip asks for Full Access and sends nothing.
+    func testCloudNeedsFullAccess() throws {
+        enableKeyboardInSettings(fullAccess: false)
+        let (app, _) = launchTryIt(forceNoAI: true)
+        let ours = el(app, "k.0.q")
+        let globe = app.buttons["Next keyboard"]
+        for _ in 0..<5 where !ours.waitForExistence(timeout: 2) { if globe.exists { globe.tap() } }
+        typeKeys(app, "I'll be there tomorrow")
+        XCTAssertTrue(el(app, "chip.fullaccess").waitForExistence(timeout: 10), "no Full Access chip")
+        XCTAssertFalse(el(app, "chip.teach").exists)
+        enableKeyboardInSettings(fullAccess: true)
     }
 
     /// The owner's requirement: it works in any app. Messages is the stock app in the simulator.
@@ -92,15 +139,17 @@ final class LessonFlowUITests: XCTestCase {
         let field = msgs.textViews.matching(NSPredicate(format: "identifier == 'messageBodyField'")).firstMatch
         XCTAssertTrue(field.waitForExistence(timeout: 10), "no message field")
         field.tap()
-        runLesson(msgs, field, prefix: nil)
+        runLesson(msgs, field, prefix: nil, source: nil)
     }
 
     /// Switch to our keyboard, type the sentence, take the lesson, send in Spanish, check the field.
-    private func runLesson(_ app: XCUIApplication, _ field: XCUIElement, prefix: String?) {
+    private func runLesson(_ app: XCUIApplication, _ field: XCUIElement, prefix: String?, source: String?) {
         let shot: (String) -> Void = { name in if let prefix { self.shot(prefix + name) } }
         let ours = el(app, "k.0.q")
         let globe = app.buttons["Next keyboard"]
-        for _ in 0..<5 where !ours.waitForExistence(timeout: 2) { if globe.exists { globe.tap() } }
+        for i in 0..<10 where !ours.waitForExistence(timeout: 2) {
+            if globe.exists { globe.tap() } else if i % 3 == 2 { field.tap() }
+        }
         XCTAssertTrue(ours.exists, "Frizi keyboard not shown")
 
         typeKeys(app, "I'll be there tomorrow")
@@ -118,6 +167,7 @@ final class LessonFlowUITests: XCTestCase {
         XCTAssertTrue(el(app, "card.picture").waitForExistence(timeout: 90), "no picture card")
         print("LINGO chipToCardMs=\(Int(Date().timeIntervalSince(chipAt) * 1000))")
         Thread.sleep(forTimeInterval: 0.8)
+        if let source { XCTAssertTrue(el(app, "lesson.badge.\(source)").exists, "badge is not \(source)") }
         shot("2-picture-card")
         print("LINGO card tree: \(app.debugDescription)")
         let wrong = app.descendants(matching: .any).matching(NSPredicate(format: "identifier BEGINSWITH 'option.wrong'")).firstMatch
@@ -160,7 +210,7 @@ final class LessonFlowUITests: XCTestCase {
         print("LINGO field value: \(value) | spanish: \(line)")
         XCTAssertTrue(value.hasSuffix(line), "field \(value) does not end with \(line)")
         XCTAssertFalse(value.contains("tomorrow"))
-        XCTAssertTrue(value.contains("Estaré"), "expected the Spanish future, got \(value)")
+        if source != "cloud" { XCTAssertTrue(value.contains("Estaré"), "expected the Spanish future, got \(value)") }
         Thread.sleep(forTimeInterval: 1.5)
     }
 }

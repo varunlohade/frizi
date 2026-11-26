@@ -1,0 +1,32 @@
+import Foundation
+
+enum LessonSource: Equatable { case onDevice, cloud }
+
+/// Small flags the app and the keyboard share through the App Group.
+enum SharedFlags {
+    private static var defaults: UserDefaults? { UserDefaults(suiteName: DeckStore.appGroup) }
+
+    /// The owner said yes to cloud lessons on the one-time consent screen (non-AI phones only).
+    static var cloudConsent: Bool {
+        get { defaults?.bool(forKey: "fz.cloudConsent") ?? false }
+        set { defaults?.set(newValue, forKey: "fz.cloudConsent") }
+    }
+
+    /// Debug only: act as if Apple Intelligence is not available, to test the cloud path in the simulator.
+    static var forceNoAI: Bool {
+        get {
+            #if DEBUG
+            defaults?.bool(forKey: "fz.debugForceNoAI") ?? false
+            #else
+            false
+            #endif
+        }
+        set { defaults?.set(newValue, forKey: "fz.debugForceNoAI") }
+    }
+
+    /// Debug only: the app's App Check debug token, so the keyboard uses the one registered in the console.
+    static var appCheckDebugToken: String? {
+        get { defaults?.string(forKey: "fz.appCheckDebugToken") }
+        set { defaults?.set(newValue, forKey: "fz.appCheckDebugToken") }
+    }
+}
