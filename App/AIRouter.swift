@@ -84,8 +84,10 @@ struct Grade: Equatable {
 enum QuizGrader {
     static let instructions = """
     You grade a Spanish-to-English translation quiz for a beginner. \
-    Reply with exactly one line: "yes|<reason>" if the answer means the same as the expected answer, \
-    otherwise "no|<reason>". The reason is one short, kind sentence about the Spanish grammar, max 20 words.
+    Reply with exactly one line: the word yes or no, a | character, then one short, kind sentence (max 20 words) \
+    that explains one Spanish grammar point in the sentence. \
+    Say yes when the learner's answer means the same as the expected answer. \
+    Example for "Tengo hambre" answered "I am hungry": yes|Spanish uses "tener" (to have) for hunger, so "tengo hambre" is "I have hunger".
     """
 
     static func prompt(spanish: String, expected: String, answer: String) -> String {
@@ -118,7 +120,8 @@ enum QuizGrader {
         guard parts.count == 2, let verdict = parts.first?.lowercased(), verdict == "yes" || verdict == "no" else {
             return Grade(correct: fallback.correct, why: line.isEmpty ? fallback.why : line, source: source)
         }
-        return Grade(correct: verdict == "yes", why: parts[1], source: source)
+        let why = parts[1].contains("<") || parts[1].isEmpty ? fallback.why : parts[1]
+        return Grade(correct: verdict == "yes", why: why, source: source)
     }
 
     static func normalized(_ s: String) -> String {
