@@ -60,11 +60,21 @@ final class LessonFlowUITests: XCTestCase {
         settings.terminate()
     }
 
+    /// Switches the field to the Frizi keyboard with the globe key.
+    private func switchToFrizi(_ app: XCUIApplication, _ field: XCUIElement) {
+        let ours = el(app, "k.0.q")
+        let globe = app.buttons["Next keyboard"]
+        for i in 0..<10 where !ours.waitForExistence(timeout: 2) {
+            if globe.exists { globe.tap() } else if i % 3 == 2 { field.tap() }
+        }
+        XCTAssertTrue(ours.exists, "Frizi keyboard not shown")
+    }
+
     /// Launches the app on the Try-it screen with the cloud test flags.
     private func launchTryIt(forceNoAI: Bool, failCloud: Bool = false) -> (XCUIApplication, XCUIElement) {
         let app = XCUIApplication()
         app.launchArguments = ["-fzScreen", "10", "-fzForceNoAI", forceNoAI ? "1" : "0", "-fzCloudConsent", "1", "-fzEmptyTry",
-                               "-fzFailCloud", failCloud ? "1" : "0"]
+                               "-fzFailCloud", failCloud ? "1" : "0", "-fzChipsPerHour", "unlimited"]
         if let t = ProcessInfo.processInfo.environment["AppCheckDebugToken"] { app.launchEnvironment["AppCheckDebugToken"] = t }
         app.launch()
         let field = el(app, "tryit.field")
@@ -135,6 +145,50 @@ final class LessonFlowUITests: XCTestCase {
         enableKeyboardInSettings()
         let (app, field) = launchTryIt(forceNoAI: true)
         runLesson(app, field, prefix: "cloud-", source: "cloud")
+    }
+
+    /// "Continue with Google" opens Google's sign-in page. The test stops there and never types credentials.
+    func testGoogleSheetOpens() throws {
+        let app = XCUIApplication()
+        app.launchArguments = ["-fzScreen", "1"]
+        if let t = ProcessInfo.processInfo.environment["AppCheckDebugToken"] { app.launchEnvironment["AppCheckDebugToken"] = t }
+        app.launch()
+        let google = el(app, "welcome.google")
+        XCTAssertTrue(google.waitForExistence(timeout: 10))
+        shot("google-0-welcome")
+        google.tap()
+        // iOS asks before a web sign-in sheet: "Frizi wants to use google.com to sign in". Not a credential.
+        let springboard = XCUIApplication(bundleIdentifier: "com.apple.springboard")
+        let candidates = [app.alerts.buttons["Continue"], springboard.alerts.buttons["Continue"], springboard.buttons["Continue"], app.buttons["Continue"]]
+        let deadline = Date().addingTimeInterval(8)
+        var allow: XCUIElement?
+        while allow == nil && Date() < deadline { allow = candidates.first { $0.exists }; if allow == nil { Thread.sleep(forTimeInterval: 0.5) } }
+        if let allow {
+            shot("google-1-ios-prompt")
+            allow.tap()
+            Thread.sleep(forTimeInterval: 1)
+            if allow.exists { allow.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap() }
+        }
+        Thread.sleep(forTimeInterval: 8)
+        shot("google-2-sheet")
+        let web = app.webViews.firstMatch
+        print("LINGO google webview=\(web.exists)")
+        XCTAssertTrue(web.waitForExistence(timeout: 10) || app.otherElements["SFSafariView"].exists, "no Google sign-in sheet")
+    }
+
+    /// Not annoying: no chip while typing; it shows after the pause; the ✕ hides it for good for that sentence.
+    func testChipRules() throws {
+        enableKeyboardInSettings()
+        let (app, field) = launchTryIt(forceNoAI: true)
+        switchToFrizi(app, field)
+        typeKeys(app, "see you soon")
+        XCTAssertFalse(el(app, "chip.teach").exists, "chip showed while typing")
+        XCTAssertTrue(el(app, "chip.teach").waitForExistence(timeout: 6), "no chip after the pause")
+        shot("rules-1-chip")
+        el(app, "chip.dismiss").tap()
+        Thread.sleep(forTimeInterval: 3)
+        XCTAssertFalse(el(app, "chip.teach").exists, "chip came back after Not now")
+        shot("rules-2-dismissed")
     }
 
     /// No Apple Intelligence and no Full Access: the chip asks for Full Access and sends nothing.
