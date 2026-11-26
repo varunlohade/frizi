@@ -13,6 +13,7 @@
 		0E06B5013F150593FDC23CE9 /* FirebaseAILogic in Frameworks */ = {isa = PBXBuildFile; productRef = 51788AC517ED8C91774CBDEE /* FirebaseAILogic */; };
 		13A78337172A1C01136FBEBF /* LessonPanel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 77089D3F11FE3094A29422EE /* LessonPanel.swift */; };
 		19EFAA8DAD5BCAB0BB1065AE /* FirebaseAILogic in Frameworks */ = {isa = PBXBuildFile; productRef = 7F7BD4684F88B4ACECC400BC /* FirebaseAILogic */; };
+		1CADF17BE2F652ABB1778C94 /* AccountStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 689D7FF6BEDD9DC1B85EE717 /* AccountStore.swift */; };
 		1FEFB8F7F0A83C1DB2AC10DD /* FirebaseAppCheck in Frameworks */ = {isa = PBXBuildFile; productRef = C74B809FA17975DD45283E3C /* FirebaseAppCheck */; };
 		21107A57634445F58E70F539 /* Lesson.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2097A40034E3D70204FE2C65 /* Lesson.swift */; };
 		21A144A5737A3691B96ED8F7 /* LessonFlowUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 43FF2D18308790A6BB02FCC8 /* LessonFlowUITests.swift */; };
@@ -46,6 +47,7 @@
 		BEAE30B848A1A1BB71131784 /* SharedFlags.swift in Sources */ = {isa = PBXBuildFile; fileRef = D4C61B680E48ABD5B345CC68 /* SharedFlags.swift */; };
 		BFCC7918F808EC652C77CA30 /* LessonPanel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 77089D3F11FE3094A29422EE /* LessonPanel.swift */; };
 		C0AEF55B62825BA030861E24 /* KeyboardModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = D0E3EEDE2839EE7721A61274 /* KeyboardModel.swift */; };
+		C28E488A61317243BD0F2095 /* GoogleSignIn in Frameworks */ = {isa = PBXBuildFile; productRef = 1D5333215C9DA622A070B8F2 /* GoogleSignIn */; };
 		C66126F8DC75146820D4B7FE /* AIRouter.swift in Sources */ = {isa = PBXBuildFile; fileRef = 38FBD3B53FD8EFAA14612064 /* AIRouter.swift */; };
 		D3D31B4409EBDCA98EA7C971 /* DemoData.swift in Sources */ = {isa = PBXBuildFile; fileRef = EB5DFBDB81AEACD60EBC6752 /* DemoData.swift */; };
 		DB7C9602B957AC42207AC99B /* KeyboardModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = D0E3EEDE2839EE7721A61274 /* KeyboardModel.swift */; };
@@ -101,7 +103,9 @@
 		4BFF7842EEF9BDD31B63E8E2 /* DeckStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DeckStore.swift; sourceTree = "<group>"; };
 		4C6B7CF5DAB7F547AD9994C7 /* SpanishWords.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SpanishWords.swift; sourceTree = "<group>"; };
 		5EE1346950FE88F9BFC54FCC /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist; path = Info.plist; sourceTree = "<group>"; };
+		63793A260BCFE8D5E7FD0446 /* Frizi.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = Frizi.xcconfig; sourceTree = "<group>"; };
 		66266D0A70AD8C4678E5287F /* GoogleService-Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist; path = "GoogleService-Info.plist"; sourceTree = "<group>"; };
+		689D7FF6BEDD9DC1B85EE717 /* AccountStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AccountStore.swift; sourceTree = "<group>"; };
 		6ABAF03AD74FFA024EACA81A /* KeyboardSetupScreens.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = KeyboardSetupScreens.swift; sourceTree = "<group>"; };
 		6F26555B4AD3466341229358 /* Onboarding.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Onboarding.swift; sourceTree = "<group>"; };
 		6F66C216B03E54E46996D3F6 /* HybridLingo.app */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.application; path = HybridLingo.app; sourceTree = BUILT_PRODUCTS_DIR; };
@@ -130,6 +134,7 @@
 				19EFAA8DAD5BCAB0BB1065AE /* FirebaseAILogic in Frameworks */,
 				1FEFB8F7F0A83C1DB2AC10DD /* FirebaseAppCheck in Frameworks */,
 				038E6CF4E4FAB1E88126B7E8 /* FirebaseAuth in Frameworks */,
+				C28E488A61317243BD0F2095 /* GoogleSignIn in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -189,12 +194,14 @@
 		670AB3F7CA51A746F1499631 /* App */ = {
 			isa = PBXGroup;
 			children = (
+				689D7FF6BEDD9DC1B85EE717 /* AccountStore.swift */,
 				38FBD3B53FD8EFAA14612064 /* AIRouter.swift */,
 				AB9DDA31A7B21AE8D522FAE0 /* AppState.swift */,
 				F08263FEE70F9B487EBCAD0A /* Assets.xcassets */,
 				EB5DFBDB81AEACD60EBC6752 /* DemoData.swift */,
 				C982D821B405BF3525240255 /* FirebaseSetup.swift */,
 				0A618040D0FC1B5D6F63CCD5 /* Frizi.entitlements */,
+				63793A260BCFE8D5E7FD0446 /* Frizi.xcconfig */,
 				4347B776BCE3E620613E60E2 /* HybridLingoApp.swift */,
 				04628C0331D98F577AC4F5B3 /* Info.plist */,
 				FD72D7BFBA426259949F7A1E /* UI */,
@@ -284,6 +291,7 @@
 				7F7BD4684F88B4ACECC400BC /* FirebaseAILogic */,
 				C74B809FA17975DD45283E3C /* FirebaseAppCheck */,
 				494B451666F5879B3E37532C /* FirebaseAuth */,
+				1D5333215C9DA622A070B8F2 /* GoogleSignIn */,
 			);
 			productName = HybridLingo;
 			productReference = 6F66C216B03E54E46996D3F6 /* HybridLingo.app */;
@@ -339,6 +347,7 @@
 			minimizedProjectReferenceProxies = 1;
 			packageReferences = (
 				518DACD0BAAFD8DB2587E0A9 /* XCRemoteSwiftPackageReference "firebase-ios-sdk" */,
+				384280DBD3FC705327EC8FB5 /* XCRemoteSwiftPackageReference "GoogleSignIn-iOS" */,
 			);
 			preferredProjectObjectVersion = 77;
 			productRefGroup = 28C8E4DEA33E628475761FA2 /* Products */;
@@ -380,6 +389,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				C66126F8DC75146820D4B7FE /* AIRouter.swift in Sources */,
+				1CADF17BE2F652ABB1778C94 /* AccountStore.swift in Sources */,
 				0CE25AEAC398D8FB9C5990CE /* AppState.swift in Sources */,
 				40EADA6D857594ECDFB64F70 /* DeckStore.swift in Sources */,
 				D3D31B4409EBDCA98EA7C971 /* DemoData.swift in Sources */,
@@ -448,6 +458,7 @@
 /* Begin XCBuildConfiguration section */
 		2AB63221FB88F899BD7F3BCE /* Debug */ = {
 			isa = XCBuildConfiguration;
+			baseConfigurationReference = 63793A260BCFE8D5E7FD0446 /* Frizi.xcconfig */;
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				CODE_SIGN_ENTITLEMENTS = App/Frizi.entitlements;
@@ -465,6 +476,7 @@
 		};
 		2D95787194E9121E00D36A8A /* Release */ = {
 			isa = XCBuildConfiguration;
+			baseConfigurationReference = 63793A260BCFE8D5E7FD0446 /* Frizi.xcconfig */;
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				CODE_SIGN_ENTITLEMENTS = App/Frizi.entitlements;
@@ -717,6 +729,14 @@
 /* End XCConfigurationList section */
 
 /* Begin XCRemoteSwiftPackageReference section */
+		384280DBD3FC705327EC8FB5 /* XCRemoteSwiftPackageReference "GoogleSignIn-iOS" */ = {
+			isa = XCRemoteSwiftPackageReference;
+			repositoryURL = "https://github.com/google/GoogleSignIn-iOS";
+			requirement = {
+				kind = upToNextMajorVersion;
+				minimumVersion = 9.0.0;
+			};
+		};
 		518DACD0BAAFD8DB2587E0A9 /* XCRemoteSwiftPackageReference "firebase-ios-sdk" */ = {
 			isa = XCRemoteSwiftPackageReference;
 			repositoryURL = "https://github.com/firebase/firebase-ios-sdk";
@@ -728,6 +748,11 @@
 /* End XCRemoteSwiftPackageReference section */
 
 /* Begin XCSwiftPackageProductDependency section */
+		1D5333215C9DA622A070B8F2 /* GoogleSignIn */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = 384280DBD3FC705327EC8FB5 /* XCRemoteSwiftPackageReference "GoogleSignIn-iOS" */;
+			productName = GoogleSignIn;
+		};
 		494B451666F5879B3E37532C /* FirebaseAuth */ = {
 			isa = XCSwiftPackageProductDependency;
 			package = 518DACD0BAAFD8DB2587E0A9 /* XCRemoteSwiftPackageReference "firebase-ios-sdk" */;

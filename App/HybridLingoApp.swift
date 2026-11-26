@@ -1,8 +1,10 @@
+import GoogleSignIn
 import SwiftUI
 
 @main
 struct HybridLingoApp: App {
     @StateObject private var app = AppState()
+    @StateObject private var account = AccountStore()
 
     init() {
         FirebaseSetup.start()
@@ -12,6 +14,7 @@ struct HybridLingoApp: App {
             SharedFlags.forceNoAI = v == "1" || v == "YES"
             print("FRIZI_FORCE_NO_AI=\(SharedFlags.forceNoAI)")
         }
+        if let v = UserDefaults.standard.object(forKey: "fzChipsPerHour") as? String { SharedFlags.chipsPerHour = v == "unlimited" ? -1 : Int(v) ?? 6 }
         if let v = UserDefaults.standard.object(forKey: "fzFailCloud") as? String { SharedFlags.debugFailCloud = v == "1" }
         if let v = UserDefaults.standard.object(forKey: "fzCloudConsent") as? String { SharedFlags.cloudConsent = v == "1" || v == "YES" }
         #endif
@@ -33,6 +36,8 @@ struct HybridLingoApp: App {
                 }
             }
             .environmentObject(app)
+            .environmentObject(account)
+            .onOpenURL { GIDSignIn.sharedInstance.handle($0) }
             // Light status bar text on the navy Welcome sky; dark everywhere else (the app is light-only).
             .preferredColorScheme(isWelcome ? .dark : .light)
         }

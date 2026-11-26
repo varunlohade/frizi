@@ -467,7 +467,15 @@ extension GroupRow where Trailing == AnyView {
 
 struct ProfileScreen: View {
     @EnvironmentObject var app: AppState
+    @EnvironmentObject var account: AccountStore
     @State private var keyboardOn = KeyboardStatus.isAdded
+    @State private var chipsPerHour = SharedFlags.chipsPerHour
+
+    /// Quiet mode choices for the keyboard chip.
+    static func chipLabel(_ n: Int) -> String {
+        switch n { case 0: "Off"; case -1: "No limit"; default: "\(n) an hour" }
+    }
+
     var body: some View {
         VStack(spacing: 0) {
             PlainNav(trailing: "Edit")
@@ -496,10 +504,41 @@ struct ProfileScreen: View {
                         }
                         GroupRow(icon: "level", tint: FZ.C.ice, label: "Level", value: app.level.short, chevron: true, last: true)
                     }
+                    group("Account") {
+                        if account.signedInWithGoogle {
+                            GroupRow(icon: "shield", tint: FZ.C.ice, label: account.email ?? "Google") {
+                                AnyView(Button("Sign out") { Task { await account.signOut() } }
+                                    .font(FZ.T.bodyBold).foregroundStyle(FZ.C.cobalt).fixedSize()
+                                    .accessibilityIdentifier("profile.signout"))
+                            }
+                        } else {
+                            GroupRow(icon: "shield", tint: FZ.C.ice, label: "Save your progress") {
+                                AnyView(Button(account.busy ? "Opening…" : "Continue with Google") { Task { await account.continueWithGoogle() } }
+                                    .font(FZ.T.bodyBold).foregroundStyle(FZ.C.cobalt).fixedSize()
+                                    .accessibilityIdentifier("profile.google"))
+                            }
+                        }
+                        if let m = account.message {
+                            Text(m).font(FZ.T.caption).foregroundStyle(FZ.C.ink3).padding(.vertical, 8)
+                        }
+                    }
                     group("Keyboard and AI") {
                         GroupRow(icon: "keyboard", tint: FZ.C.ice, label: "Frizi keyboard") {
                             AnyView(Text(keyboardOn ? "Active" : "Off").font(FZ.T.bodyBold).foregroundStyle(keyboardOn ? FZ.C.iceInk : FZ.C.ink3)
                                 .padding(.horizontal, 12).frame(height: 34).background(keyboardOn ? FZ.C.ice : FZ.C.track, in: RoundedRectangle(cornerRadius: 10)))
+                        }
+                        GroupRow(icon: "chat", tint: FZ.C.ice, label: "Lesson chips") {
+                            AnyView(Menu {
+                                ForEach([0, 3, 6, 12, -1], id: \.self) { n in
+                                    Button(Self.chipLabel(n)) { chipsPerHour = n; SharedFlags.chipsPerHour = n }
+                                }
+                            } label: {
+                                HStack(spacing: 6) {
+                                    Text(Self.chipLabel(chipsPerHour)).font(FZ.T.bodyBold).foregroundStyle(FZ.C.ink3).fixedSize()
+                                    FZIcon(name: "chev", size: 20)
+                                }
+                            }
+                            .accessibilityIdentifier("profile.chips"))
                         }
                         GroupRow(icon: "phone", tint: FZ.C.ice, label: "On-device first") {
                             AnyView(Toggle("", isOn: $app.onDeviceFirst).labelsHidden().tint(FZ.C.cobalt))

@@ -4,3 +4,4 @@ build/
 demo/*.mp4
 config/GoogleService-Info.plist
 config/appcheck-debug-token.txt
+config/*.xcconfig

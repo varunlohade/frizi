@@ -106,6 +106,7 @@ struct StepScaffold<Content: View, CTA: View>: View {
 
 struct WelcomeScreen: View {
     let next: () -> Void
+    @EnvironmentObject var account: AccountStore
     private let glyphs: [(String, CGFloat, CGFloat, CGFloat, Double, Double)] = [
         ("ñ", 34, 98, 30, -12, 0.55), ("¿", 318, 160, 34, 10, 0.45), ("á", 62, 290, 26, 8, 0.4), ("¡", 336, 340, 30, -8, 0.5),
         ("é", 290, 110, 22, 14, 0.35), ("ü", 118, 190, 20, -6, 0.3), ("ó", 250, 250, 18, 0, 0.28), ("¿", 22, 400, 24, -10, 0.35), ("í", 350, 250, 22, 8, 0.4),
@@ -165,7 +166,14 @@ struct WelcomeScreen: View {
             .background(Color.white)
             VStack(spacing: 4) {
                 PillButton(title: "Get started", action: next)
-                PillButton(title: "I have an account", kind: .text, action: next)
+                // Google is optional: the anonymous account is linked, so nothing typed so far is lost.
+                PillButton(title: account.busy ? "Opening Google…" : "Continue with Google", kind: .text, id: "welcome.google") {
+                    Task {
+                        await account.continueWithGoogle()
+                        if account.signedInWithGoogle { next() }
+                    }
+                }
+                if let m = account.message { Text(m).font(FZ.T.caption).foregroundStyle(FZ.C.ink3) }
             }
             .padding(.horizontal, FZ.gutter)
             .padding(.bottom, 6)
