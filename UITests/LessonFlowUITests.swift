@@ -76,17 +76,39 @@ final class LessonFlowUITests: XCTestCase {
         let field = el(app, "tryit.field")
         XCTAssertTrue(field.waitForExistence(timeout: 10))
         field.tap()
+        runLesson(app, field, prefix: "v2-")
+    }
 
+    /// The owner's requirement: it works in any app. Messages is the stock app in the simulator.
+    func testMessagesLesson() throws {
+        enableKeyboardInSettings()
+        let msgs = XCUIApplication(bundleIdentifier: "com.apple.MobileSMS")
+        msgs.terminate()
+        msgs.launch()
+        for label in ["Continue", "Not Now", "OK", "Cancel"] where msgs.buttons[label].waitForExistence(timeout: 1) { msgs.buttons[label].tap() }
+        let compose = msgs.buttons.matching(NSPredicate(format: "identifier == 'composeButton' OR label == 'Compose'")).firstMatch
+        XCTAssertTrue(compose.waitForExistence(timeout: 10), "no compose button")
+        compose.tap()
+        let field = msgs.textViews.matching(NSPredicate(format: "identifier == 'messageBodyField'")).firstMatch
+        XCTAssertTrue(field.waitForExistence(timeout: 10), "no message field")
+        field.tap()
+        runLesson(msgs, field, prefix: nil)
+    }
+
+    /// Switch to our keyboard, type the sentence, take the lesson, send in Spanish, check the field.
+    private func runLesson(_ app: XCUIApplication, _ field: XCUIElement, prefix: String?) {
+        let shot: (String) -> Void = { name in if let prefix { self.shot(prefix + name) } }
         let ours = el(app, "k.0.q")
         let globe = app.buttons["Next keyboard"]
         for _ in 0..<5 where !ours.waitForExistence(timeout: 2) { if globe.exists { globe.tap() } }
         XCTAssertTrue(ours.exists, "Hybrid Lingo keyboard not shown")
 
         typeKeys(app, "I'll be there tomorrow")
-        XCTAssertEqual(field.value as? String, "I'll be there tomorrow")
+        XCTAssertTrue((field.value as? String ?? "").hasSuffix("I'll be there tomorrow"), "typed text: \(field.value ?? "")")
 
         let chip = el(app, "chip.teach")
         XCTAssertTrue(chip.waitForExistence(timeout: 10), "no chip")
+        let chipAt = Date()
         Thread.sleep(forTimeInterval: 0.6)
         shot("1-chip")
         if !chip.isHittable { print("LINGO tree: \(app.debugDescription)") }
@@ -94,6 +116,7 @@ final class LessonFlowUITests: XCTestCase {
 
         // Card a: picture + fill the blank. A wrong pick first, then the right one.
         XCTAssertTrue(el(app, "card.picture").waitForExistence(timeout: 90), "no picture card")
+        print("LINGO chipToCardMs=\(Int(Date().timeIntervalSince(chipAt) * 1000))")
         Thread.sleep(forTimeInterval: 0.8)
         shot("2-picture-card")
         print("LINGO card tree: \(app.debugDescription)")
@@ -135,8 +158,9 @@ final class LessonFlowUITests: XCTestCase {
         XCTAssertTrue(ours.waitForExistence(timeout: 5), "keys did not return")
         let value = field.value as? String ?? ""
         print("LINGO field value: \(value) | spanish: \(line)")
-        XCTAssertEqual(value, line)
+        XCTAssertTrue(value.hasSuffix(line), "field \(value) does not end with \(line)")
         XCTAssertFalse(value.contains("tomorrow"))
+        XCTAssertTrue(value.contains("Estaré"), "expected the Spanish future, got \(value)")
         Thread.sleep(forTimeInterval: 1.5)
     }
 }

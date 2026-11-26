@@ -38,8 +38,7 @@ struct KeyboardView: View {
         let thinking = { if case .generating = model.lesson { return true } else { return false } }()
         let title = unavailable ? "Turn on Apple Intelligence" : failed ? "Tap to try that lesson again" : "Teach me this in Spanish"
         return HStack(spacing: 8) {
-            Mascot(mood: unavailable ? .sulk : thinking ? .think : .idle, size: 44)
-                .padding(.vertical, -6)
+            MascotGlyph(thinking: thinking)
             Text(title)
                 .font(Theme.Font.rounded(16))
                 .foregroundStyle(unavailable ? Theme.Color.ink2 : .white)

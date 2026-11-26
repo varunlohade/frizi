@@ -72,6 +72,14 @@ final class KeyboardViewController: UIInputViewController, TextHost {
 
     var contextBeforeInput: String? { textDocumentProxy.documentContextBeforeInput }
     var needsGlobeKey: Bool { needsInputModeSwitchKey }
+    var allowsLesson: Bool {
+        let p = textDocumentProxy
+        if p.isSecureTextEntry == true { return false }
+        let blocked: [UIKeyboardType] = [.numberPad, .phonePad, .decimalPad, .asciiCapableNumberPad, .numbersAndPunctuation,
+                                         .namePhonePad, .emailAddress, .URL]
+        return !blocked.contains(p.keyboardType ?? .default) && p.textContentType != .oneTimeCode
+    }
+    var returnIsSend: Bool { textDocumentProxy.returnKeyType == .send }
     func insert(_ text: String) { textDocumentProxy.insertText(text) }
     func deleteBackward() { textDocumentProxy.deleteBackward() }
     func nextKeyboard() { advanceToNextInputMode() }

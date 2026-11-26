@@ -279,14 +279,14 @@ struct ResultBar: View {
     }
 }
 
-/// While the lesson is still on its way: Pico thinks, and three lines shimmer.
+/// While the lesson is still on its way: Tilde thinks, and three lines shimmer.
 struct ThinkingView: View {
     let failed: Bool
 
     var body: some View {
         VStack(spacing: 18) {
             Mascot(mood: failed ? .sulk : .think, size: 96)
-            Text(failed ? "Pico could not make this one. Close and try again." : "Pico is cooking up your lesson…")
+            Text(failed ? "Tilde could not make this one. Close and try again." : "Tilde is cooking up your lesson…")
                 .font(Theme.Font.rounded(16)).foregroundStyle(Theme.Color.ink2)
             if !failed {
                 VStack(spacing: 10) {

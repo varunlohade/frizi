@@ -203,7 +203,7 @@ struct KeyCapView: View {
         case .space:
             EmptyView()
         case .ret:
-            Image(systemName: "return.left").font(M.icon)
+            if model.host?.returnIsSend == true { Text("send").font(M.mode) } else { Image(systemName: "return.left").font(M.icon) }
         case .globe:
             Image(systemName: "globe").font(M.icon)
         }

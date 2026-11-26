@@ -6,6 +6,9 @@ import UIKit
 protocol TextHost: AnyObject {
     var contextBeforeInput: String? { get }
     var needsGlobeKey: Bool { get }
+    /// False in secure, number, phone, email and URL fields: no chip there.
+    var allowsLesson: Bool { get }
+    var returnIsSend: Bool { get }
     func insert(_ text: String)
     func deleteBackward()
     func nextKeyboard()
@@ -66,7 +69,7 @@ final class KeyboardModel: ObservableObject {
     /// Shown above the keys: nil, or the chip for the current sentence.
     var chipVisible: Bool {
         let s = sentence
-        guard Self.wordCount(s) >= 3, !finished.contains(s) else { return false }
+        guard host?.allowsLesson != false, Self.wordCount(s) >= 3, !finished.contains(s) else { return false }
         switch lesson {
         case .none: return false
         case .unavailable: return true
@@ -82,6 +85,21 @@ final class KeyboardModel: ObservableObject {
         objectWillChange.send()
         debounce?.cancel()
         let s = sentence
+        // A new keystroke makes an in-flight lesson for an older sentence useless.
+        if case .generating(let t) = lesson, t != s, flow == nil {
+            generation?.cancel()
+            lesson = .none
+        }
+        // The field is empty, e.g. the app sent and cleared it: start fresh.
+        if s.isEmpty, (host?.contextBeforeInput ?? "").isEmpty {
+            generation?.cancel()
+            lesson = .none
+            finished = []
+            if flow != nil { closeLesson() }
+            return
+        }
+        guard host?.allowsLesson != false else { return }
+        if Self.wordCount(s) >= 1 { LessonGenerator.prewarm() }
         guard Self.wordCount(s) >= 3, !finished.contains(s) else { return }
         if case .ready(let l) = lesson, l.english == s { return }
         if case .generating(let t) = lesson, t == s { return }

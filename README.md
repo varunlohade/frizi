@@ -2,8 +2,9 @@
 
 An iOS keyboard that turns the English sentence you type into a 20-second Spanish mini-lesson, inside the keyboard.
 
-Type a sentence of 3 or more words. After 600 ms the keyboard asks Apple's on-device model (Foundation Models) for a
-lesson in the background. A chip appears: Pico the chili and "Teach me this in Spanish". Tap it and the keys slide away:
+Type a sentence of 3 or more words. After 600 ms the keyboard builds a lesson in the background: Apple's Translation
+framework makes the Spanish line (Foundation Models stands in where Translation is not available, e.g. the simulator),
+a tiny Foundation Models call picks the word to teach, its meaning and a picture, and plain code builds the cards. A chip appears: Tilde the yeti and "Teach me this in Spanish". Tap it and the keys slide away:
 
 1. **Picture card**: a picture, the Spanish line with one word missing, 3 options.
 2. **Build card**: put the Spanish words in order from tiles (with 2 decoys).

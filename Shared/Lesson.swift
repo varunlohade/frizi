@@ -1,40 +1,57 @@
 import Foundation
 import FoundationModels
 import os
+import Translation
+import UIKit
 
 let lingoLog = Logger(subsystem: "com.hybridlingo", category: "lesson")
 
-/// The pictures the model may pick for the key word. SF Symbols, so no image memory.
-enum LessonSymbols {
-    static let all = ["sunrise", "sun.max", "moon", "cup.and.saucer", "fork.knife", "house", "car", "airplane", "tram",
-                      "figure.walk", "book", "phone", "envelope", "heart", "clock", "calendar", "cart", "gift",
-                      "music.note", "person.2", "pawprint", "briefcase", "bed.double", "map", "star"]
+/// Picture keys the model may pick, each an English idea mapped to an SF Symbol. Symbols cost no image memory.
+enum LessonPictures {
+    static let map: [String: String] = [
+        "tomorrow": "sunrise", "morning": "sunrise", "today": "sun.max", "sun": "sun.max", "night": "moon.stars",
+        "tonight": "moon.stars", "week": "calendar", "day": "calendar", "date": "calendar", "time": "clock",
+        "hour": "clock", "late": "clock", "coffee": "cup.and.saucer", "tea": "cup.and.saucer", "food": "fork.knife",
+        "eat": "fork.knife", "dinner": "fork.knife", "lunch": "fork.knife", "breakfast": "fork.knife",
+        "drink": "wineglass", "wine": "wineglass", "water": "drop", "home": "house", "house": "house", "car": "car",
+        "drive": "car", "plane": "airplane", "trip": "airplane", "airport": "airplane", "train": "tram", "bus": "bus",
+        "bike": "bicycle", "there": "mappin.and.ellipse", "here": "mappin.and.ellipse", "place": "mappin.and.ellipse",
+        "city": "building.2", "map": "map", "walk": "figure.walk", "go": "figure.walk", "come": "figure.walk",
+        "run": "figure.run", "be": "person", "book": "book", "read": "book", "phone": "phone", "call": "phone",
+        "message": "envelope", "write": "pencil", "love": "heart", "like": "heart", "buy": "cart", "shop": "cart",
+        "money": "dollarsign.circle", "gift": "gift", "birthday": "birthday.cake", "party": "party.popper",
+        "music": "music.note", "song": "music.note", "friend": "person.2", "family": "person.3", "people": "person.2",
+        "dog": "dog", "cat": "cat", "pet": "pawprint", "work": "briefcase", "office": "briefcase",
+        "school": "graduationcap", "learn": "graduationcap", "sleep": "bed.double", "bed": "bed.double",
+        "tired": "zzz", "beach": "beach.umbrella", "sea": "water.waves", "rain": "cloud.rain", "weather": "cloud.sun",
+        "cold": "snowflake", "hot": "flame", "doctor": "cross.case", "sick": "cross.case", "game": "gamecontroller",
+        "play": "gamecontroller", "movie": "film", "photo": "camera", "park": "tree", "tree": "tree",
+        "hello": "hand.wave", "goodbye": "hand.wave", "thanks": "hands.clap", "yes": "hand.thumbsup",
+        "question": "questionmark.bubble", "talk": "bubble.left.and.bubble.right", "happy": "face.smiling",
+        "fast": "hare", "slow": "tortoise", "cook": "frying.pan", "kitchen": "frying.pan", "good": "star",
+    ]
+    static let keys = map.keys.sorted()
+
+    /// The SF Symbol for an English gloss: an exact key wins, then the model's pick, then a star.
+    static func symbol(gloss: String, pick: String) -> String {
+        let g = gloss.lowercased().trimmingCharacters(in: .whitespaces)
+        let name = map[g] ?? map[pick] ?? "star"
+        return UIImage(systemName: name) == nil ? "star" : name
+    }
 }
 
-/// What the model returns. Flat, translation first, so each later field can lean on it.
+/// What the model picks. Tiny on purpose: the translation comes from elsewhere.
 @Generable
-struct LessonDraft: Equatable {
-    @Guide(description: "Natural Spanish translation of the whole English sentence")
-    var spanish: String
-    @Guide(description: "One key noun or adverb from the English sentence")
-    var keyWordEnglish: String
-    @Guide(description: "That word in Spanish, spelled exactly as in the translation")
-    var keyWordSpanish: String
-    @Guide(description: "Two wrong Spanish words of the same kind as the key word", .count(2))
-    var pictureDecoys: [String]
-    @Guide(description: "A picture for the key word", .anyOf(LessonSymbols.all))
-    var symbol: String
-    @Guide(description: "Tip about the key word, at most 12 words, in English")
-    var pictureTip: String
-    @Guide(description: "Two other real Spanish words, not in the translation, not English", .count(2))
-    var tileDecoys: [String]
-    @Guide(description: "Tip about Spanish word order in this sentence, at most 12 words, in English")
-    var buildTip: String
-    @Guide(description: "Tip on when to use this Spanish line, at most 12 words, in English")
-    var finalTip: String
+struct KeyPick: Equatable {
+    @Guide(description: "Number of the Spanish word to teach: a noun, adverb or verb, not an article")
+    var index: Int
+    @Guide(description: "That word's English meaning, one or two words")
+    var gloss: String
+    @Guide(description: "Picture for that meaning", .anyOf(LessonPictures.keys))
+    var picture: String
 }
 
-/// A ready lesson: three cards built from one draft.
+/// A ready lesson: three cards, built in plain code from the Spanish line and the model's pick.
 struct Lesson: Equatable {
     struct Tile: Identifiable, Equatable { let id: Int; let word: String }
 
@@ -54,29 +71,32 @@ struct Lesson: Equatable {
 
     static func strip(_ w: String) -> String { w.trimmingCharacters(in: .punctuationCharacters.union(.whitespaces)) }
 
-    init(english: String, draft d: LessonDraft) {
+    static func words(_ spanish: String) -> [String] {
+        spanish.split(separator: " ").map { strip(String($0)) }.filter { !$0.isEmpty }
+    }
+
+    init(english: String, spanish: String, pick: KeyPick?) {
         self.english = english
-        spanish = d.spanish.trimmingCharacters(in: .whitespacesAndNewlines)
-        symbol = LessonSymbols.all.contains(d.symbol) ? d.symbol : "star"
-        let words = spanish.split(separator: " ").map { Self.strip(String($0)) }.filter { !$0.isEmpty }
+        self.spanish = spanish
+        let words = Self.words(spanish)
         self.words = words
-        // The key word must be in the line. If the model named one that is not, the longest word stands in.
-        let key = Self.strip(d.keyWordSpanish)
-        let hit = words.firstIndex { $0.caseInsensitiveCompare(key) == .orderedSame }
-            ?? words.indices.max { words[$0].count < words[$1].count } ?? 0
-        let answer = words.isEmpty ? key : words[hit]
+        // The model's index if it is a real word; else the longest word.
+        let longest = words.indices.max { words[$0].count < words[$1].count } ?? 0
+        let hit = pick.map { words.indices.contains($0.index) ? $0.index : longest } ?? longest
+        let answer = words.isEmpty ? spanish : words[hit]
         self.answer = answer
         blanked = words.enumerated().map { $0.offset == hit ? nil : $0.element }
-        let lower = Set(words.map { $0.lowercased() })
-        var seen: Set<String> = [answer.lowercased()]
-        let picks = d.pictureDecoys.map(Self.strip).filter { !$0.isEmpty && seen.insert($0.lowercased()).inserted }
-        options = ([answer] + picks.prefix(2)).shuffled()
-        pictureTip = d.pictureTip
-        var used = lower
-        let decoys = d.tileDecoys.map(Self.strip).filter { !$0.isEmpty && used.insert($0.lowercased()).inserted }.prefix(2)
-        tiles = (words + decoys).enumerated().map { Tile(id: $0.offset, word: $0.element) }.shuffled()
-        buildTip = d.buildTip
-        finalTip = d.finalTip
+        let capital = answer.first?.isUppercase == true
+        let picks = SpanishWords.decoys(2, kind: SpanishWords.kind(of: answer), avoid: words)
+            .map { capital ? $0.prefix(1).uppercased() + $0.dropFirst() : $0 }
+        options = ([answer] + picks).shuffled()
+        let gloss = pick?.gloss.trimmingCharacters(in: .whitespaces) ?? ""
+        symbol = LessonPictures.symbol(gloss: gloss, pick: pick?.picture ?? "")
+        pictureTip = gloss.isEmpty ? "\(answer.lowercased()) is the missing word." : "\(answer.lowercased()) means “\(gloss.lowercased())”."
+        let tileDecoys = SpanishWords.decoys(2, kind: .function, avoid: words)
+        tiles = (words + tileDecoys).enumerated().map { Tile(id: $0.offset, word: $0.element) }.shuffled()
+        buildTip = "\(words.count) Spanish words say it all."
+        finalTip = "Send it in Spanish and practise for real."
     }
 }
 
@@ -92,32 +112,93 @@ func physFootprintMB() -> Double {
     return kr == KERN_SUCCESS ? (Double(info.phys_footprint) / 1_048_576 * 10).rounded() / 10 : -1
 }
 
-/// One new on-device session per sentence.
+/// The Foundation Models fallback's answer: the tense first, so the Spanish verb follows it.
+@Generable
+struct SpanishLine {
+    @Guide(description: "Tense of the English sentence", .anyOf(["past", "present", "future"]))
+    var tense: String
+    @Guide(description: "Natural Spanish translation, with the verb in that same tense")
+    var spanish: String
+}
+
+/// English -> Spanish line. Apple's Translation framework when en->es is installed, else Foundation Models.
+enum Translator {
+    static let en = Locale.Language(identifier: "en")
+    static let es = Locale.Language(identifier: "es")
+
+    static let fmInstructions = """
+    Translate English into natural Spanish. First name the English tense. "I'll", "will" and "going to" \
+    are future, and the Spanish verb must be in the future tense too.
+    English: I'll call you tonight. Tense: future. Spanish: Te llamaré esta noche.
+    English: we will be at the beach on Sunday. Tense: future. Spanish: Estaremos en la playa el domingo.
+    """
+
+    /// The Spanish line and which engine made it ("translation" or "fm").
+    static func spanish(_ english: String) async throws -> (String, String) {
+        let status = await LanguageAvailability().status(from: en, to: es)
+        if status == .installed {
+            do {
+                let session = TranslationSession(installedSource: en, target: es)
+                return (try await session.translate(english).targetText, "translation")
+            } catch {
+                try Task.checkCancellation()
+                lingoLog.error("LINGO translation failed, using FM: \(String(describing: error), privacy: .public)")
+            }
+        } else {
+            lingoLog.notice("LINGO translation en->es status=\(String(describing: status), privacy: .public), using FM")
+        }
+        let session = LanguageModelSession(instructions: fmInstructions)
+        let r = try await session.respond(to: "English: \(english)", generating: SpanishLine.self,
+                                          options: GenerationOptions(temperature: 0))
+        return (r.content.spanish, "fm")
+    }
+}
+
+/// One lesson: translate, then a tiny model call picks the key word, then plain code builds the cards.
+@MainActor
 enum LessonGenerator {
     static var isAvailable: Bool { SystemLanguageModel.default.availability == .available }
 
     static let instructions = """
-    You write a tiny Spanish lesson for one English sentence. Translate naturally and keep the English tense \
-    ("I'll" and "will" use the Spanish future). Every decoy is a real Spanish word, never English, \
-    and all decoys differ from each other and from the answer. The symbol pictures the key word.
-    Example 1. English: see you at the beach. spanish: nos vemos en la playa. key word: beach = playa. \
-    picture decoys: casa, tienda. symbol: sun.max. pictureTip: Playa means beach; it is feminine, la playa. \
-    tile decoys: el, mar. buildTip: "En la playa" keeps the same order as "at the beach". \
-    finalTip: A friendly goodbye before a beach day.
-    Example 2. English: we will eat at home. spanish: comeremos en casa. key word: home = casa. \
-    picture decoys: escuela, tienda. symbol: house. pictureTip: Casa means house and home. \
-    tile decoys: comemos, la. buildTip: The future ending -emos already means "we will". \
-    finalTip: Use it to say where dinner happens tonight.
+    You pick one Spanish word to teach from a translated sentence. Prefer the most useful noun, adverb or verb. \
+    Give its English meaning and the closest picture.
     """
+
+    /// A prewarmed session for the next pick, made while the owner types.
+    private static var warm: LanguageModelSession?
+
+    static func prewarm() {
+        guard warm == nil, isAvailable else { return }
+        let s = LanguageModelSession(instructions: instructions)
+        s.prewarm()
+        warm = s
+    }
 
     static func generate(_ sentence: String) async throws -> Lesson {
         let before = physFootprintMB()
-        let start = Date()
-        let session = LanguageModelSession(instructions: instructions)
-        let response = try await session.respond(to: "English sentence: \"\(sentence)\"", generating: LessonDraft.self,
-                                                 options: GenerationOptions(temperature: 0.3))
-        let ms = Int(Date().timeIntervalSince(start) * 1000)
-        lingoLog.notice("LINGO lesson latencyMs=\(ms, privacy: .public) memBeforeMB=\(before, privacy: .public) memAfterMB=\(physFootprintMB(), privacy: .public) es=\(response.content.spanish, privacy: .public)")
-        return Lesson(english: sentence, draft: response.content)
+        let t0 = Date()
+        var (spanish, engine) = try await Translator.spanish(sentence)
+        spanish = spanish.trimmingCharacters(in: .whitespacesAndNewlines)
+        // The owner typed no end mark, so the line gets none either.
+        if let last = sentence.last, !".!?".contains(last), spanish.hasSuffix(".") { spanish.removeLast() }
+        let t1 = Date()
+        try Task.checkCancellation()
+        let words = Lesson.words(spanish)
+        let numbered = words.enumerated().map { "\($0.offset): \($0.element)" }.joined(separator: ", ")
+        let session = warm ?? LanguageModelSession(instructions: instructions)
+        warm = nil
+        var pick: KeyPick?
+        do {
+            pick = try await session.respond(to: "English: \(sentence)\nSpanish words: \(numbered)", generating: KeyPick.self,
+                                             options: GenerationOptions(temperature: 0)).content
+        } catch {
+            try Task.checkCancellation()
+            lingoLog.error("LINGO pick failed, using longest word: \(String(describing: error), privacy: .public)")
+        }
+        let t2 = Date()
+        let lesson = Lesson(english: sentence, spanish: spanish, pick: pick)
+        let ms = { (a: Date, b: Date) in Int(b.timeIntervalSince(a) * 1000) }
+        lingoLog.notice("LINGO lesson engine=\(engine, privacy: .public) translateMs=\(ms(t0, t1), privacy: .public) fmMs=\(ms(t1, t2), privacy: .public) totalMs=\(ms(t0, Date()), privacy: .public) memBeforeMB=\(before, privacy: .public) memAfterMB=\(physFootprintMB(), privacy: .public) es=\(spanish, privacy: .public) key=\(lesson.answer, privacy: .public) gloss=\(pick?.gloss ?? "-", privacy: .public) symbol=\(lesson.symbol, privacy: .public)")
+        return lesson
     }
 }
