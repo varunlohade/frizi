@@ -11,6 +11,7 @@ struct HybridLingoApp: App {
         FirebaseSetup.start()
         #if DEBUG
         if ProcessInfo.processInfo.arguments.contains("-cloudProbe") { CloudProbe.run() }
+        if ProcessInfo.processInfo.arguments.contains("-fzDumpNudge") { Task { await AppState.dumpNudge() } }
         if let v = UserDefaults.standard.object(forKey: "fzForceNoAI") as? String {
             SharedFlags.forceNoAI = v == "1" || v == "YES"
             print("FRIZI_FORCE_NO_AI=\(SharedFlags.forceNoAI)")

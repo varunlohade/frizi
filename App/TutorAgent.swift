@@ -74,8 +74,8 @@ enum TutorAgent {
     You are Tilde, a friendly language tutor inside the Frizi app. You plan the learner's short daily quiz.
     Always use the tools, in this order:
     1. getDeck and getRecentMistakes.
-    2. scheduleReview for each word you are not quizzing today (a date 1 to 7 days ahead; weaker words sooner).
-    3. pickNextLesson with up to 3 words for today: mistakes first, then words due for review, then weak words.
+    2. pickNextLesson with up to 3 words for today: mistakes first, then words due for review, then weak words.
+    3. scheduleReview only for words you are NOT quizzing today (a date 1 to 7 days ahead; weaker words sooner).
     4. setDailyPlan with those words, one exercise per word ("translate" = read the target sentence and answer in
        English; "build" = build the target-language sentence from English; use "build" only for strength 3 or more),
        a nudge (one kind line, max 12 words, names one of today's words) and a difficulty
@@ -102,18 +102,31 @@ enum TutorAgent {
 
     static var currentRun = ""
     private static var planTask: Task<DailyPlan?, Never>?
+    /// Runs go one at a time: each tool call is logged under the run that made it, and the pacer sees one session.
+    private static var queue: Task<Void, Never>?
 
     private static func session(instructions: String, tools: [any FoundationModels.Tool]) -> GenerativeModelSession {
         FirebaseAI.firebaseAI(backend: .googleAI()).generativeModelSession(model: AIRouter.model(for: .tutor), tools: tools, instructions: instructions)
     }
 
     private static func run(_ kind: String, prompt: String, instructions: String, tools: [any FoundationModels.Tool]) async throws -> AIAnswer {
+        let previous = queue
+        let mine = Task { () async throws -> AIAnswer in
+            await previous?.value
+            return try await runNow(kind, prompt: prompt, instructions: instructions, tools: tools)
+        }
+        queue = Task { _ = await mine.result }
+        return try await mine.value
+    }
+
+    private static func runNow(_ kind: String, prompt: String, instructions: String, tools: [any FoundationModels.Tool]) async throws -> AIAnswer {
         guard FirebaseSetup.isConfigured else { throw AIRouter.RouterError.firebaseNotConfigured }
         let run = "\(kind)-\(UUID().uuidString.prefix(4))"
         currentRun = run
         TutorLog.add(TutorLogEntry(run: run, tool: "start", args: kind, result: prompt))
         do {
-            let r = try await session(instructions: instructions, tools: tools).respond(to: prompt)
+            // A tool-calling run makes about 5 requests; the pacer keeps the session under Gemini's rate limit.
+            let r = try await AIRouter.paced(cost: 5) { try await session(instructions: instructions, tools: tools).respond(to: prompt) }
             let v = r.rawResponse.modelVersion
             let answer = AIAnswer(text: r.content, source: InferenceSource(modelVersion: v), modelVersion: v)
             TutorLog.add(TutorLogEntry(run: run, tool: "done", args: "model=\(v)", result: r.content))
@@ -317,6 +330,13 @@ struct SetDailyPlanTool: FoundationModels.Tool {
         guard !pairs.isEmpty else { return await TutorAgent.log(name, args, "Error: none of these words are in the deck.") }
         DailyPlan(day: AppState.dayKey(), words: pairs.map(\.0), exercises: pairs.map { $0.1 == "build" ? "build" : "translate" },
                   nudge: arguments.nudge, difficulty: arguments.difficulty, language: language).save()
-        return await TutorAgent.log(name, args, "Plan saved: \(pairs.map(\.0).joined(separator: ", ")).")
+        // A word in today's quiz is due today: undo any later review the model set for it in this run.
+        var moved: [String] = []
+        let today = Calendar.current.startOfDay(for: Date())
+        for w in pairs.map(\.0) {
+            DeckStore.update(w) { if let r = $0.reviewAt, r > today { $0.reviewAt = nil; moved.append(w) } }
+        }
+        let note = moved.isEmpty ? "" : " Due today, not later: \(moved.joined(separator: ", "))."
+        return await TutorAgent.log(name, args, "Plan saved: \(pairs.map(\.0).joined(separator: ", ")).\(note)")
     }
 }

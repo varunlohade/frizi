@@ -1,0 +1,5 @@
+LINGO keyboard viewDidLoad available=false memMB=18.000000
+LINGO keyboard viewDidLoad available=false memMB=18.100000
+LINGO keyboard viewDidLoad available=false memMB=18.200000
+LINGO keyboard viewDidLoad available=true memMB=14.200000
+LINGO lesson engine=firebase-cloud ... memBeforeMB=50.800000 memMB=50.000000

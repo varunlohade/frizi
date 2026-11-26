@@ -132,6 +132,25 @@ final class AppState: ObservableObject {
         try? await center.add(request)
     }
 
+    /// Profile toggle off: the daily nudge is removed.
+    func turnOffNudges() {
+        nudgesOn = false
+        UNUserNotificationCenter.current().removePendingNotificationRequests(withIdentifiers: ["fz.nudge"])
+    }
+
+    #if DEBUG
+    /// Launch argument "-fzDumpNudge": writes the pending nudge (time and text) to nudge-pending.txt in the App Group.
+    static func dumpNudge() async {
+        let pending = await UNUserNotificationCenter.current().pendingNotificationRequests()
+        let lines = pending.map { r in
+            let t = (r.trigger as? UNCalendarNotificationTrigger)?.dateComponents
+            return "\(r.identifier) at \(t?.hour ?? -1):\(String(format: "%02d", t?.minute ?? 0)) body=\(r.content.body)"
+        }
+        let url = DeckStore.url.deletingLastPathComponent().appendingPathComponent("nudge-pending.txt")
+        try? (lines.isEmpty ? "none" : lines.joined(separator: "\n")).write(to: url, atomically: true, encoding: .utf8)
+    }
+    #endif
+
     /// Nudge text: the Tutor agent's line for today, else one built from the real deck.
     var nudgeCopy: String {
         if let n = DailyPlan.load(language: language.code)?.nudge, !n.isEmpty { return n }

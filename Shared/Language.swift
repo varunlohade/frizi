@@ -32,6 +32,10 @@ struct Language: Equatable, Identifiable {
     var lateExample: String {
         switch code { case "ko": "늦을 것 같아요!"; case "zh": "我要迟到了！"; case "ja": "遅れそう！"; default: "¡Llego tarde!" }
     }
+    /// The grade title for a right answer, in the target language.
+    var praise: String {
+        switch code { case "ko": "잘했어요!"; case "zh": "太棒了！"; case "ja": "よくできました！"; default: "¡Muy bien!" }
+    }
     var nl: NLLanguage {
         switch code { case "ko": .korean; case "zh": .simplifiedChinese; case "ja": .japanese; default: .spanish }
     }

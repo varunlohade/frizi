@@ -1,0 +1,14 @@
+=== testHomeLearn
+LINGO learned: Necesito café antes de la reunión · saved: el café
+Test Case '-[HybridLingoUITests.FinalPassUITests testHomeLearn]' passed (12.411 seconds).
+=== testNudge
+Test Case '-[HybridLingoUITests.FinalPassUITests testNudge]' passed (16.980 seconds).
+=== testQuizEachLanguage
+Test Case '-[HybridLingoUITests.FinalPassUITests testQuizEachLanguage]' passed (18.194 seconds).
+=== testLargeType
+Test Case '-[HybridLingoUITests.FinalPassUITests testLargeType]' passed (17.687 seconds).
+=== testScreens
+Test Case '-[HybridLingoUITests.FinalPassUITests testScreens]' passed (99.074 seconds).
+LINGO learned: Necesito café antes de la reunión · saved: el café
+Test Case '-[HybridLingoUITests.FinalPassUITests testHomeLearn]' passed (28.488 seconds).
+Test Case '-[HybridLingoUITests.FinalPassUITests testLargeType]' passed (21.816 seconds).

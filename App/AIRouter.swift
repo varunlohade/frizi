@@ -59,7 +59,7 @@ enum AIRouter {
     static func respond(_ route: AIRoute, to prompt: String, instructions: String? = nil) async throws -> AIAnswer {
         guard FirebaseSetup.isConfigured else { throw RouterError.firebaseNotConfigured }
         let session = ai.generativeModelSession(model: model(for: route), instructions: instructions)
-        let response = try await session.respond(to: prompt)
+        let response = try await paced(cost: 1) { try await session.respond(to: prompt) }
         let version = response.rawResponse.modelVersion
         return AIAnswer(text: response.content, source: InferenceSource(modelVersion: version), modelVersion: version)
     }
@@ -68,7 +68,7 @@ enum AIRouter {
     static func respondCloud(to prompt: String, instructions: String? = nil) async throws -> AIAnswer {
         guard FirebaseSetup.isConfigured else { throw RouterError.firebaseNotConfigured }
         let session = ai.generativeModelSession(model: ai.geminiModel(name: cloudModelName), instructions: instructions)
-        let response = try await session.respond(to: prompt)
+        let response = try await paced(cost: 1) { try await session.respond(to: prompt) }
         let version = response.rawResponse.modelVersion
         return AIAnswer(text: response.content, source: InferenceSource(modelVersion: version), modelVersion: version)
     }
@@ -97,6 +97,50 @@ enum AIRouter {
     }
 
     enum RouterError: Error { case firebaseNotConfigured }
+
+    /// Client-side pacing for cloud calls: a request budget per minute (under Gemini's free-tier 15), and on a
+    /// 429 a wait (the server's "retry in" time, else 4 s, 8 s) and up to two retries.
+    static func paced<T>(cost: Int, _ op: () async throws -> T) async throws -> T {
+        var attempt = 0
+        while true {
+            await CloudPacer.shared.reserve(cost)
+            do { return try await op() } catch {
+                let text = String(describing: error)
+                guard attempt < 2, text.contains("httpResponseCode: 429") else { throw error }
+                let wait = min(20, retryAfter(text) ?? 4 * pow(2, Double(attempt)))
+                print("FRIZI_PACE 429, retry \(attempt + 1) in \(Int(wait)) s")
+                try? await Task.sleep(for: .seconds(wait))
+                attempt += 1
+            }
+        }
+    }
+
+    private static func retryAfter(_ text: String) -> Double? {
+        guard let r = text.range(of: "retry in ") else { return nil }
+        return Double(text[r.upperBound...].prefix { $0.isNumber || $0 == "." })
+    }
+}
+
+/// Counts cloud requests in the last minute and waits when the next one would go over the budget.
+actor CloudPacer {
+    static let shared = CloudPacer()
+    private let perMinute = 12
+    private var stamps: [Date] = []
+
+    func reserve(_ cost: Int) async {
+        while true {
+            let now = Date()
+            stamps = stamps.filter { now.timeIntervalSince($0) < 60 }
+            if stamps.count + cost <= perMinute || stamps.isEmpty {
+                stamps += Array(repeating: now, count: cost)
+                return
+            }
+            let oldest = stamps[min(stamps.count - 1, stamps.count + cost - perMinute - 1)]
+            let wait = max(0.5, 60.5 - now.timeIntervalSince(oldest))
+            print("FRIZI_PACE waiting \(Int(wait)) s (\(stamps.count) requests in the last minute)")
+            try? await Task.sleep(for: .seconds(wait))
+        }
+    }
 }
 
 /// Route 5: grade one quiz answer.

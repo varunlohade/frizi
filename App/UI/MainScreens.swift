@@ -93,22 +93,14 @@ struct HomeScreen: View {
                     }
                     QuizHeroCard(words: plan?.words.count ?? min(3, app.words.count), goal: app.goalMinutes, done: app.quizDoneToday,
                                  difficulty: plan?.difficulty, start: startQuiz).padding(.top, 16)
-                    DailyCard(app: app).padding(.top, 12)
-                    HStack(alignment: .firstTextBaseline, spacing: 10) {
-                        Text("Your deck").font(FZ.font(17, .heavy)).foregroundStyle(FZ.C.ink)
-                        Text(plural(app.words.count, "word")).font(FZ.T.caption).foregroundStyle(FZ.C.ink3)
-                        Spacer()
-                        Button("See all") { open(.deck) }.font(FZ.font(17, .heavy)).foregroundStyle(FZ.C.cobalt)
-                            .accessibilityIdentifier("home.seeall")
-                    }
-                    .padding(.top, 24)
-                    if app.words.isEmpty {
-                        EmptyDeck(tryDemo: app.startDemo).padding(.top, 10)
+                    // On phones shorter than 900 pt (SE, standard) the deck comes before the goal card, so the first
+                    // word card is fully visible above the prompt bar without scrolling.
+                    if Self.compact {
+                        deckSection
+                        DailyCard(app: app).padding(.top, 16)
                     } else {
-                        HStack(spacing: 10) {
-                            ForEach(app.words.prefix(3)) { w in WordCard(word: w, compact: true) }
-                        }
-                        .padding(.top, 10)
+                        DailyCard(app: app).padding(.top, 12)
+                        deckSection
                     }
                 }
                 .padding(.horizontal, FZ.gutter)
@@ -134,6 +126,27 @@ struct HomeScreen: View {
             app.reloadDeck()
             if plan != nil, app.nudgesOn { await app.turnOnNudges() }
         }
+    }
+
+    static var compact: Bool { UIScreen.main.bounds.height < 900 }
+
+    @ViewBuilder private var deckSection: some View {
+            HStack(alignment: .firstTextBaseline, spacing: 10) {
+                Text("Your deck").font(FZ.font(17, .heavy)).foregroundStyle(FZ.C.ink)
+                Text(plural(app.words.count, "word")).font(FZ.T.caption).foregroundStyle(FZ.C.ink3)
+                Spacer()
+                Button("See all") { open(.deck) }.font(FZ.font(17, .heavy)).foregroundStyle(FZ.C.cobalt)
+                    .accessibilityIdentifier("home.seeall")
+            }
+            .padding(.top, 24)
+            if app.words.isEmpty {
+                EmptyDeck(tryDemo: app.startDemo).padding(.top, 10)
+            } else {
+                HStack(spacing: 10) {
+                    ForEach(app.words.prefix(3)) { w in WordCard(word: w, compact: true) }
+                }
+                .padding(.top, 10)
+            }
     }
 
     private func statChip(_ icon: String, _ variant: String, _ value: String, _ ink: Color, _ bg: Color) -> some View {
@@ -183,7 +196,7 @@ struct QuizHeroCard: View {
             .padding(20)
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         }
-        .frame(minHeight: 218)
+        .frame(minHeight: UIScreen.main.bounds.height < 700 ? 196 : 218)
         .shadow(color: FZ.C.cobalt.opacity(0.25), radius: 8, y: 8)
     }
     private func pill(_ t: String) -> some View {
@@ -513,12 +526,23 @@ struct GroupRow<Trailing: View>: View {
     let label: String
     @ViewBuilder var trailing: Trailing
     var last = false
+    @Environment(\.dynamicTypeSize) private var typeSize
     var body: some View {
         HStack(spacing: 14) {
             IconBox(name: icon, variant: variant, bg: tint, box: 40, icon: 22, radius: 12)
-            Text(label).font(FZ.T.bodyBold).foregroundStyle(FZ.C.ink).lineLimit(1).minimumScaleFactor(0.85).layoutPriority(1)
-            Spacer(minLength: 4)
-            trailing
+            // At accessibility text sizes the label and its value stack, so neither is cut.
+            if typeSize.isAccessibilitySize {
+                VStack(alignment: .leading, spacing: 4) {
+                    Text(label).font(FZ.T.bodyBold).foregroundStyle(FZ.C.ink).fixedSize(horizontal: false, vertical: true)
+                    trailing
+                }
+                .padding(.vertical, 8)
+                Spacer(minLength: 0)
+            } else {
+                Text(label).font(FZ.T.bodyBold).foregroundStyle(FZ.C.ink).lineLimit(1).minimumScaleFactor(0.85).layoutPriority(1)
+                Spacer(minLength: 4)
+                trailing
+            }
         }
         .frame(minHeight: 54)
         .overlay(alignment: .bottom) { if !last { Rectangle().fill(Color(hex: 0xEEF0F5)).frame(height: 1).padding(.leading, 54) } }
@@ -573,7 +597,10 @@ struct ProfileScreen: View {
                     group("Learning") {
                         GroupRow(icon: "clock", variant: "tang", tint: FZ.C.tangerineTint, label: "Daily goal", value: "\(app.goalMinutes) min", chevron: true)
                         GroupRow(icon: "bell", variant: "tang", tint: FZ.C.tangerineTint, label: "Nudge at \(app.nudgeLabel)") {
-                            AnyView(Toggle("", isOn: $app.nudgesOn).labelsHidden().tint(FZ.C.cobalt))
+                            // On: asks for permission and schedules the nudge (the agent's line when there is a plan).
+                            AnyView(Toggle("", isOn: Binding(get: { app.nudgesOn }, set: { on in
+                                if on { Task { await app.turnOnNudges() } } else { app.turnOffNudges() }
+                            })).labelsHidden().tint(FZ.C.cobalt).accessibilityIdentifier("profile.nudge"))
                         }
                         GroupRow(icon: "globe", tint: FZ.C.ice, label: "Language") {
                             AnyView(Menu {

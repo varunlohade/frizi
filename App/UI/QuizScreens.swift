@@ -96,6 +96,8 @@ struct QuizFlow: View {
                         .font(FZ.font(14, .heavy)).foregroundStyle(FZ.C.cobalt)
                 }
                 .frame(maxWidth: .infinity).padding(.top, 18)
+                // After grading the hint is moot, and on a right answer Tilde rises over this row.
+                .opacity(grade == nil ? 1 : 0)
             } cta: {
                 Button(grading ? "Checking…" : "Check") { check() }
                     .buttonStyle(PillButtonStyle(kind: picked.isEmpty ? .off : .primary))
@@ -104,7 +106,7 @@ struct QuizFlow: View {
             }
             if let g = grade {
                 GradeSheet(grade: g, expected: q.isBuild ? q.target : q.english, deckCount: app.deck.count, last: index + 1 == questions.count,
-                           tutorNote: tutorNote, explaining: explaining, next: advance)
+                           tutorNote: tutorNote, explaining: explaining, language: Language(code: q.lang), next: advance)
                     .transition(.move(edge: .bottom))
             }
         }
@@ -212,6 +214,7 @@ struct GradeSheet: View {
     let last: Bool
     var tutorNote: AIAnswer? = nil
     var explaining = false
+    var language = Language(code: "es")
     let next: () -> Void
     @State private var risen = false
     @State private var puff = 0
@@ -221,7 +224,7 @@ struct GradeSheet: View {
         let ink = grade.correct ? FZ.C.cobaltDeep : FZ.C.coral
         VStack(alignment: .leading, spacing: 10) {
             HStack(spacing: 10) {
-                Text(grade.correct ? "¡Muy bien!" : "Not quite").font(FZ.T.title).foregroundStyle(ink)
+                Text(grade.correct ? language.praise : "Not quite").font(FZ.T.title).foregroundStyle(ink)
                 SourceBadge(source: grade.source)
                 Spacer()
             }
