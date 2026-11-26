@@ -1,0 +1,15 @@
+{
+ "images": [
+  {
+   "idiom": "universal",
+   "filename": "icon.clock.cloud.pdf"
+  }
+ ],
+ "info": {
+  "author": "xcode",
+  "version": 1
+ },
+ "properties": {
+  "preserves-vector-representation": true
+ }
+}

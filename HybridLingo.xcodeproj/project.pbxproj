@@ -7,16 +7,21 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
+		038E6CF4E4FAB1E88126B7E8 /* FirebaseAuth in Frameworks */ = {isa = PBXBuildFile; productRef = 494B451666F5879B3E37532C /* FirebaseAuth */; };
 		13A78337172A1C01136FBEBF /* LessonPanel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 77089D3F11FE3094A29422EE /* LessonPanel.swift */; };
+		19EFAA8DAD5BCAB0BB1065AE /* FirebaseAILogic in Frameworks */ = {isa = PBXBuildFile; productRef = 7F7BD4684F88B4ACECC400BC /* FirebaseAILogic */; };
+		1FEFB8F7F0A83C1DB2AC10DD /* FirebaseAppCheck in Frameworks */ = {isa = PBXBuildFile; productRef = C74B809FA17975DD45283E3C /* FirebaseAppCheck */; };
 		21107A57634445F58E70F539 /* Lesson.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2097A40034E3D70204FE2C65 /* Lesson.swift */; };
 		21A144A5737A3691B96ED8F7 /* LessonFlowUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 43FF2D18308790A6BB02FCC8 /* LessonFlowUITests.swift */; };
 		2C28DDC4713BAA3E377A81D1 /* Mascot.swift in Sources */ = {isa = PBXBuildFile; fileRef = 35DAE35BACD214ABC9D809D7 /* Mascot.swift */; };
 		33B7CDF3DC175988AE418382 /* SystemKeyboard.swift in Sources */ = {isa = PBXBuildFile; fileRef = 155D895667B82568D113DCE7 /* SystemKeyboard.swift */; };
 		3B705FA5E8C8BE45F75D220C /* SpanishWords.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4C6B7CF5DAB7F547AD9994C7 /* SpanishWords.swift */; };
+		49AD4EE43A71BEED5F4D2431 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = F08263FEE70F9B487EBCAD0A /* Assets.xcassets */; };
 		4D125A83E43668C9818B2FC3 /* KeyboardView.swift in Sources */ = {isa = PBXBuildFile; fileRef = FDD21744DE5CFD04CD474969 /* KeyboardView.swift */; };
 		4EC97A49698CDF10820525C4 /* Lesson.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2097A40034E3D70204FE2C65 /* Lesson.swift */; };
 		58210AE5E1EAEBA31085206C /* SystemKeyboard.swift in Sources */ = {isa = PBXBuildFile; fileRef = 155D895667B82568D113DCE7 /* SystemKeyboard.swift */; };
 		59F96071481139FA417666C1 /* Theme.swift in Sources */ = {isa = PBXBuildFile; fileRef = A025746406DD4E475279B136 /* Theme.swift */; };
+		654A47C805E7BF49FF9F106A /* FirebaseSetup.swift in Sources */ = {isa = PBXBuildFile; fileRef = C982D821B405BF3525240255 /* FirebaseSetup.swift */; };
 		65695F0548E2C98C3DB3412B /* Mascot.swift in Sources */ = {isa = PBXBuildFile; fileRef = 35DAE35BACD214ABC9D809D7 /* Mascot.swift */; };
 		668E81295167AF3D115B5F78 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = CEE6C5FBC8ECF919156DE4AF /* Assets.xcassets */; };
 		6BEBAA54D931123A8D24C03B /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = CEE6C5FBC8ECF919156DE4AF /* Assets.xcassets */; };
@@ -27,7 +32,9 @@
 		A1898219F74E484271E69EFB /* LingoKeyboard.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = 36507C52582AACB8B5E5A3A4 /* LingoKeyboard.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 		BFCC7918F808EC652C77CA30 /* LessonPanel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 77089D3F11FE3094A29422EE /* LessonPanel.swift */; };
 		C0AEF55B62825BA030861E24 /* KeyboardModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = D0E3EEDE2839EE7721A61274 /* KeyboardModel.swift */; };
+		C66126F8DC75146820D4B7FE /* AIRouter.swift in Sources */ = {isa = PBXBuildFile; fileRef = 38FBD3B53FD8EFAA14612064 /* AIRouter.swift */; };
 		DB7C9602B957AC42207AC99B /* KeyboardModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = D0E3EEDE2839EE7721A61274 /* KeyboardModel.swift */; };
+		DDAC7D87C3CF401326780E37 /* GoogleService-Info.plist in Resources */ = {isa = PBXBuildFile; fileRef = 66266D0A70AD8C4678E5287F /* GoogleService-Info.plist */; };
 		FFADCBC3BAC6CA4C71576B31 /* KeyboardViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 36226BD594AE7BC7826EF3C6 /* KeyboardViewController.swift */; };
 /* End PBXBuildFile section */
 
@@ -64,29 +71,49 @@
 
 /* Begin PBXFileReference section */
 		04628C0331D98F577AC4F5B3 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist; path = Info.plist; sourceTree = "<group>"; };
+		0A618040D0FC1B5D6F63CCD5 /* Frizi.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = Frizi.entitlements; sourceTree = "<group>"; };
 		155D895667B82568D113DCE7 /* SystemKeyboard.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SystemKeyboard.swift; sourceTree = "<group>"; };
 		2097A40034E3D70204FE2C65 /* Lesson.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Lesson.swift; sourceTree = "<group>"; };
 		35DAE35BACD214ABC9D809D7 /* Mascot.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Mascot.swift; sourceTree = "<group>"; };
 		36226BD594AE7BC7826EF3C6 /* KeyboardViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = KeyboardViewController.swift; sourceTree = "<group>"; };
 		36507C52582AACB8B5E5A3A4 /* LingoKeyboard.appex */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = "wrapper.app-extension"; path = LingoKeyboard.appex; sourceTree = BUILT_PRODUCTS_DIR; };
+		38FBD3B53FD8EFAA14612064 /* AIRouter.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AIRouter.swift; sourceTree = "<group>"; };
 		4347B776BCE3E620613E60E2 /* HybridLingoApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HybridLingoApp.swift; sourceTree = "<group>"; };
 		43FF2D18308790A6BB02FCC8 /* LessonFlowUITests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LessonFlowUITests.swift; sourceTree = "<group>"; };
 		4C6B7CF5DAB7F547AD9994C7 /* SpanishWords.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SpanishWords.swift; sourceTree = "<group>"; };
 		5EE1346950FE88F9BFC54FCC /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist; path = Info.plist; sourceTree = "<group>"; };
+		66266D0A70AD8C4678E5287F /* GoogleService-Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist; path = "GoogleService-Info.plist"; sourceTree = "<group>"; };
 		6F66C216B03E54E46996D3F6 /* HybridLingo.app */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.application; path = HybridLingo.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		767022A4B301BD22225B922F /* Keyboard.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = Keyboard.entitlements; sourceTree = "<group>"; };
 		77089D3F11FE3094A29422EE /* LessonPanel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LessonPanel.swift; sourceTree = "<group>"; };
 		A025746406DD4E475279B136 /* Theme.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Theme.swift; sourceTree = "<group>"; };
+		C982D821B405BF3525240255 /* FirebaseSetup.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FirebaseSetup.swift; sourceTree = "<group>"; };
 		CEE6C5FBC8ECF919156DE4AF /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
 		D0E3EEDE2839EE7721A61274 /* KeyboardModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = KeyboardModel.swift; sourceTree = "<group>"; };
 		ECECDC8CE7B239A85D2914BD /* HybridLingoUITests.xctest */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.cfbundle; path = HybridLingoUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+		F08263FEE70F9B487EBCAD0A /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
 		FDD21744DE5CFD04CD474969 /* KeyboardView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = KeyboardView.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
+
+/* Begin PBXFrameworksBuildPhase section */
+		3319CC247783214DAD9D49EA /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				19EFAA8DAD5BCAB0BB1065AE /* FirebaseAILogic in Frameworks */,
+				1FEFB8F7F0A83C1DB2AC10DD /* FirebaseAppCheck in Frameworks */,
+				038E6CF4E4FAB1E88126B7E8 /* FirebaseAuth in Frameworks */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXFrameworksBuildPhase section */
 
 /* Begin PBXGroup section */
 		061743BD55006BA4CE89906B /* Keyboard */ = {
 			isa = PBXGroup;
 			children = (
 				5EE1346950FE88F9BFC54FCC /* Info.plist */,
+				767022A4B301BD22225B922F /* Keyboard.entitlements */,
 				36226BD594AE7BC7826EF3C6 /* KeyboardViewController.swift */,
 			);
 			path = Keyboard;
@@ -114,6 +141,7 @@
 			isa = PBXGroup;
 			children = (
 				670AB3F7CA51A746F1499631 /* App */,
+				9FE69B7EE31B1379900E4D2F /* config */,
 				061743BD55006BA4CE89906B /* Keyboard */,
 				E72C341823722165F5B53ECC /* Shared */,
 				1C4498642E322BFA6865382D /* UITests */,
@@ -124,10 +152,22 @@
 		670AB3F7CA51A746F1499631 /* App */ = {
 			isa = PBXGroup;
 			children = (
+				38FBD3B53FD8EFAA14612064 /* AIRouter.swift */,
+				F08263FEE70F9B487EBCAD0A /* Assets.xcassets */,
+				C982D821B405BF3525240255 /* FirebaseSetup.swift */,
+				0A618040D0FC1B5D6F63CCD5 /* Frizi.entitlements */,
 				4347B776BCE3E620613E60E2 /* HybridLingoApp.swift */,
 				04628C0331D98F577AC4F5B3 /* Info.plist */,
 			);
 			path = App;
+			sourceTree = "<group>";
+		};
+		9FE69B7EE31B1379900E4D2F /* config */ = {
+			isa = PBXGroup;
+			children = (
+				66266D0A70AD8C4678E5287F /* GoogleService-Info.plist */,
+			);
+			path = config;
 			sourceTree = "<group>";
 		};
 		E72C341823722165F5B53ECC /* Shared */ = {
@@ -173,6 +213,7 @@
 			buildPhases = (
 				01FC19FFC899D218D622E8BE /* Sources */,
 				A0F82C895684D844EAA54EDB /* Resources */,
+				3319CC247783214DAD9D49EA /* Frameworks */,
 				AAE65B0E0A9AF4F306EF078D /* Embed Foundation Extensions */,
 			);
 			buildRules = (
@@ -182,6 +223,9 @@
 			);
 			name = HybridLingo;
 			packageProductDependencies = (
+				7F7BD4684F88B4ACECC400BC /* FirebaseAILogic */,
+				C74B809FA17975DD45283E3C /* FirebaseAppCheck */,
+				494B451666F5879B3E37532C /* FirebaseAuth */,
 			);
 			productName = HybridLingo;
 			productReference = 6F66C216B03E54E46996D3F6 /* HybridLingo.app */;
@@ -235,6 +279,9 @@
 			);
 			mainGroup = 5D786485A5C599F7CBD04B0C;
 			minimizedProjectReferenceProxies = 1;
+			packageReferences = (
+				518DACD0BAAFD8DB2587E0A9 /* XCRemoteSwiftPackageReference "firebase-ios-sdk" */,
+			);
 			preferredProjectObjectVersion = 77;
 			productRefGroup = 28C8E4DEA33E628475761FA2 /* Products */;
 			projectDirPath = "";
@@ -252,7 +299,9 @@
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				49AD4EE43A71BEED5F4D2431 /* Assets.xcassets in Resources */,
 				668E81295167AF3D115B5F78 /* Assets.xcassets in Resources */,
+				DDAC7D87C3CF401326780E37 /* GoogleService-Info.plist in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -271,6 +320,8 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				C66126F8DC75146820D4B7FE /* AIRouter.swift in Sources */,
+				654A47C805E7BF49FF9F106A /* FirebaseSetup.swift in Sources */,
 				8721F771892719097136342D /* HybridLingoApp.swift in Sources */,
 				DB7C9602B957AC42207AC99B /* KeyboardModel.swift in Sources */,
 				7403C98C058DF73864C0FF73 /* KeyboardView.swift in Sources */,
@@ -326,7 +377,8 @@
 		2AB63221FB88F899BD7F3BCE /* Debug */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
-				ASSETCATALOG_COMPILER_APPICON_NAME = "";
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CODE_SIGN_ENTITLEMENTS = App/Frizi.entitlements;
 				CODE_SIGN_IDENTITY = "iPhone Developer";
 				INFOPLIST_FILE = App/Info.plist;
 				LD_RUNPATH_SEARCH_PATHS = (
@@ -342,7 +394,8 @@
 		2D95787194E9121E00D36A8A /* Release */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
-				ASSETCATALOG_COMPILER_APPICON_NAME = "";
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CODE_SIGN_ENTITLEMENTS = App/Frizi.entitlements;
 				CODE_SIGN_IDENTITY = "iPhone Developer";
 				INFOPLIST_FILE = App/Info.plist;
 				LD_RUNPATH_SEARCH_PATHS = (
@@ -392,6 +445,7 @@
 		7E6B0229FB1DB6AA5117C37F /* Release */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
+				CODE_SIGN_ENTITLEMENTS = Keyboard/Keyboard.entitlements;
 				INFOPLIST_FILE = Keyboard/Info.plist;
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
@@ -475,6 +529,7 @@
 		982E88A5C990E8E7B73DDA91 /* Debug */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
+				CODE_SIGN_ENTITLEMENTS = Keyboard/Keyboard.entitlements;
 				INFOPLIST_FILE = Keyboard/Info.plist;
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
@@ -588,6 +643,35 @@
 			defaultConfigurationName = Debug;
 		};
 /* End XCConfigurationList section */
+
+/* Begin XCRemoteSwiftPackageReference section */
+		518DACD0BAAFD8DB2587E0A9 /* XCRemoteSwiftPackageReference "firebase-ios-sdk" */ = {
+			isa = XCRemoteSwiftPackageReference;
+			repositoryURL = "https://github.com/firebase/firebase-ios-sdk";
+			requirement = {
+				kind = upToNextMajorVersion;
+				minimumVersion = 12.13.0;
+			};
+		};
+/* End XCRemoteSwiftPackageReference section */
+
+/* Begin XCSwiftPackageProductDependency section */
+		494B451666F5879B3E37532C /* FirebaseAuth */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = 518DACD0BAAFD8DB2587E0A9 /* XCRemoteSwiftPackageReference "firebase-ios-sdk" */;
+			productName = FirebaseAuth;
+		};
+		7F7BD4684F88B4ACECC400BC /* FirebaseAILogic */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = 518DACD0BAAFD8DB2587E0A9 /* XCRemoteSwiftPackageReference "firebase-ios-sdk" */;
+			productName = FirebaseAILogic;
+		};
+		C74B809FA17975DD45283E3C /* FirebaseAppCheck */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = 518DACD0BAAFD8DB2587E0A9 /* XCRemoteSwiftPackageReference "firebase-ios-sdk" */;
+			productName = FirebaseAppCheck;
+		};
+/* End XCSwiftPackageProductDependency section */
 	};
 	rootObject = 2E9FED516A95E80E5D33790C /* Project object */;
 }

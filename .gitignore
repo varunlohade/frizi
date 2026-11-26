@@ -2,3 +2,5 @@ build/
 *.xcodeproj/xcuserdata/
 .DS_Store
 demo/*.mp4
+config/GoogleService-Info.plist
+config/appcheck-debug-token.txt

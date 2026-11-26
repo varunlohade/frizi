@@ -2,6 +2,13 @@ import SwiftUI
 
 @main
 struct HybridLingoApp: App {
+    init() {
+        FirebaseSetup.start()
+        #if DEBUG
+        if ProcessInfo.processInfo.arguments.contains("-cloudProbe") { CloudProbe.run() }
+        #endif
+    }
+
     var body: some Scene {
         WindowGroup {
             if ProcessInfo.processInfo.arguments.contains("-mascotSheet") {
