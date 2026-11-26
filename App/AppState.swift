@@ -65,6 +65,9 @@ final class AppState: ObservableObject {
     func reloadDeck() { reload() }
 
     var stats: ProgressStats { ProgressStats(events: events) }
+
+    /// The deck in the chosen language (the store keeps every language).
+    var words: [SavedWord] { deck.filter { ($0.lang ?? "es") == language.code } }
     var quizDoneToday: Bool { stats.quizDoneToday }
     var streak: Int { stats.streak }
     var totalXP: Int { stats.totalXP }
@@ -125,8 +128,8 @@ final class AppState: ObservableObject {
 
     /// Nudge text from the real deck.
     var nudgeCopy: String {
-        if let w = deck.first(where: { $0.strength < 4 }) ?? deck.first {
-            let more = max(0, deck.filter { $0.strength < 4 }.count - 1)
+        if let w = words.first(where: { $0.strength < 4 }) ?? words.first {
+            let more = max(0, words.filter { $0.strength < 4 }.count - 1)
             return "Review “\(w.es)”\(more > 0 ? " and \(more) more" : ""). \(goalMinutes) minutes is enough."
         }
         return "\(goalMinutes) minutes today. Type in any app and tap Teach me this."

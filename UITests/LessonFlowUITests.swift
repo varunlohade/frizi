@@ -71,10 +71,10 @@ final class LessonFlowUITests: XCTestCase {
     }
 
     /// Launches the app on the Try-it screen with the cloud test flags.
-    private func launchTryIt(forceNoAI: Bool, failCloud: Bool = false) -> (XCUIApplication, XCUIElement) {
+    private func launchTryIt(forceNoAI: Bool, failCloud: Bool = false, language: String = "es") -> (XCUIApplication, XCUIElement) {
         let app = XCUIApplication()
         app.launchArguments = ["-fzScreen", "10", "-fzForceNoAI", forceNoAI ? "1" : "0", "-fzCloudConsent", "1", "-fzEmptyTry",
-                               "-fzFailCloud", failCloud ? "1" : "0", "-fzChipsPerHour", "unlimited"]
+                               "-fzFailCloud", failCloud ? "1" : "0", "-fzChipsPerHour", "unlimited", "-fzLanguage", language]
         if let t = ProcessInfo.processInfo.environment["AppCheckDebugToken"] { app.launchEnvironment["AppCheckDebugToken"] = t }
         app.launch()
         let field = el(app, "tryit.field")
@@ -116,6 +116,16 @@ final class LessonFlowUITests: XCTestCase {
         enableKeyboardInSettings()
         let (app, field) = launchTryIt(forceNoAI: false)
         runLesson(app, field, prefix: "device-", source: nil)
+    }
+
+    /// Korean, Chinese and Japanese: the same sentence, a cloud lesson each, with tiles and readings.
+    func testLanguages() throws {
+        enableKeyboardInSettings()
+        for code in ["ko", "zh", "ja"] {
+            let (app, field) = launchTryIt(forceNoAI: true, language: code)
+            runLesson(app, field, prefix: "lang-\(code)-", source: "cloud")
+            app.terminate()
+        }
     }
 
     /// A cloud lesson that fails (debug flag): the panel and the chip are calm and offer a retry.

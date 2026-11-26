@@ -36,7 +36,7 @@ struct QuizFlow: View {
         }
         .task {
             guard !loaded else { return }
-            questions = await QuizMaker.questions(deck: app.deck, mistakes: app.stats.recentMistakes)
+            questions = await QuizMaker.questions(deck: app.words, mistakes: app.stats.recentMistakes)
             started = Date()
             loaded = true
             if ProcessInfo.processInfo.arguments.contains("-fzQuizPicked"), !questions.isEmpty { picked = [0, 1].filter { $0 < q.keys.count } }

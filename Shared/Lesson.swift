@@ -93,7 +93,6 @@ struct Lesson: Equatable {
         self.spanish = spanish
         self.source = source
         self.language = language
-        reading = language.reading(spanish)
         let words = Self.words(spanish, language)
         self.words = words
         // The model's index if it is a real word; else the longest word.
@@ -114,6 +113,9 @@ struct Lesson: Equatable {
         let gloss = gloss?.trimmingCharacters(in: .whitespaces) ?? ""
         self.gloss = gloss
         answerReading = language.hasReading ? (wordReading ?? language.reading(answer)) : nil
+        // The line's reading word by word; the taught word uses the model's reading (明日 → あした, not あす).
+        let ar = answerReading
+        reading = language.hasReading ? words.map { $0 == answer ? (ar ?? language.reading($0) ?? $0) : (language.reading($0) ?? $0) }.joined(separator: " ") : nil
         // The picture is for the most picturable word of the sentence (the model's pick), never a generic person.
         symbol = LessonPictures.symbol(gloss: gloss, pick: picture ?? "")
         let shown = answerReading.map { "\(answer) (\($0))" } ?? answer.lowercased()

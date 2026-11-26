@@ -39,6 +39,21 @@ enum CloudSync {
         }
     }
 
+    #if DEBUG
+    /// Launch argument "-syncProbe": write the deck, then read it back from the server, and log each doc path.
+    static func probe(_ deck: [SavedWord]) async {
+        await push(deck)
+        guard let uid = await userID() else { return }
+        do {
+            let snap = try await Firestore.firestore().collection("users").document(uid).collection("words").getDocuments(source: .server)
+            for d in snap.documents { print("FRIZI_SYNC_READBACK path=\(d.reference.path) word=\(d.data()["word"] ?? "-")") }
+            print("FRIZI_SYNC_PROBE=ok read \(snap.documents.count) docs from server")
+        } catch {
+            print("FRIZI_SYNC_PROBE=failed reason=\(error.localizedDescription)")
+        }
+    }
+    #endif
+
     static func pull() async {
         guard let uid = await userID() else { return }
         do {

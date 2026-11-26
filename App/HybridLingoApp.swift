@@ -16,6 +16,7 @@ struct HybridLingoApp: App {
             print("FRIZI_FORCE_NO_AI=\(SharedFlags.forceNoAI)")
         }
         if let v = UserDefaults.standard.object(forKey: "fzChipsPerHour") as? String { SharedFlags.chipsPerHour = v == "unlimited" ? -1 : Int(v) ?? 6 }
+        if let v = UserDefaults.standard.object(forKey: "fzLanguage") as? String { Language.current = Language(code: v) }
         if let v = UserDefaults.standard.object(forKey: "fzFailCloud") as? String { SharedFlags.debugFailCloud = v == "1" }
         if let v = UserDefaults.standard.object(forKey: "fzCloudConsent") as? String { SharedFlags.cloudConsent = v == "1" || v == "YES" }
         #endif
@@ -44,6 +45,9 @@ struct HybridLingoApp: App {
                 guard p == .active else { return }
                 app.reload()
                 let deck = app.deck
+                #if DEBUG
+                if ProcessInfo.processInfo.arguments.contains("-syncProbe") { Task { await CloudSync.probe(deck) }; return }
+                #endif
                 Task { await CloudSync.push(deck) }
             }
             // Light status bar text on the navy Welcome sky; dark everywhere else (the app is light-only).

@@ -94,4 +94,37 @@ struct ProgressStats {
     }
 
     var firstDay: Date? { events.map(\.date).min() }
+
+    struct Bar { let label: String; let xp: Int; let current: Bool; let future: Bool }
+
+    /// Chart bars for the Progress tabs: 0 = this week by day, 1 = this month by week, 2 = the last 6 months.
+    func bars(_ range: Int) -> [Bar] {
+        switch range {
+        case 1:
+            guard let month = calendar.dateInterval(of: .month, for: now) else { return [] }
+            var out: [Bar] = []
+            var start = calendar.dateInterval(of: .weekOfYear, for: month.start)?.start ?? month.start
+            var n = 1
+            while start < month.end {
+                let end = calendar.date(byAdding: .day, value: 7, to: start)!
+                let xp = events.filter { $0.date >= max(start, month.start) && $0.date < min(end, month.end) }.reduce(0) { $0 + $1.xp }
+                out.append(Bar(label: "W\(n)", xp: xp, current: now >= start && now < end, future: start > now))
+                start = end; n += 1
+            }
+            return out
+        case 2:
+            let thisMonth = calendar.dateInterval(of: .month, for: now)?.start ?? day(now)
+            let f = DateFormatter(); f.dateFormat = "MMM"
+            return (0..<6).reversed().map { back in
+                let start = calendar.date(byAdding: .month, value: -back, to: thisMonth)!
+                let end = calendar.date(byAdding: .month, value: 1, to: start)!
+                let xp = events.filter { $0.date >= start && $0.date < end }.reduce(0) { $0 + $1.xp }
+                return Bar(label: f.string(from: start), xp: xp, current: back == 0, future: false)
+            }
+        default:
+            return weekDays.enumerated().map { i, d in
+                Bar(label: ["M", "T", "W", "T", "F", "S", "S"][i], xp: xp(on: d), current: i == todayIndex, future: i > todayIndex)
+            }
+        }
+    }
 }

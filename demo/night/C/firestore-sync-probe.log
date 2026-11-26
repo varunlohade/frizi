@@ -1,0 +1,7 @@
+FRIZI_AUTH=anonymous uid FNK9vKKUaRNeurYVOxG8qm3eNhy1
+FRIZI_SYNC=pushed 4 words uid FNK9vKKUaRNeurYVOxG8qm3eNhy1
+FRIZI_SYNC_READBACK path=users/FNK9vKKUaRNeurYVOxG8qm3eNhy1/words/es_Mañana word=Mañana
+FRIZI_SYNC_READBACK path=users/FNK9vKKUaRNeurYVOxG8qm3eNhy1/words/ja_明日 word=明日
+FRIZI_SYNC_READBACK path=users/FNK9vKKUaRNeurYVOxG8qm3eNhy1/words/ko_내일 word=내일
+FRIZI_SYNC_READBACK path=users/FNK9vKKUaRNeurYVOxG8qm3eNhy1/words/zh_明天 word=明天
+FRIZI_SYNC_PROBE=ok read 4 docs from server

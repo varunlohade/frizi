@@ -72,21 +72,21 @@ struct HomeScreen: View {
                             .padding(.horizontal, 10).frame(minHeight: 24).background(FZ.C.cloudFill, in: Capsule()).padding(.top, 8)
                             .accessibilityIdentifier("home.demo")
                     }
-                    QuizHeroCard(words: min(3, app.deck.count), goal: app.goalMinutes, done: app.quizDoneToday, start: startQuiz).padding(.top, 16)
+                    QuizHeroCard(words: min(3, app.words.count), goal: app.goalMinutes, done: app.quizDoneToday, start: startQuiz).padding(.top, 16)
                     DailyCard(app: app).padding(.top, 12)
                     HStack(alignment: .firstTextBaseline, spacing: 10) {
                         Text("Your deck").font(FZ.font(17, .heavy)).foregroundStyle(FZ.C.ink)
-                        Text(plural(app.deck.count, "word")).font(FZ.T.caption).foregroundStyle(FZ.C.ink3)
+                        Text(plural(app.words.count, "word")).font(FZ.T.caption).foregroundStyle(FZ.C.ink3)
                         Spacer()
                         Button("See all") { open(.deck) }.font(FZ.font(17, .heavy)).foregroundStyle(FZ.C.cobalt)
                             .accessibilityIdentifier("home.seeall")
                     }
                     .padding(.top, 24)
-                    if app.deck.isEmpty {
+                    if app.words.isEmpty {
                         EmptyDeck(tryDemo: app.startDemo).padding(.top, 10)
                     } else {
                         HStack(spacing: 10) {
-                            ForEach(app.deck.prefix(3)) { w in WordCard(word: w, compact: true) }
+                            ForEach(app.words.prefix(3)) { w in WordCard(word: w, compact: true) }
                         }
                         .padding(.top, 10)
                     }
@@ -134,12 +134,12 @@ struct QuizHeroCard: View {
                 Text(words == 0 ? "Save your first words" : "\(plural(words, "word")) from your deck").font(FZ.T.title).foregroundStyle(.white)
                     .frame(maxWidth: typeSize.isAccessibilitySize ? .infinity : 210, alignment: .leading).fixedSize(horizontal: false, vertical: true).padding(.top, 4)
                 HStack(spacing: 8) {
-                    pill("\(goal) min"); pill("+20 XP")
+                    pill("\(goal) min"); pill("+\(10 + 5 * words) XP")
                 }
                 .padding(.top, 12)
                 Button(done ? "Practise again" : "Start quiz", action: start)
                     .buttonStyle(PillButtonStyle(kind: .white, height: 44))
-                    .frame(width: 150)
+                    .fixedSize()
                     .padding(.top, 16)
                     .accessibilityIdentifier("home.startquiz")
             }
@@ -286,9 +286,9 @@ struct DeckScreen: View {
     let startQuiz: () -> Void
     @State private var filter = 0
 
-    private var learning: [SavedWord] { app.deck.filter { $0.strength < 4 } }
-    private var known: [SavedWord] { app.deck.filter { $0.strength >= 4 } }
-    private var shown: [SavedWord] { [app.deck, learning, known][filter] }
+    private var learning: [SavedWord] { app.words.filter { $0.strength < 4 } }
+    private var known: [SavedWord] { app.words.filter { $0.strength >= 4 } }
+    private var shown: [SavedWord] { [app.words, learning, known][filter] }
 
     var body: some View {
             VStack(spacing: 0) {
@@ -296,8 +296,8 @@ struct DeckScreen: View {
                 ScrollView {
                     VStack(alignment: .leading, spacing: 0) {
                         Text("Your deck").fzDisplay().padding(.top, 8)
-                        Text("\(plural(app.deck.count, "word")), all from your own messages").font(FZ.T.body).foregroundStyle(FZ.C.ink3)
-                        Segmented(labels: ["All \(app.deck.count)", "Learning \(learning.count)", "Known \(known.count)"], selection: $filter).padding(.top, 16)
+                        Text("\(plural(app.words.count, "word")), all from your own messages").font(FZ.T.body).foregroundStyle(FZ.C.ink3)
+                        Segmented(labels: ["All \(app.words.count)", "Learning \(learning.count)", "Known \(known.count)"], selection: $filter).padding(.top, 16)
                         HStack {
                             Text("This week").font(FZ.font(17, .heavy)).foregroundStyle(FZ.C.ink)
                             Spacer()
@@ -305,7 +305,7 @@ struct DeckScreen: View {
                             StrengthBars(level: 3, size: 16)
                         }
                         .padding(.top, 22).padding(.bottom, 10)
-                        if app.deck.isEmpty {
+                        if app.words.isEmpty {
                             EmptyDeck(tryDemo: app.startDemo)
                         }
                         LazyVGrid(columns: [GridItem(.flexible(), spacing: 10), GridItem(.flexible(), spacing: 10)], spacing: 10) {
@@ -318,7 +318,7 @@ struct DeckScreen: View {
                 .scrollIndicators(.hidden)
             }
             .safeAreaInset(edge: .bottom, spacing: 0) {
-            if !app.deck.isEmpty {
+            if !app.words.isEmpty {
             HStack {
                 Text("\(plural(learning.count, "word")) to review").font(FZ.T.bodyHeavy).foregroundStyle(FZ.C.ink)
                     .lineLimit(1).minimumScaleFactor(0.8)
@@ -369,13 +369,16 @@ struct Segmented: View {
 
 struct ProgressScreen: View {
     @EnvironmentObject var app: AppState
-    @State private var range = 0
+    /// Debug "-fzRange 1" opens the Month tab (for screenshots).
+    @State private var range = UserDefaults.standard.object(forKey: "fzRange").flatMap { Int("\($0)") } ?? 0
     @State private var grow = false
 
     var body: some View {
-        let todayIdx = (Calendar(identifier: .iso8601).component(.weekday, from: Date()) + 5) % 7
-        let values: [Int] = app.stats.weekXP
-        let maxV = max(50, values.max() ?? 0)
+        let bars = app.stats.bars(range)
+        // Goal line: 20 XP a day, 140 a week; no line for months.
+        let goal = [20, 140, 0][range]
+        let maxV = max(goal * 5 / 2, bars.map(\.xp).max() ?? 0, 10)
+        let total = bars.reduce(0) { $0 + $1.xp }
         VStack(spacing: 0) {
             PlainNav()
             ScrollView {
@@ -384,15 +387,17 @@ struct ProgressScreen: View {
                     Segmented(labels: ["Week", "Month", "All time"], selection: $range, track: Color(hex: 0xE6E9F0)).padding(.top, 14)
                     VStack(alignment: .leading, spacing: 0) {
                         HStack {
-                            Text("XP this week").font(FZ.font(17, .heavy)).foregroundStyle(FZ.C.ink)
+                            Text(["XP this week", "XP this month", "XP, last 6 months"][range]).font(FZ.font(17, .heavy)).foregroundStyle(FZ.C.ink)
                             Spacer()
-                            Text("\(app.weekXP) XP").font(FZ.font(17, .heavy)).foregroundStyle(FZ.C.cobalt).monospacedDigit()
+                            Text("\(total) XP").font(FZ.font(17, .heavy)).foregroundStyle(FZ.C.cobalt).monospacedDigit()
                         }
                         HStack(spacing: 14) {
-                            legend(FZ.C.cobalt, "Today"); legend(Color(hex: 0xC3D3FF), "Past days")
-                            HStack(spacing: 6) {
-                                Rectangle().fill(FZ.C.tangerine).frame(width: 14, height: 2.5)
-                                Text("Daily goal 20 XP")
+                            legend(FZ.C.cobalt, ["Today", "This week", "This month"][range]); legend(Color(hex: 0xC3D3FF), ["Past days", "Past weeks", "Past months"][range])
+                            if goal > 0 {
+                                HStack(spacing: 6) {
+                                    Rectangle().fill(FZ.C.tangerine).frame(width: 14, height: 2.5)
+                                    Text(range == 0 ? "Daily goal 20 XP" : "Weekly goal 140 XP")
+                                }
                             }
                         }
                         .font(FZ.T.caption).foregroundStyle(FZ.C.ink3).padding(.top, 4)
@@ -400,22 +405,24 @@ struct ProgressScreen: View {
                             let h = g.size.height - 30
                             ZStack(alignment: .topLeading) {
                                 HStack(alignment: .bottom) {
-                                    ForEach(0..<7, id: \.self) { i in
+                                    ForEach(Array(bars.enumerated()), id: \.offset) { _, b in
                                         VStack(spacing: 10) {
                                             ZStack(alignment: .bottom) {
                                                 Capsule().fill(FZ.C.frost)
-                                                Capsule().fill(i == todayIdx ? FZ.C.cobalt : Color(hex: 0xC3D3FF))
-                                                    .frame(height: grow ? max(26, h * CGFloat(values[i]) / CGFloat(maxV)) : 26)
-                                                    .opacity(i > todayIdx ? 0 : 1)
+                                                Capsule().fill(b.current ? FZ.C.cobalt : Color(hex: 0xC3D3FF))
+                                                    .frame(height: grow ? max(26, h * CGFloat(b.xp) / CGFloat(maxV)) : 26)
+                                                    .opacity(b.future ? 0 : 1)
                                             }
                                             .frame(width: 26, height: h)
-                                            Text(["M", "T", "W", "T", "F", "S", "S"][i]).font(FZ.T.caption).foregroundStyle(i == todayIdx ? FZ.C.cobalt : FZ.C.ink3)
+                                            Text(b.label).font(FZ.T.caption).foregroundStyle(b.current ? FZ.C.cobalt : FZ.C.ink3)
                                         }
                                         .frame(maxWidth: .infinity)
                                     }
                                 }
-                                Path { p in let y = h - h * 20 / CGFloat(maxV); p.move(to: CGPoint(x: 0, y: y)); p.addLine(to: CGPoint(x: g.size.width, y: y)) }
-                                    .stroke(FZ.C.tangerine, style: StrokeStyle(lineWidth: 2.5, dash: [8, 6]))
+                                if goal > 0 {
+                                    Path { p in let y = h - h * CGFloat(goal) / CGFloat(maxV); p.move(to: CGPoint(x: 0, y: y)); p.addLine(to: CGPoint(x: g.size.width, y: y)) }
+                                        .stroke(FZ.C.tangerine, style: StrokeStyle(lineWidth: 2.5, dash: [8, 6]))
+                                }
                             }
                         }
                         .frame(height: 190)
@@ -428,8 +435,8 @@ struct ProgressScreen: View {
                     VStack(spacing: 0) {
                         GroupRow(icon: "flame", variant: "tang", tint: FZ.C.tangerineTint, label: "Streak", value: plural(app.streak, "day"))
                         GroupRow(icon: "trophy", tint: FZ.C.ice, label: "Best streak", value: plural(app.stats.bestStreak, "day"))
-                        GroupRow(icon: "cards", tint: FZ.C.ice, label: "Words saved", value: "\(app.deck.count)", chevron: true)
-                        GroupRow(icon: "star", tint: FZ.C.ice, label: "Known", value: "\(app.deck.filter { $0.strength >= 4 }.count)", chevron: true)
+                        GroupRow(icon: "cards", tint: FZ.C.ice, label: "Words saved", value: "\(app.words.count)", chevron: true)
+                        GroupRow(icon: "star", tint: FZ.C.ice, label: "Known", value: "\(app.words.filter { $0.strength >= 4 }.count)", chevron: true)
                         GroupRow(icon: "clock", variant: "tang", tint: FZ.C.tangerineTint, label: "Time this week", value: "\(app.stats.minutesThisWeek) min", last: true)
                     }
                     .padding(.horizontal, 16)
@@ -509,7 +516,7 @@ struct ProfileScreen: View {
                     HStack(spacing: 0) {
                         stat("flame", "tang", "\(app.streak)", "Day streak")
                         Divider().frame(height: 44)
-                        stat("cards", "", "\(app.deck.count)", "Words")
+                        stat("cards", "", "\(app.words.count)", "Words")
                         Divider().frame(height: 44)
                         stat("gem", "", "\(app.totalXP)", "Total XP")
                     }

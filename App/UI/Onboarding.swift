@@ -588,7 +588,7 @@ struct NotificationsScreen: View {
     var body: some View {
         StepScaffold {
             AskHeader(mood: .idle, reaction: "I'll be gentle.", title: "Want a nudge when it's time to practise?")
-            LockScreenPreview(time: app.nudgeLabel, first: app.nudgeCopy, second: app.deck.count > 1 ? "New word: \(app.deck[1].es) means “\(app.deck[1].en)”." : nil)
+            LockScreenPreview(time: app.nudgeLabel, first: app.nudgeCopy, second: app.words.count > 1 ? "New word: \(app.words[1].es) means “\(app.words[1].en)”." : nil)
             NudgeRow(title: "Every day at \(app.nudgeLabel)", action: "Change").padding(.top, 14)
         } cta: {
             PillButton(title: "Turn on nudges") { Task { await app.turnOnNudges(); next() } }
