@@ -31,9 +31,9 @@ struct SetupView: View {
     let tryIt: () -> Void
     private let steps = [
         "Open Settings › General › Keyboard › Keyboards.",
-        "Tap Add New Keyboard. Pick Hybrid Lingo.",
+        "Tap Add New Keyboard. Pick Frizi.",
         "Turn on Apple Intelligence in Settings › Apple Intelligence & Siri.",
-        "In any text field, hold the globe key and pick Hybrid Lingo.",
+        "In any text field, hold the globe key and pick Frizi.",
         "Type an English sentence of 3 or more words. Tap the chip.",
     ]
 
@@ -43,7 +43,7 @@ struct SetupView: View {
                 HStack(spacing: 14) {
                     Mascot(mood: .idle, size: 76)
                     VStack(alignment: .leading, spacing: 4) {
-                        Text("Hybrid Lingo").font(Theme.Font.rounded(30, .heavy)).foregroundStyle(Theme.Color.ink)
+                        Text("Frizi").font(Theme.Font.rounded(30, .heavy)).foregroundStyle(Theme.Color.ink)
                         Text("Spanish from what you already type").font(Theme.Font.rounded(16, .medium)).foregroundStyle(Theme.Color.ink2)
                     }
                 }
@@ -77,7 +77,7 @@ struct TryItView: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
             Text("Try it").font(Theme.Font.rounded(30, .heavy)).foregroundStyle(Theme.Color.ink)
-            Text("Switch to the Hybrid Lingo keyboard and type a sentence.")
+            Text("Switch to the Frizi keyboard and type a sentence.")
                 .font(Theme.Font.rounded(16, .medium)).foregroundStyle(Theme.Color.ink2)
             TextField("I'll be there tomorrow", text: $text, axis: .vertical)
                 .font(Theme.Font.rounded(19, .medium))

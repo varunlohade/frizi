@@ -1,7 +1,7 @@
 import SwiftUI
 import UIKit
 
-/// Colors, sizes and motion. The keyboard metrics come from pip-keyboard (MIT); the warm palette is Hybrid Lingo's own.
+/// Colors, sizes and motion. The keyboard metrics come from pip-keyboard (MIT); the palette is Frizi's own.
 enum Theme {
     /// Warm palette: chili red, tangerine, sunshine and plum on cream. Light and dark.
     enum Color {

@@ -33,12 +33,12 @@ final class LessonFlowUITests: XCTestCase {
         Thread.sleep(forTimeInterval: 1)
         for _ in 0..<6 where !kbCell.isHittable { settings.swipeDown() }
         kbCell.tap()
-        if settings.staticTexts["Hybrid Lingo"].waitForExistence(timeout: 2) { return }
+        if settings.staticTexts["Frizi"].waitForExistence(timeout: 2) { return }
         settings.cells["AddNewKeyboard"].tap()
         settings.cells["com.hybridlingo.app"].tap()
-        let sub = settings.cells.containing(NSPredicate(format: "label CONTAINS 'Hybrid Lingo'")).firstMatch
+        let sub = settings.cells.containing(NSPredicate(format: "label CONTAINS 'Frizi'")).firstMatch
         if sub.waitForExistence(timeout: 3) && settings.buttons["Done"].exists { sub.tap(); settings.buttons["Done"].tap() }
-        XCTAssertTrue(settings.staticTexts["Hybrid Lingo"].waitForExistence(timeout: 5), "keyboard not added")
+        XCTAssertTrue(settings.staticTexts["Frizi"].waitForExistence(timeout: 5), "keyboard not added")
     }
 
     /// Taps the keyboard's own keys, so typing runs through the keyboard as it does for a person.
@@ -101,7 +101,7 @@ final class LessonFlowUITests: XCTestCase {
         let ours = el(app, "k.0.q")
         let globe = app.buttons["Next keyboard"]
         for _ in 0..<5 where !ours.waitForExistence(timeout: 2) { if globe.exists { globe.tap() } }
-        XCTAssertTrue(ours.exists, "Hybrid Lingo keyboard not shown")
+        XCTAssertTrue(ours.exists, "Frizi keyboard not shown")
 
         typeKeys(app, "I'll be there tomorrow")
         XCTAssertTrue((field.value as? String ?? "").hasSuffix("I'll be there tomorrow"), "typed text: \(field.value ?? "")")
