@@ -52,6 +52,22 @@ struct HomeScreen: View {
     @State private var typed = ""
     /// Today's plan from the Tutor agent; planned once a day when there are saved words.
     @State private var plan: DailyPlan?
+    @State private var learning = false
+    @State private var learned: String?
+
+    /// The prompt bar: the Tutor agent saves the key word of the typed line (saveWord tool).
+    private func learn() {
+        let line = typed.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !line.isEmpty, !learning else { return }
+        learning = true
+        Task {
+            let a = await TutorAgent.learn(line, language: app.language)
+            learning = false
+            learned = a?.text ?? "Tilde couldn't do that right now. Try again in a moment."
+            if a != nil { typed = "" }
+            app.reloadDeck()
+        }
+    }
 
     var body: some View {
         ScrollView {
@@ -101,7 +117,14 @@ struct HomeScreen: View {
             .scrollIndicators(.hidden)
         // The prompt bar is a bottom inset, so the deck row scrolls clear of it on every phone.
         .safeAreaInset(edge: .bottom, spacing: 0) {
-            GlassPromptBar(text: $typed).padding(.horizontal, 16).padding(.top, 6).padding(.bottom, 4)
+            VStack(spacing: 6) {
+                if let learned { Text(learned).font(FZ.T.caption).foregroundStyle(FZ.C.ink2).lineLimit(2).padding(.horizontal, 24)
+                    .accessibilityIdentifier("home.learned") }
+                GlassPromptBar(text: $typed, busy: learning, send: learn)
+            }
+            .padding(.horizontal, 16).padding(.top, 10).padding(.bottom, 4)
+            // Opaque band: the deck row scrolls under it cleanly instead of showing through the glass.
+            .background(Color.white.ignoresSafeArea(edges: .bottom).shadow(color: Color(hex: 0x141E5A).opacity(0.06), radius: 6, y: -4))
         }
         .background(Color.white.ignoresSafeArea())
         .task(id: "\(app.language.code)-\(app.words.count)") {
@@ -142,12 +165,13 @@ struct QuizHeroCard: View {
                     .clipShape(shape)
             }
             VStack(alignment: .leading, spacing: 0) {
-                Text(done ? "Quiz done today" : "Today's quiz").font(FZ.T.caption).foregroundStyle(.white.opacity(0.85))
+                Text((done ? "Quiz done today" : "Today's quiz") + (difficulty.map { " · \($0.capitalized)" } ?? ""))
+                    .font(FZ.T.caption).foregroundStyle(.white.opacity(0.85))
+                    .accessibilityIdentifier(difficulty == nil ? "home.quizlabel" : "home.difficulty")
                 Text(words == 0 ? "Save your first words" : "\(plural(words, "word")) from your deck").font(FZ.T.title).foregroundStyle(.white)
                     .frame(maxWidth: typeSize.isAccessibilitySize ? .infinity : 210, alignment: .leading).fixedSize(horizontal: false, vertical: true).padding(.top, 4)
                 HStack(spacing: 8) {
                     pill("\(goal) min"); pill("+\(10 + 5 * words) XP")
-                    if let difficulty { pill(difficulty.capitalized).accessibilityIdentifier("home.difficulty") }
                 }
                 .padding(.top, 12)
                 Button(done ? "Practise again" : "Start quiz", action: start)
@@ -278,14 +302,21 @@ struct WordCard: View {
 
 struct GlassPromptBar: View {
     @Binding var text: String
+    var busy = false
+    var send: () -> Void = {}
     var body: some View {
         HStack(spacing: 10) {
             Image("art.tilde-glyph").resizable().scaledToFit().frame(width: 36)
             TextField("Type anything to learn it…", text: $text).font(FZ.font(17, .semibold))
-            Button {} label: {
-                FurFill(shape: Circle()).frame(width: 44, height: 44).overlay(FZIcon(name: "send", variant: "white", size: 20))
+                .submitLabel(.send).onSubmit(send)
+                .accessibilityIdentifier("home.prompt")
+            Button(action: send) {
+                FurFill(shape: Circle()).frame(width: 44, height: 44)
+                    .overlay { if busy { ProgressView().tint(.white) } else { FZIcon(name: "send", variant: "white", size: 20) } }
             }
+            .disabled(busy || text.trimmingCharacters(in: .whitespaces).isEmpty)
             .accessibilityLabel("Learn it")
+            .accessibilityIdentifier("home.send")
         }
         .padding(.leading, 10).padding(.trailing, 8)
         .frame(minHeight: 60)

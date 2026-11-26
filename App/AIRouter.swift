@@ -79,8 +79,9 @@ enum AIRouter {
         let text = String(describing: error)
         if let r = text.range(of: "httpResponseCode: ") {
             let code = text[r.upperBound...].prefix { $0.isNumber }
+            if code == "429" { return "the cloud is busy (rate limit), try again in a minute" }
             let msg = text.range(of: "message: \"").map { m in text[m.upperBound...].prefix { $0 != "\"" } } ?? ""
-            return "HTTP \(code) \(msg)".trimmingCharacters(in: .whitespaces)
+            return "HTTP \(code) \(msg.prefix(80))".trimmingCharacters(in: .whitespaces)
         }
         if case RouterError.firebaseNotConfigured = error { return "Firebase not configured" }
         return String(text.prefix(120))
@@ -112,7 +113,8 @@ enum QuizGrader {
     You grade a beginner's translation quiz. The learner either translates a target-language sentence to English, \
     or builds the target-language sentence from English. \
     Reply with exactly one line: the word yes or no, a | character, then one short, kind sentence (max 20 words) \
-    that explains one grammar point of the target language in the sentence. \
+    that explains the mistake or one grammar point. When the answer is wrong, compare it with the expected answer in the \
+    language the learner answered in (word order, missing or extra words); do not discuss the other language's word order. \
     Say yes when the learner's answer means the same as the expected answer. \
     Example for "Tengo hambre" answered "I am hungry": yes|Spanish uses "tener" (to have) for hunger, so "tengo hambre" is "I have hunger".
     """

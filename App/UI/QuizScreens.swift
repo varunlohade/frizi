@@ -187,7 +187,7 @@ struct QuizFlow: View {
             guard !g.correct else { return }
             explaining = true
             let shown = index
-            let note = await TutorAgent.explain(word: word, target: english ?? target, expected: english == nil ? expected : target, given: given, language: lang)
+            let note = await TutorAgent.explain(word: word, target: english ?? target, expected: english == nil ? expected : target, given: given, language: lang, build: english != nil)
             explaining = false
             if shown == index { tutorNote = note }
         }

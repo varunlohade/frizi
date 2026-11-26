@@ -65,7 +65,7 @@ struct TutorLogScreen: View {
         let source = lines.last?.source
         return VStack(alignment: .leading, spacing: 0) {
             HStack(spacing: 8) {
-                Text(run.hasPrefix("explain") ? "Explain a mistake" : "Plan the day").font(FZ.T.bodyHeavy).foregroundStyle(FZ.C.ink)
+                Text(run.hasPrefix("explain") ? "Explain a mistake" : run.hasPrefix("learn") ? "Learn a word" : "Plan the day").font(FZ.T.bodyHeavy).foregroundStyle(FZ.C.ink)
                 switch source {
                 case "on-device": SourceBadge(source: .onDevice)
                 case "cloud": SourceBadge(source: .cloud)
@@ -99,7 +99,8 @@ struct TutorLogScreen: View {
 
     private func replan() {
         running = true
-        try? FileManager.default.removeItem(at: DailyPlan.url)
+        try? FileManager.default.removeItem(at: DailyPlan.url(app.language.code))
+        UserDefaults.standard.removeObject(forKey: "fz.planFailedAt.\(app.language.code)")
         Task {
             _ = await TutorAgent.ensurePlan(language: app.language, deckEmpty: app.words.isEmpty)
             app.reloadDeck()

@@ -134,7 +134,7 @@ final class AppState: ObservableObject {
 
     /// Nudge text: the Tutor agent's line for today, else one built from the real deck.
     var nudgeCopy: String {
-        if let n = DailyPlan.load()?.nudge, !n.isEmpty { return n }
+        if let n = DailyPlan.load(language: language.code)?.nudge, !n.isEmpty { return n }
         if let w = words.first(where: { $0.strength < 4 }) ?? words.first {
             let more = max(0, words.filter { $0.strength < 4 }.count - 1)
             return "Review “\(w.es)”\(more > 0 ? " and \(more) more" : ""). \(goalMinutes) minutes is enough."

@@ -118,10 +118,10 @@ final class LessonFlowUITests: XCTestCase {
         runLesson(app, field, prefix: "device-", source: nil)
     }
 
-    /// Korean, Chinese and Japanese: the same sentence, a cloud lesson each, with tiles and readings.
+    /// Spanish, Korean, Chinese and Japanese: the same sentence, a cloud lesson each, with tiles and readings.
     func testLanguages() throws {
         enableKeyboardInSettings()
-        for code in ["ko", "zh", "ja"] {
+        for code in ["es", "ko", "zh", "ja"] {
             let (app, field) = launchTryIt(forceNoAI: true, language: code)
             runLesson(app, field, prefix: "lang-\(code)-", source: "cloud")
             app.terminate()
@@ -143,7 +143,14 @@ final class LessonFlowUITests: XCTestCase {
         XCTAssertTrue(failedText.waitForExistence(timeout: 30), "no calm failure state")
         Thread.sleep(forTimeInterval: 0.8)
         shot("fail-1-panel")
-        el(app, "lesson.close").coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.85)).tap()
+        let close = el(app, "lesson.close")
+        print("LINGO close frame=\(close.frame) hittable=\(close.isHittable)")
+        close.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.2)).tap()
+        if !el(app, "chip.failed").waitForExistence(timeout: 3) {
+            print("LINGO close: top of the button ignored the tap; trying its bottom")
+            close.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.85)).tap()
+            XCTFail("the top of the close button ignored the tap")
+        }
         if !el(app, "chip.failed").waitForExistence(timeout: 5) { print("LINGO after-close tree: \(app.debugDescription)") }
         XCTAssertTrue(el(app, "chip.failed").exists, "no retry chip after closing")
         Thread.sleep(forTimeInterval: 0.6)

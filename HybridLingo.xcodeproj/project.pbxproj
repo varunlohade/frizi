@@ -10,6 +10,7 @@
 		038E6CF4E4FAB1E88126B7E8 /* FirebaseAuth in Frameworks */ = {isa = PBXBuildFile; productRef = 494B451666F5879B3E37532C /* FirebaseAuth */; };
 		0CD593212B8DF3C3E39E185D /* MainScreens.swift in Sources */ = {isa = PBXBuildFile; fileRef = 370634DB6938A92DE7BBB78E /* MainScreens.swift */; };
 		0CE25AEAC398D8FB9C5990CE /* AppState.swift in Sources */ = {isa = PBXBuildFile; fileRef = AB9DDA31A7B21AE8D522FAE0 /* AppState.swift */; };
+		0D4280B0FD04F71187B54037 /* FinalPassUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4F2803EAAA9505A01A1E4A72 /* FinalPassUITests.swift */; };
 		0E06B5013F150593FDC23CE9 /* FirebaseAILogic in Frameworks */ = {isa = PBXBuildFile; productRef = 51788AC517ED8C91774CBDEE /* FirebaseAILogic */; };
 		13A78337172A1C01136FBEBF /* LessonPanel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 77089D3F11FE3094A29422EE /* LessonPanel.swift */; };
 		15264164C238FDC0D300E83F /* TutorAgentUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A17EDD198CDA0FF041CD47AE /* TutorAgentUITests.swift */; };
@@ -114,6 +115,7 @@
 		43FF2D18308790A6BB02FCC8 /* LessonFlowUITests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LessonFlowUITests.swift; sourceTree = "<group>"; };
 		4BFF7842EEF9BDD31B63E8E2 /* DeckStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DeckStore.swift; sourceTree = "<group>"; };
 		4C6B7CF5DAB7F547AD9994C7 /* SpanishWords.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SpanishWords.swift; sourceTree = "<group>"; };
+		4F2803EAAA9505A01A1E4A72 /* FinalPassUITests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FinalPassUITests.swift; sourceTree = "<group>"; };
 		5EE1346950FE88F9BFC54FCC /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist; path = Info.plist; sourceTree = "<group>"; };
 		63793A260BCFE8D5E7FD0446 /* Frizi.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = Frizi.xcconfig; sourceTree = "<group>"; };
 		66266D0A70AD8C4678E5287F /* GoogleService-Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist; path = "GoogleService-Info.plist"; sourceTree = "<group>"; };
@@ -185,6 +187,7 @@
 		1C4498642E322BFA6865382D /* UITests */ = {
 			isa = PBXGroup;
 			children = (
+				4F2803EAAA9505A01A1E4A72 /* FinalPassUITests.swift */,
 				43FF2D18308790A6BB02FCC8 /* LessonFlowUITests.swift */,
 				A17EDD198CDA0FF041CD47AE /* TutorAgentUITests.swift */,
 			);
@@ -454,6 +457,7 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				0D4280B0FD04F71187B54037 /* FinalPassUITests.swift in Sources */,
 				21A144A5737A3691B96ED8F7 /* LessonFlowUITests.swift in Sources */,
 				15264164C238FDC0D300E83F /* TutorAgentUITests.swift in Sources */,
 			);

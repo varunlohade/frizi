@@ -1,0 +1,65 @@
+=== LessonFlowUITests/testGoogleSheetOpens
+Test Case '-[HybridLingoUITests.LessonFlowUITests testGoogleSheetOpens]' passed (16.826 seconds).
+** TEST EXECUTE SUCCEEDED **
+=== LessonFlowUITests/testChipRules
+/Users/varun/hybrid-lingo/UITests/LessonFlowUITests.swift:70: error: -[HybridLingoUITests.LessonFlowUITests testChipRules] : XCTAssertTrue failed - Frizi keyboard not shown
+Test Case '-[HybridLingoUITests.LessonFlowUITests testChipRules]' failed (61.443 seconds).
+** TEST EXECUTE FAILED **
+=== LessonFlowUITests/testCloudLessonFails
+LINGO close frame=(14.0, 497.33333333333326, 32.0, 32.0) hittable=true
+/Users/varun/hybrid-lingo/UITests/LessonFlowUITests.swift:150: error: -[HybridLingoUITests.LessonFlowUITests testCloudLessonFails] : XCTAssertTrue failed - no retry chip after closing
+Test Case '-[HybridLingoUITests.LessonFlowUITests testCloudLessonFails]' failed (74.975 seconds).
+** TEST EXECUTE FAILED **
+=== LessonFlowUITests/testCloudNeedsFullAccess
+Test Case '-[HybridLingoUITests.LessonFlowUITests testCloudNeedsFullAccess]' passed (104.983 seconds).
+** TEST EXECUTE SUCCEEDED **
+=== LessonFlowUITests/testFullLesson
+LINGO chipToCardMs=3229
+LINGO lesson badge ondevice=false cloud=true
+LINGO field value: Mañana estaré allí | spanish: Mañana estaré allí
+Test Case '-[HybridLingoUITests.LessonFlowUITests testFullLesson]' passed (88.624 seconds).
+** TEST EXECUTE SUCCEEDED **
+=== LessonFlowUITests/testLanguages
+LINGO chipToCardMs=3198
+LINGO lesson badge ondevice=false cloud=true
+LINGO field value: Mañana estaré allí | spanish: Mañana estaré allí
+LINGO chipToCardMs=3145
+LINGO lesson badge ondevice=false cloud=true
+LINGO field value: 내일 거기에 있을게 | spanish: 내일 거기에 있을게
+LINGO chipToCardMs=3158
+LINGO lesson badge ondevice=false cloud=true
+LINGO field value: 我明天去。 | spanish: 我明天去。
+LINGO chipToCardMs=3243
+LINGO lesson badge ondevice=false cloud=true
+LINGO field value: 明日そこに行くよ | spanish: 明日そこに行くよ
+Test Case '-[HybridLingoUITests.LessonFlowUITests testLanguages]' passed (298.781 seconds).
+** TEST EXECUTE SUCCEEDED **
+=== FinalPassUITests/testQuizEachLanguage
+Test Case '-[HybridLingoUITests.FinalPassUITests testQuizEachLanguage]' passed (74.391 seconds).
+** TEST EXECUTE SUCCEEDED **
+=== FinalPassUITests/testScreens
+Test Case '-[HybridLingoUITests.FinalPassUITests testScreens]' passed (99.916 seconds).
+** TEST EXECUTE SUCCEEDED **
+--- rerun with fixes (✕ height constraint, per-language plan, calm 429)
+=== LessonFlowUITests/testCloudLessonFails 
+LINGO close frame=(14.0, 497.33333333333326, 32.0, 32.0) hittable=true
+LINGO close: top of the button ignored the tap; trying its bottom
+/Users/varun/hybrid-lingo/UITests/LessonFlowUITests.swift:152: error: -[HybridLingoUITests.LessonFlowUITests testCloudLessonFails] : failed - the top of the close button ignored the tap
+Test Case '-[HybridLingoUITests.LessonFlowUITests testCloudLessonFails]' failed (72.117 seconds).
+** TEST EXECUTE FAILED **
+=== LessonFlowUITests/testChipRules 
+Test Case '-[HybridLingoUITests.LessonFlowUITests testChipRules]' passed (56.847 seconds).
+** TEST EXECUTE SUCCEEDED **
+=== FinalPassUITests/testRealDeckMistake 
+Test Case '-[HybridLingoUITests.FinalPassUITests testRealDeckMistake]' passed (20.986 seconds).
+** TEST EXECUTE SUCCEEDED **
+=== FinalPassUITests/testQuizEachLanguage 
+Test Case '-[HybridLingoUITests.FinalPassUITests testQuizEachLanguage]' passed (63.899 seconds).
+** TEST EXECUTE SUCCEEDED **
+=== FinalPassUITests/testScreens 
+Test Case '-[HybridLingoUITests.FinalPassUITests testScreens]' passed (100.124 seconds).
+** TEST EXECUTE SUCCEEDED **
+=== FinalPassUITests/testRealDeckMistake ja
+Test Case '-[HybridLingoUITests.FinalPassUITests testRealDeckMistake]' passed (15.956 seconds).
+** TEST EXECUTE SUCCEEDED **
+DONE

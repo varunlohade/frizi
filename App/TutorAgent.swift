@@ -47,15 +47,14 @@ struct DailyPlan: Codable, Equatable {
     var difficulty: String
     var language: String? = nil
 
-    static var url: URL { DeckStore.url.deletingLastPathComponent().appendingPathComponent("plan.json") }
+    /// One file per language, so switching language keeps each day's plan.
+    static func url(_ language: String) -> URL { DeckStore.url.deletingLastPathComponent().appendingPathComponent("plan-\(language).json") }
     /// Today's plan for this language, or nil.
-    static func load(language: String? = nil) -> DailyPlan? {
-        guard let d = try? Data(contentsOf: url), let p = try? JSONDecoder().decode(DailyPlan.self, from: d) else { return nil }
-        guard p.day == AppState.dayKey() else { return nil }
-        if let language, (p.language ?? "es") != language { return nil }
-        return p
+    static func load(language: String) -> DailyPlan? {
+        guard let d = try? Data(contentsOf: url(language)), let p = try? JSONDecoder().decode(DailyPlan.self, from: d) else { return nil }
+        return p.day == AppState.dayKey() ? p : nil
     }
-    func save() { if let d = try? JSONEncoder().encode(self) { try? d.write(to: Self.url, options: .atomic) } }
+    func save() { if let d = try? JSONEncoder().encode(self) { try? d.write(to: Self.url(language ?? "es"), options: .atomic) } }
 
     func exercise(for word: String) -> String {
         guard let i = words.firstIndex(of: word), i < exercises.count else { return "translate" }
@@ -87,7 +86,18 @@ enum TutorAgent {
     static let explainInstructions = """
     You are Tilde, a friendly language tutor. The learner just got a quiz question wrong.
     Call explainMistake for the word, then scheduleReview for that word tomorrow.
-    Then reply with one kind sentence (max 25 words, in English) that explains the mistake. Quote the target-language word.
+    Then reply with one kind sentence (max 25 words, in English). Compare the learner's answer with the expected answer
+    IN THE ANSWER LANGUAGE named in the prompt: say what is missing, extra or in the wrong order there.
+    Do not talk about the grammar of the other language. Quote the saved word once.
+    Examples:
+    Direction: Spanish to English. Answer language: English. Expected: I go to the cinema today. Learner: cinema I
+    -> Nearly! In English it's "I go to the cinema today": start with "I go", then "to the cinema" (el cine).
+    Direction: Japanese to English. Answer language: English. Expected: see you tomorrow. Learner: tomorrow
+    -> You have "tomorrow" (明日) right; add "see you" in front: "see you tomorrow".
+    Direction: English to Spanish. Answer language: Spanish. Expected: Leo el libro rojo. Learner: libro rojo
+    -> Close! Add "Leo" (I read) at the start and "el" before "libro": "Leo el libro rojo".
+    Direction: English to Korean. Answer language: Korean. Expected: 내일 갈게요. Learner: 갈게요 내일
+    -> Good words! In Korean the time comes first: "내일 갈게요" (내일 = tomorrow).
     """
 
     static var currentRun = ""
@@ -119,7 +129,7 @@ enum TutorAgent {
     /// Runs the planning agent once. The plan itself is saved by the `setDailyPlan` tool.
     @discardableResult
     static func planToday(language: Language) async throws -> AIAnswer {
-        let tools: [any FoundationModels.Tool] = [GetDeckTool(language: language.code), GetRecentMistakesTool(), ScheduleReviewTool(),
+        let tools: [any FoundationModels.Tool] = [GetDeckTool(language: language.code), GetRecentMistakesTool(language: language.code), ScheduleReviewTool(),
                                                    PickNextLessonTool(language: language.code), SetDailyPlanTool(language: language.code),
                                                    SaveWordTool(language: language.code)]
         let prompt = "Plan today's practice in \(language.name). Today is \(AppState.dayKey())."
@@ -132,10 +142,18 @@ enum TutorAgent {
         if let p = DailyPlan.load(language: language.code) { return p }
         guard !deckEmpty else { return nil }
         if let t = planTask { return await t.value }
+        // After a failed run, wait 15 minutes before the next automatic one (no retry storm on every app open).
+        let failedKey = "fz.planFailedAt.\(language.code)"
+        if Date().timeIntervalSince1970 - UserDefaults.standard.double(forKey: failedKey) < 15 * 60 { return nil }
         let t = Task<DailyPlan?, Never> {
             _ = try? await planToday(language: language)
             let p = DailyPlan.load(language: language.code)
-            if p == nil { TutorLog.add(TutorLogEntry(run: currentRun, tool: "note", args: "", result: "No plan saved; the quiz uses its own pick.")) }
+            if p == nil {
+                UserDefaults.standard.set(Date().timeIntervalSince1970, forKey: failedKey)
+                TutorLog.add(TutorLogEntry(run: currentRun, tool: "note", args: "", result: "No plan saved; the quiz uses its own pick. Next try in 15 minutes."))
+            } else {
+                UserDefaults.standard.removeObject(forKey: failedKey)
+            }
             return p
         }
         planTask = t
@@ -145,16 +163,29 @@ enum TutorAgent {
     }
 
     /// After a wrong answer: the agent looks the mistake up, schedules the word for tomorrow and explains it.
-    static func explain(word: String, target: String, expected: String, given: String, language: Language) async -> AIAnswer? {
+    static func explain(word: String, target: String, expected: String, given: String, language: Language, build: Bool) async -> AIAnswer? {
         let tools: [any FoundationModels.Tool] = [ExplainMistakeTool(), ScheduleReviewTool(), GetDeckTool(language: language.code)]
         let prompt = """
-        Language: \(language.name). Today is \(AppState.dayKey()).
+        Direction: \(build ? "English to \(language.name)" : "\(language.name) to English"). Answer language: \(build ? language.name : "English").
+        Today is \(AppState.dayKey()).
         Word: \(word)
         Question: \(target)
         Expected answer: \(expected)
         Learner's answer: \(given)
         """
         return try? await run("explain", prompt: prompt, instructions: explainInstructions, tools: tools)
+    }
+
+    /// Home "Type anything to learn it": the agent picks the key word of the line and saves it with `saveWord`.
+    static func learn(_ text: String, language: Language) async -> AIAnswer? {
+        let tools: [any FoundationModels.Tool] = [SaveWordTool(language: language.code), GetDeckTool(language: language.code)]
+        let instructions = """
+        You are Tilde, a friendly language tutor. The learner typed an English line they want to learn in \(language.name).
+        Pick the one most useful word or short phrase in it, translate it to \(language.name), and call saveWord with it
+        (dictionary form, with an article for Spanish nouns) and its English meaning. Then reply with one short line:
+        the \(language.name) for the whole line, then " · saved: " and the saved word.
+        """
+        return try? await run("learn", prompt: "Line: \(text)", instructions: instructions, tools: tools)
     }
 
     nonisolated static func log(_ tool: String, _ args: String, _ result: String) async -> String {
@@ -186,6 +217,7 @@ struct GetDeckTool: FoundationModels.Tool {
 }
 
 struct GetRecentMistakesTool: FoundationModels.Tool {
+    let language: String
     let name = "getRecentMistakes"
     let description = "Lists words the learner answered wrong recently, newest first."
     @Generable struct Arguments {
@@ -193,7 +225,8 @@ struct GetRecentMistakesTool: FoundationModels.Tool {
     }
     func call(arguments: Arguments) async throws -> String {
         var seen = Set<String>()
-        let m = ProgressStats(events: ProgressStore.load()).recentMistakes.filter { seen.insert($0).inserted }.prefix(arguments.limit)
+        let mine = Set(DeckStore.load().filter { ($0.lang ?? "es") == language }.map(\.es))
+        let m = ProgressStats(events: ProgressStore.load()).recentMistakes.filter { mine.contains($0) && seen.insert($0).inserted }.prefix(arguments.limit)
         return await TutorAgent.log(name, "limit=\(arguments.limit)", m.isEmpty ? "No recent mistakes." : m.joined(separator: ", "))
     }
 }
