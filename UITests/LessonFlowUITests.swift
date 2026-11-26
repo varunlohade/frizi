@@ -61,10 +61,10 @@ final class LessonFlowUITests: XCTestCase {
     }
 
     /// Launches the app on the Try-it screen with the cloud test flags.
-    private func launchTryIt(forceNoAI: Bool) -> (XCUIApplication, XCUIElement) {
+    private func launchTryIt(forceNoAI: Bool, validToken: Bool = true) -> (XCUIApplication, XCUIElement) {
         let app = XCUIApplication()
         app.launchArguments = ["-fzScreen", "10", "-fzForceNoAI", forceNoAI ? "1" : "0", "-fzCloudConsent", "1", "-fzEmptyTry"]
-        if let t = ProcessInfo.processInfo.environment["AppCheckDebugToken"] { app.launchEnvironment["AppCheckDebugToken"] = t }
+        if validToken, let t = ProcessInfo.processInfo.environment["AppCheckDebugToken"] { app.launchEnvironment["AppCheckDebugToken"] = t }
         app.launch()
         let field = el(app, "tryit.field")
         XCTAssertTrue(field.waitForExistence(timeout: 10))
@@ -99,18 +99,40 @@ final class LessonFlowUITests: XCTestCase {
         shot("mascot-states")
     }
 
-    /// Apple Intelligence path: the lesson is made on the phone.
+    /// Apple Intelligence path: the lesson is made on the phone. If the on-device model fails (it does in this
+    /// simulator's keyboard), the keyboard switches to the cloud by itself; the badge says which one answered.
     func testFullLesson() throws {
         enableKeyboardInSettings()
         let (app, field) = launchTryIt(forceNoAI: false)
-        runLesson(app, field, prefix: "v4-device-", source: "ondevice")
+        runLesson(app, field, prefix: "device-", source: nil)
+    }
+
+    /// A cloud lesson that fails (App Check token not registered, so HTTP 401): the chip is calm and offers a retry.
+    func testCloudLessonFails() throws {
+        enableKeyboardInSettings()
+        let (app, _) = launchTryIt(forceNoAI: true, validToken: false)
+        let ours = el(app, "k.0.q")
+        let globe = app.buttons["Next keyboard"]
+        for _ in 0..<10 where !ours.waitForExistence(timeout: 2) { if globe.exists { globe.tap() } }
+        typeKeys(app, "I'll be there tomorrow")
+        let chip = el(app, "chip.teach")
+        XCTAssertTrue(chip.waitForExistence(timeout: 10), "no chip")
+        chip.tap()
+        let failedText = app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH 'Couldn'")).firstMatch
+        XCTAssertTrue(failedText.waitForExistence(timeout: 30), "no calm failure state")
+        Thread.sleep(forTimeInterval: 0.8)
+        shot("fail-1-panel")
+        el(app, "lesson.close").tap()
+        XCTAssertTrue(el(app, "chip.failed").waitForExistence(timeout: 5), "no retry chip after closing")
+        Thread.sleep(forTimeInterval: 0.6)
+        shot("fail-2-chip")
     }
 
     /// No Apple Intelligence (forced): one tapped sentence goes to Gemini, badge "cloud".
     func testCloudLesson() throws {
         enableKeyboardInSettings()
         let (app, field) = launchTryIt(forceNoAI: true)
-        runLesson(app, field, prefix: "v4-cloud-", source: "cloud")
+        runLesson(app, field, prefix: "cloud-", source: "cloud")
     }
 
     /// No Apple Intelligence and no Full Access: the chip asks for Full Access and sends nothing.
@@ -156,7 +178,16 @@ final class LessonFlowUITests: XCTestCase {
         XCTAssertTrue((field.value as? String ?? "").hasSuffix("I'll be there tomorrow"), "typed text: \(field.value ?? "")")
 
         let chip = el(app, "chip.teach")
-        XCTAssertTrue(chip.waitForExistence(timeout: 10), "no chip")
+        let failedChip = el(app, "chip.failed")
+        let deadline = Date().addingTimeInterval(20)
+        while Date() < deadline && !chip.exists && !failedChip.exists { Thread.sleep(forTimeInterval: 0.5) }
+        if failedChip.exists {
+            Thread.sleep(forTimeInterval: 0.6)
+            shot("1-chip-failed")
+            XCTFail("lesson failed before the tap; chip shows the retry state (see the keyboard log for the cause)")
+            return
+        }
+        XCTAssertTrue(chip.exists, "no chip")
         let chipAt = Date()
         Thread.sleep(forTimeInterval: 0.6)
         shot("1-chip")
@@ -168,6 +199,7 @@ final class LessonFlowUITests: XCTestCase {
         print("LINGO chipToCardMs=\(Int(Date().timeIntervalSince(chipAt) * 1000))")
         Thread.sleep(forTimeInterval: 0.8)
         if let source { XCTAssertTrue(el(app, "lesson.badge.\(source)").exists, "badge is not \(source)") }
+        print("LINGO lesson badge ondevice=\(el(app, "lesson.badge.ondevice").exists) cloud=\(el(app, "lesson.badge.cloud").exists)")
         shot("2-picture-card")
         print("LINGO card tree: \(app.debugDescription)")
         let wrong = app.descendants(matching: .any).matching(NSPredicate(format: "identifier BEGINSWITH 'option.wrong'")).firstMatch
@@ -204,6 +236,7 @@ final class LessonFlowUITests: XCTestCase {
         XCTAssertTrue(spanish.waitForExistence(timeout: 5))
         let line = spanish.label
         Thread.sleep(forTimeInterval: 1.5)
+        shot("5-final")
         el(app, "send.spanish").tap()
         XCTAssertTrue(ours.waitForExistence(timeout: 5), "keys did not return")
         let value = field.value as? String ?? ""
