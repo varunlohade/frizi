@@ -1,0 +1,49 @@
+=== LessonFlowUITests/testGoogleSheetOpens 
+Test Case '-[HybridLingoUITests.LessonFlowUITests testGoogleSheetOpens]' passed (18.499 seconds).
+** TEST EXECUTE SUCCEEDED **
+=== LessonFlowUITests/testChipRules 
+/Users/varun/hybrid-lingo/UITests/LessonFlowUITests.swift:74: error: -[HybridLingoUITests.LessonFlowUITests testChipRules] : XCTAssertTrue failed - Frizi keyboard not shown
+Test Case '-[HybridLingoUITests.LessonFlowUITests testChipRules]' failed (65.432 seconds).
+** TEST EXECUTE FAILED **
+=== LessonFlowUITests/testCloudLessonFails 
+LINGO close frame=(14.0, 569.6666666666666, 32.0, 32.0) hittable=true
+LINGO close: top of the button ignored the tap; trying its bottom
+/Users/varun/hybrid-lingo/UITests/LessonFlowUITests.swift:159: error: -[HybridLingoUITests.LessonFlowUITests testCloudLessonFails] : failed - the top of the close button ignored the tap
+Test Case '-[HybridLingoUITests.LessonFlowUITests testCloudLessonFails]' failed (93.338 seconds).
+** TEST EXECUTE FAILED **
+=== LessonFlowUITests/testCloudNeedsFullAccess 
+Test Case '-[HybridLingoUITests.LessonFlowUITests testCloudNeedsFullAccess]' passed (104.590 seconds).
+** TEST EXECUTE SUCCEEDED **
+=== LessonFlowUITests/testFullLesson 
+LINGO chipToCardMs=3163
+LINGO lesson badge ondevice=false cloud=true
+LINGO field value: Mañana estaré allí | spanish: Mañana estaré allí
+Test Case '-[HybridLingoUITests.LessonFlowUITests testFullLesson]' passed (87.010 seconds).
+** TEST EXECUTE SUCCEEDED **
+=== LessonFlowUITests/testLanguages 
+LINGO chipToCardMs=3184
+LINGO lesson badge ondevice=false cloud=true
+LINGO field value: Mañana estaré allí | spanish: Mañana estaré allí
+LINGO chipToCardMs=2206
+LINGO lesson badge ondevice=false cloud=true
+LINGO field value: 내일 거기 갈게요 | spanish: 내일 거기 갈게요
+LINGO chipToCardMs=6215
+LINGO lesson badge ondevice=false cloud=true
+LINGO field value: 我明天去 | spanish: 我明天去
+LINGO chipToCardMs=3162
+LINGO lesson badge ondevice=false cloud=true
+LINGO field value: 明日そこに行くよ | spanish: 明日そこに行くよ
+Test Case '-[HybridLingoUITests.LessonFlowUITests testLanguages]' passed (302.557 seconds).
+** TEST EXECUTE SUCCEEDED **
+=== FinalPassUITests/testQuizEachLanguage 
+Test Case '-[HybridLingoUITests.FinalPassUITests testQuizEachLanguage]' passed (146.393 seconds).
+** TEST EXECUTE SUCCEEDED **
+=== FinalPassUITests/testRealDeckMistake 
+Test Case '-[HybridLingoUITests.FinalPassUITests testRealDeckMistake]' passed (14.845 seconds).
+** TEST EXECUTE SUCCEEDED **
+=== FinalPassUITests/testScreens 
+Test Case '-[HybridLingoUITests.FinalPassUITests testScreens]' passed (99.511 seconds).
+** TEST EXECUTE SUCCEEDED **
+--- rerun (first keyboard test on a fresh simulator did not find the keyboard)
+Test Case '-[HybridLingoUITests.LessonFlowUITests testChipRules]' passed (54.102 seconds).
+DONE
