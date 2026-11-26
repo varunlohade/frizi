@@ -30,9 +30,10 @@ struct OnboardingFlow: View {
             .id(app.step)
             .transition(.asymmetric(insertion: .move(edge: forward ? .trailing : .leading).combined(with: .opacity),
                                     removal: .move(edge: forward ? .leading : .trailing).combined(with: .opacity)))
-            if let p = Self.progress[app.step] {
-                TopNav(progress: p, back: back)
-            }
+        }
+        // The header sits below the status bar and Dynamic Island on every screen, keyboard or not.
+        .safeAreaInset(edge: .top, spacing: 0) {
+            if let p = Self.progress[app.step] { TopNav(progress: p, back: back).background(Color.white) }
         }
         .animation(.timingCurve(0.32, 0.72, 0, 1, duration: 0.42), value: app.step)
     }
@@ -75,21 +76,28 @@ extension TopNav where Extra == EmptyView {
     }
 }
 
-/// Content under the 44 pt nav, CTA pinned 40 pt above the bottom edge.
+/// Step content scrolls when it does not fit (iPhone SE, large text); the CTA stays pinned above the home indicator.
 struct StepScaffold<Content: View, CTA: View>: View {
-    var navSpace: CGFloat = 44
+    var showCTA = true
     @ViewBuilder var content: Content
     @ViewBuilder var cta: CTA
     var body: some View {
-        VStack(spacing: 0) {
-            Color.clear.frame(height: navSpace)
+        ScrollView {
             VStack(alignment: .leading, spacing: 0) { content }
                 .padding(.horizontal, FZ.gutter)
+                .padding(.bottom, 16)
                 .frame(maxWidth: .infinity, alignment: .leading)
-            Spacer(minLength: 0)
-            VStack(spacing: 4) { cta }
-                .padding(.horizontal, FZ.gutter)
-                .padding(.bottom, 6)
+        }
+        .scrollBounceBehavior(.basedOnSize)
+        .scrollDismissesKeyboard(.interactively)
+        .safeAreaInset(edge: .bottom, spacing: 0) {
+            if showCTA {
+                VStack(spacing: 4) { cta }
+                    .padding(.horizontal, FZ.gutter)
+                    .padding(.top, 8)
+                    .padding(.bottom, 6)
+                    .background(Color.white)
+            }
         }
     }
 }
@@ -105,57 +113,79 @@ struct WelcomeScreen: View {
     @State private var appeared = false
 
     var body: some View {
-        GeometryReader { geo in
-            let w = geo.size.width
-            ZStack(alignment: .topLeading) {
-                LinearGradient(stops: [.init(color: Color(hex: 0x16207A), location: 0), .init(color: Color(hex: 0x2C3BD6), location: 0.48),
-                                       .init(color: Color(hex: 0x7A73FF), location: 0.82), .init(color: Color(hex: 0xB9A8FF), location: 1)],
-                               startPoint: .top, endPoint: .bottom)
-                    .frame(height: 650)
-                ForEach(Array(glyphs.enumerated()), id: \.offset) { i, g in
-                    Text(g.0).font(.system(size: g.3, weight: .heavy, design: .rounded)).foregroundStyle(.white.opacity(g.5))
-                        .rotationEffect(.degrees(g.4))
-                        .position(x: g.1 * w / 393 + g.3 / 3, y: g.2 + g.3 / 2)
-                        .offset(y: appeared ? 0 : -12)
-                        .animation(.easeOut(duration: 1.2).delay(Double(i) * 0.05), value: appeared)
+        // The sky scene takes whatever height is left above the text and buttons, and everything in it scales
+        // from the 393 x 540 pt design scene. No fixed y values, so SE and Pro Max both fit.
+        VStack(spacing: 0) {
+            GeometryReader { geo in
+                let w = geo.size.width, h = geo.size.height
+                let kx = w / 393, ky = h / 540, ks = min(kx, ky)
+                ZStack(alignment: .topLeading) {
+                    LinearGradient(stops: [.init(color: Color(hex: 0x16207A), location: 0), .init(color: Color(hex: 0x2C3BD6), location: 0.48),
+                                           .init(color: Color(hex: 0x7A73FF), location: 0.82), .init(color: Color(hex: 0xB9A8FF), location: 1)],
+                                   startPoint: .top, endPoint: .bottom)
+                        .frame(height: h * 1.2)
+                    ForEach(Array(glyphs.enumerated()), id: \.offset) { i, g in
+                        Text(g.0).font(.system(size: g.3 * ks, weight: .heavy, design: .rounded)).foregroundStyle(.white.opacity(g.5))
+                            .rotationEffect(.degrees(g.4))
+                            .position(x: g.1 * kx + g.3 / 3, y: g.2 * ky + g.3 / 2)
+                            .offset(y: appeared ? 0 : -12)
+                            .animation(.easeOut(duration: 1.2).delay(Double(i) * 0.05), value: appeared)
+                    }
+                    ForEach(Array(flakes.enumerated()), id: \.offset) { _, f in
+                        Circle().fill(.white.opacity(f.3)).frame(width: f.2, height: f.2).position(x: f.0 * kx, y: f.1 * ky)
+                    }
+                    Hill().fill(Color(hex: 0xDCE4FF)).frame(width: w, height: h).offset(y: 420 * ky)
+                    HillFront().fill(.white).frame(width: w, height: h).offset(y: 420 * ky)
+                    Ellipse().fill(Color(hex: 0xDCE3FB)).frame(width: 160 * ks, height: 14 * ks).position(x: w / 2, y: 506 * ky)
+                    TildeView(mood: .cheer, cut: .ns, size: 250 * ks)
+                        .overlay(alignment: .topTrailing) {
+                            Text("¡Hola!").font(FZ.font(22, .heavy)).foregroundStyle(FZ.C.ink)
+                                .padding(.vertical, 8).padding(.horizontal, 14)
+                                .background(.white, in: UnevenRoundedRectangle(topLeadingRadius: 22, bottomLeadingRadius: 6, bottomTrailingRadius: 22, topTrailingRadius: 22, style: .continuous))
+                                .shadow(color: Color(hex: 0x0A145A).opacity(0.3), radius: 10, y: 8)
+                                .fixedSize()
+                                .scaleEffect(appeared ? 1 : 0.6, anchor: .bottomLeading)
+                                .opacity(appeared ? 1 : 0)
+                                .animation(.spring(response: 0.32, dampingFraction: 0.62).delay(0.4), value: appeared)
+                                .offset(x: 40 * ks, y: -10 * ks)
+                        }
+                        .position(x: w / 2, y: 506 * ky - 125 * ks)
+                    Wordmark(size: 34, color: .white)
+                        .frame(width: w)
+                        .padding(.top, Self.windowSafeTop + 10)
                 }
-                Hill().fill(Color(hex: 0xDCE4FF)).frame(width: w, height: 240).offset(y: 420)
-                HillFront().fill(.white).frame(width: w, height: 240).offset(y: 420)
-                Ellipse().fill(Color(hex: 0xDCE3FB)).frame(width: 160, height: 14).position(x: w / 2, y: 506)
-                TildeView(mood: .cheer, cut: .ns, size: 270).position(x: w / 2 + 0, y: 244 + 135)
-                Text("¡Hola!").font(.system(size: 24, weight: .heavy, design: .rounded)).foregroundStyle(FZ.C.ink)
-                    .padding(.vertical, 10).padding(.horizontal, 16)
-                    .background(.white, in: UnevenRoundedRectangle(topLeadingRadius: 22, bottomLeadingRadius: 6, bottomTrailingRadius: 22, topTrailingRadius: 22, style: .continuous))
-                    .shadow(color: Color(hex: 0x0A145A).opacity(0.3), radius: 10, y: 8)
-                    .position(x: 270 * w / 393 + 50, y: 226 + 22)
-                    .scaleEffect(appeared ? 1 : 0.6, anchor: .bottomLeading)
-                    .opacity(appeared ? 1 : 0)
-                    .animation(.spring(response: 0.32, dampingFraction: 0.62).delay(0.4), value: appeared)
-                VStack(spacing: 0) {
-                    Wordmark(size: 34, color: .white).padding(.top, 64)
-                    Spacer()
-                }
-                .frame(width: w)
-                VStack(spacing: 12) {
-                    Text("Learn Spanish from what you already type").fzDisplay().multilineTextAlignment(.center)
-                    Text("Tiny lessons made from your own messages. Two minutes a day.").font(FZ.T.body).foregroundStyle(FZ.C.ink2).multilineTextAlignment(.center)
-                }
-                .padding(.horizontal, 28)
-                .frame(width: w)
-                .offset(y: 538)
-                VStack(spacing: 4) {
-                    Spacer()
-                    PillButton(title: "Get started", action: next)
-                    PillButton(title: "I have an account", kind: .text, action: next)
-                }
-                .padding(.horizontal, FZ.gutter)
-                .padding(.bottom, -4)
-                .frame(width: w, height: geo.size.height)
+                .frame(width: w, height: h, alignment: .top)
             }
+            .ignoresSafeArea(edges: .top)
+            .frame(minHeight: 240)
+            VStack(spacing: 12) {
+                Text("Learn Spanish from what you already type").fzDisplay().multilineTextAlignment(.center)
+                    .fixedSize(horizontal: false, vertical: true)
+                Text("Tiny lessons made from your own messages. Two minutes a day.").font(FZ.T.body).foregroundStyle(FZ.C.ink2)
+                    .multilineTextAlignment(.center).lineSpacing(4).fixedSize(horizontal: false, vertical: true)
+            }
+            .padding(.horizontal, 28)
+            .padding(.bottom, 16)
+            .background(Color.white)
+            VStack(spacing: 4) {
+                PillButton(title: "Get started", action: next)
+                PillButton(title: "I have an account", kind: .text, action: next)
+            }
+            .padding(.horizontal, FZ.gutter)
+            .padding(.bottom, 6)
         }
-        .ignoresSafeArea(edges: .top)
+        .background(Color.white.ignoresSafeArea())
         .onAppear { appeared = true }
     }
+
+    /// The status bar height, read from the window (the scene ignores the top safe area).
+    static var windowSafeTop: CGFloat {
+        let windows = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.flatMap(\.windows)
+        return windows.first { $0.isKeyWindow }?.safeAreaInsets.top ?? windows.first?.safeAreaInsets.top ?? 47
+    }
+
+    private let flakes: [(CGFloat, CGFloat, CGFloat, Double)] = [(90, 120, 5, 0.5), (210, 96, 4, 0.4), (360, 160, 6, 0.45), (150, 300, 4, 0.35),
+                                                                (40, 200, 3, 0.5), (300, 380, 5, 0.4), (20, 470, 4, 0.5), (372, 440, 3, 0.5), (250, 150, 3, 0.4)]
 }
 
 private struct Hill: Shape {
@@ -224,13 +254,13 @@ struct LanguageScreen: View {
             }
             SectionLabel(text: "How you will learn it").padding(.top, 26).padding(.bottom, 8)
             VStack(spacing: 8) {
-                Text("I'm running late!").font(.system(size: 17)).foregroundStyle(.white)
+                Text("I'm running late!").font(FZ.sfFont(17)).foregroundStyle(.white)
                     .padding(.vertical, 8).padding(.horizontal, 13)
                     .background(Color(hex: 0x2B7CF6), in: RoundedRectangle(cornerRadius: 19, style: .continuous))
                     .frame(maxWidth: .infinity, alignment: .trailing)
                 HStack(spacing: 8) {
                     Image("art.tilde-glyph").resizable().scaledToFit().frame(width: 28)
-                    Text("¡Llego tarde!").font(.system(size: 17, weight: .heavy, design: .rounded))
+                    Text("¡Llego tarde!").font(FZ.font(17, .heavy))
                     Text("saved to your deck").font(FZ.T.caption).foregroundStyle(FZ.C.ink3)
                 }
                 .padding(.vertical, 8).padding(.leading, 8).padding(.trailing, 12)
@@ -341,7 +371,7 @@ struct TypeTimeScreen: View {
                         }
                         .foregroundStyle(on ? .white : FZ.C.ink)
                         .padding(16)
-                        .frame(height: 148)
+                        .frame(maxWidth: .infinity, minHeight: 132, alignment: .leading)
                         .background { ChoiceBackground(selected: on) }
                     }
                     .buttonStyle(SquashStyle())
@@ -367,7 +397,7 @@ struct NudgeRow: View {
                 if let subtitle { Text(subtitle).font(FZ.T.caption).foregroundStyle(FZ.C.ink3) }
             }
             Spacer()
-            Text(action).font(.system(size: 17, weight: .bold, design: .rounded)).foregroundStyle(FZ.C.cobalt)
+            Text(action).font(FZ.font(17, .bold)).foregroundStyle(FZ.C.cobalt)
         }
         .padding(.horizontal, 14).padding(.vertical, 12)
         .background(FZ.C.frost, in: RoundedRectangle(cornerRadius: 22, style: .continuous))
@@ -385,12 +415,14 @@ struct PlanLoadingScreen: View {
     var body: some View {
         let rows: [(String, String)] = [("globe", "Spanish, from \(app.level == .new ? "the start" : "common words")"), ("clock", "\(app.goalMinutes) minutes a day"),
                                         ("moon", "\(app.typeTime.title) nudges at \(app.nudgeLabel)"), ("cards", "Your first 20 words")]
+        let k = FZ.heightScale
+        ScrollView {
         VStack(spacing: 0) {
             ZStack {
-                Circle().fill(RadialGradient(colors: [FZ.C.ice, .white.opacity(0)], center: .center, startRadius: 0, endRadius: 150)).frame(width: 300, height: 300)
-                TildeView(mood: .think, cut: .full, size: 250)
+                Circle().fill(RadialGradient(colors: [FZ.C.ice, .white.opacity(0)], center: .center, startRadius: 0, endRadius: 115 * k)).frame(width: 230 * k, height: 230 * k)
+                TildeView(mood: .think, cut: .full, size: 200 * k)
             }
-            .padding(.top, 40)
+            .padding(.top, 8)
             Text("Hang tight while we build your plan...").fzTitle().multilineTextAlignment(.center).padding(.horizontal, 40).padding(.top, 8)
             VStack(spacing: 22) {
                 ForEach(Array(rows.enumerated()), id: \.offset) { i, r in
@@ -413,16 +445,19 @@ struct PlanLoadingScreen: View {
             .padding(.horizontal, FZ.gutter).padding(.top, 24)
             HStack(spacing: 16) {
                 WaveProgressBar(progress: pct)
-                Text("\(Int(pct * 100))%").font(FZ.T.title).monospacedDigit().foregroundStyle(FZ.C.ink).contentTransition(.numericText(value: pct))
+                Text("\(Int(pct * 100))%").font(FZ.T.bodyBold).monospacedDigit().foregroundStyle(FZ.C.ink).contentTransition(.numericText(value: pct))
             }
             .padding(.horizontal, FZ.gutter).padding(.top, 22)
-            Spacer()
+        }
+        }
+        .scrollBounceBehavior(.basedOnSize)
+        .safeAreaInset(edge: .bottom, spacing: 0) {
             HStack(spacing: 8) {
                 FZIcon(name: "lock", size: 18)
                 Text("Your typing stays on this phone").font(FZ.T.caption).foregroundStyle(FZ.C.ink3)
                 InfoLabel(text: "on-device")
             }
-            .padding(.bottom, 10)
+            .padding(.vertical, 10).frame(maxWidth: .infinity).background(Color.white)
         }
         .task {
             if ProcessInfo.processInfo.arguments.contains("-fzFreeze") { done = 2; pct = 0.68; return }
@@ -532,7 +567,7 @@ struct YourPlanScreen: View {
             Spacer()
             Text(value).font(FZ.T.bodyBold).foregroundStyle(FZ.C.ink).monospacedDigit()
         }
-        .frame(height: 48)
+        .frame(minHeight: 48)
     }
 }
 
@@ -575,9 +610,9 @@ struct LockScreenPreview: View {
     var body: some View {
         let parts = time.split(separator: " ")
         VStack(spacing: 0) {
-            Text(Date.now, format: .dateTime.weekday(.wide).day().month(.wide)).font(.system(size: 17, weight: .bold, design: .rounded)).foregroundStyle(.white.opacity(0.85))
+            Text(Date.now, format: .dateTime.weekday(.wide).day().month(.wide)).font(FZ.font(17, .bold)).foregroundStyle(.white.opacity(0.85))
                 .padding(.top, 22)
-            Text(String(parts.first ?? "8:30")).font(.system(size: 70, weight: .regular, design: .rounded)).foregroundStyle(.white).monospacedDigit()
+            Text(String(parts.first ?? "8:30")).font(FZ.font(70, .regular)).foregroundStyle(.white).monospacedDigit()
             VStack(spacing: 10) {
                 notif("\(goal) minutes left today. Your \(streak)-day streak is waiting.", "now", opacity: 1)
                 notif("You typed \"see you tomorrow\" 3 times. Learn hasta mañana?", "1h ago", opacity: 0.85).scaleEffect(0.96)
@@ -595,11 +630,11 @@ struct LockScreenPreview: View {
             AppGlyph(size: 38, radius: 9)
             VStack(alignment: .leading, spacing: 2) {
                 HStack {
-                    Text("Frizi").font(.system(size: 17, weight: .semibold))
+                    Text("Frizi").font(FZ.sfFont(17, .semibold))
                     Spacer()
-                    Text(when).font(.system(size: 14)).foregroundStyle(FZ.C.ink3)
+                    Text(when).font(FZ.sfFont(14)).foregroundStyle(FZ.C.ink3)
                 }
-                Text(body).font(.system(size: 17)).fixedSize(horizontal: false, vertical: true)
+                Text(body).font(FZ.sfFont(17)).fixedSize(horizontal: false, vertical: true)
             }
         }
         .foregroundStyle(FZ.C.ink)

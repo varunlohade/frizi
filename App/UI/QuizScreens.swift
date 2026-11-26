@@ -30,14 +30,7 @@ struct QuizFlow: View {
 
     private var question: some View {
         ZStack(alignment: .bottom) {
-            StepScaffold(navSpace: 0) {
-                TopNav(progress: Double(index) / Double(questions.count) + (grade != nil ? 1 / Double(questions.count) : 0), close: true, back: close) {
-                    HStack(spacing: 4) {
-                        FZIcon(name: "flame", variant: "tang", size: 22)
-                        Text("\(app.streak)").font(.system(size: 17, weight: .heavy, design: .rounded)).foregroundStyle(FZ.C.tangerine).monospacedDigit()
-                    }
-                }
-                .padding(.horizontal, -FZ.gutter)
+            StepScaffold {
                 HStack(spacing: 10) {
                     Text("Translate this").fzTitle()
                     if let g = grade { SourceBadge(source: g.source).transition(.scale(scale: 0.6).combined(with: .opacity)) }
@@ -47,8 +40,8 @@ struct QuizFlow: View {
                     TildeView(mood: grade.map { $0.correct ? .cheer : .sulk } ?? .think, cut: .full, size: 112, droop: grade?.correct == false)
                         .padding(.top, 30).padding(.leading, -10)
                     VStack(alignment: .leading, spacing: 8) {
-                        Text(q.spanish).font(.system(size: 17, weight: .heavy, design: .rounded)).foregroundStyle(FZ.C.ink)
-                            .lineSpacing(10)
+                        Text(q.spanish).font(FZ.font(17, .heavy)).foregroundStyle(FZ.C.ink)
+                            .lineSpacing(6)
                             .underline(pattern: .dot, color: FZ.C.ink3.opacity(0.6))
                             .fixedSize(horizontal: false, vertical: true)
                         Text(q.context).font(FZ.T.caption).foregroundStyle(FZ.C.ink3)
@@ -58,14 +51,15 @@ struct QuizFlow: View {
                     .background(FZ.C.frost, in: UnevenRoundedRectangle(topLeadingRadius: 22, bottomLeadingRadius: 6, bottomTrailingRadius: 22, topTrailingRadius: 22, style: .continuous))
                 }
                 .padding(.top, 8)
-                Text("Your answer").font(.system(size: 14, weight: .bold, design: .rounded)).foregroundStyle(FZ.C.ink3).padding(.leading, 4).padding(.top, 2)
+                Text("Your answer").font(FZ.font(14, .bold)).foregroundStyle(FZ.C.ink3).padding(.leading, 4).padding(.top, 2)
                 answerBox.padding(.top, 8)
-                tray.padding(.top, 18)
+                // Under the grade sheet the tray fades out, so no half-hidden keys peek over the wave.
+                tray.padding(.top, 18).opacity(grade == nil ? 1 : 0)
                 HStack(spacing: 8) {
                     Image("art.tilde-glyph").resizable().scaledToFit().frame(width: 26)
                     Text("Stuck?").font(FZ.T.caption).foregroundStyle(FZ.C.ink3)
                     Button(hint ? q.english.split(separator: " ").first.map(String.init) ?? "" : "Show the first word") { hint = true }
-                        .font(.system(size: 14, weight: .heavy, design: .rounded)).foregroundStyle(FZ.C.cobalt)
+                        .font(FZ.font(14, .heavy)).foregroundStyle(FZ.C.cobalt)
                 }
                 .frame(maxWidth: .infinity).padding(.top, 18)
             } cta: {
@@ -78,6 +72,16 @@ struct QuizFlow: View {
                 GradeSheet(grade: g, expected: q.english, deckCount: app.deck.count, last: index + 1 == questions.count, next: advance)
                     .transition(.move(edge: .bottom))
             }
+        }
+        .safeAreaInset(edge: .top, spacing: 0) {
+            // Question 1 already shows some progress, as in the design.
+            TopNav(progress: Double(index + 1 + (grade != nil ? 1 : 0)) / Double(questions.count + 2), close: true, back: close) {
+                HStack(spacing: 4) {
+                    FZIcon(name: "flame", variant: "tang", size: 22)
+                    Text("\(app.streak)").font(FZ.T.bodyHeavy).foregroundStyle(FZ.C.tangerine).monospacedDigit()
+                }
+            }
+            .background(Color.white)
         }
         .background(Color.white.ignoresSafeArea())
         .animation(.spring(response: 0.5, dampingFraction: 0.86), value: grade)
@@ -200,10 +204,11 @@ struct GradeSheet: View {
             }
             .ignoresSafeArea(edges: .bottom)
         }
-        .overlay(alignment: .topTrailing) {
+        .background(alignment: .topTrailing) {
+            // Behind the sheet: Tilde rises over its wave edge, his cut-off bottom stays hidden.
             if grade.correct {
                 TildeView(mood: .cheer, cut: .up, size: 120, puff: puff)
-                    .offset(x: -16, y: risen ? -84 : 0)
+                    .offset(x: -16, y: risen ? -78 : 10)
                     .opacity(risen ? 1 : 0)
                     .allowsHitTesting(false)
             }
@@ -232,55 +237,68 @@ struct StreakScreen: View {
     @State private var puff = 0
     @State private var skip = false
 
-    private let letters: [(String, CGFloat, CGFloat, Color)] = [("é", 205, 80, Color(hex: 0x4EB8FF)), ("ñ", 55, 140, FZ.C.cobalt), ("¡", 340, 130, FZ.C.tangerine),
-                                                                ("á", 330, 240, FZ.C.tangerine), ("¿", 70, 250, Color(hex: 0x7A6CF0))]
+    /// Positions in a 393 x 300 box around Tilde.
+    private let letters: [(String, CGFloat, CGFloat, Color)] = [("é", 205, 20, Color(hex: 0x4EB8FF)), ("ñ", 55, 90, FZ.C.cobalt), ("¡", 340, 80, FZ.C.tangerine),
+                                                                ("á", 330, 200, FZ.C.tangerine), ("¿", 70, 220, Color(hex: 0x7A6CF0))]
 
     var body: some View {
-        ZStack(alignment: .top) {
-            LinearGradient(colors: [Color(hex: 0xE8F0FF), .white], startPoint: .top, endPoint: .bottom).frame(height: 420).ignoresSafeArea(edges: .top)
-            ForEach(Array(letters.enumerated()), id: \.offset) { i, l in
-                Text(l.0).font(.system(size: 30, weight: .heavy, design: .rounded)).foregroundStyle(l.3)
-                    .position(x: l.1, y: l.2)
-                    .phaseAnimator([0.0, 1.0]) { c, p in
-                        c.offset(x: CGFloat(p) * (i.isMultiple(of: 2) ? 6 : -6), y: CGFloat(p) * 10).rotationEffect(.degrees(p * (i.isMultiple(of: 2) ? 8 : -8)))
-                    } animation: { _ in .easeInOut(duration: 1.9) }
-            }
-            .frame(maxWidth: .infinity, maxHeight: 400, alignment: .topLeading)
+        let k = FZ.heightScale
+        let tildeSize = 220 * k
+        ScrollView {
             VStack(spacing: 0) {
-                TildeView(mood: .cheer, cut: .full, size: 250, puff: puff)
-                    .scaleEffect(tildeIn ? 1 : 0.6, anchor: .bottom).opacity(tildeIn ? 1 : 0)
-                    .padding(.top, 10)
-                StreakHill().stroke(FZ.C.iceLine, lineWidth: 2).frame(height: 40).padding(.top, -14)
+                // Tilde and the drifting letters share one box, so the letters stay around him on every width.
+                ZStack {
+                    GeometryReader { g in
+                        ForEach(Array(letters.enumerated()), id: \.offset) { i, l in
+                            Text(l.0).font(FZ.font(28, .heavy)).foregroundStyle(l.3)
+                                .position(x: g.size.width * l.1 / 393, y: g.size.height * l.2 / 300)
+                                .phaseAnimator([0.0, 1.0]) { c, p in
+                                    c.offset(x: CGFloat(p) * (i.isMultiple(of: 2) ? 6 : -6), y: CGFloat(p) * 10).rotationEffect(.degrees(p * (i.isMultiple(of: 2) ? 8 : -8)))
+                                } animation: { _ in .easeInOut(duration: 1.9) }
+                        }
+                    }
+                    TildeView(mood: .cheer, cut: .full, size: tildeSize, puff: puff)
+                        .scaleEffect(tildeIn ? 1 : 0.6, anchor: .bottom).opacity(tildeIn ? 1 : 0)
+                }
+                .frame(height: tildeSize + 20)
+                StreakHill().stroke(FZ.C.iceLine, lineWidth: 2).frame(height: 32).padding(.top, -14)
                 HStack(alignment: .center, spacing: 8) {
                     Text("\(rolled ? streak : streak - 1)")
-                        .font(.system(size: 104, weight: .black, design: .rounded)).monospacedDigit()
+                        .font(FZ.font(104 * k, .black)).monospacedDigit()
                         .foregroundStyle(FZ.C.tangerine)
                         .contentTransition(.numericText(value: Double(rolled ? streak : streak - 1)))
-                    FZIcon(name: "flame", variant: flameWarm ? "tang" : "", size: 72)
+                    FZIcon(name: "flame", variant: flameWarm ? "tang" : "", size: 64 * k)
                         .scaleEffect(flameWarm ? 1 : 0.85)
                 }
-                .padding(.top, -24)
-                Text("day streak!").font(.system(size: 32, weight: .heavy, design: .rounded)).foregroundStyle(FZ.C.tangerine).padding(.top, -12)
-                Text("Quiz done. You learned 3 new words.").font(FZ.T.body).foregroundStyle(FZ.C.ink3).padding(.top, 4)
+                .padding(.top, -20)
+                Text("day streak!").font(FZ.T.title).foregroundStyle(FZ.C.tangerine).padding(.top, -10)
+                Text("Quiz done. You learned 3 new words.").font(FZ.T.body).foregroundStyle(FZ.C.ink3).multilineTextAlignment(.center)
+                    .fixedSize(horizontal: false, vertical: true).padding(.top, 4)
                 WeekRow(doneToday: true, size: 32, popIn: true)
                     .padding(16)
                     .background(FZ.C.frost, in: RoundedRectangle(cornerRadius: 22, style: .continuous))
-                    .padding(.top, 34)
+                    .padding(.top, 24 * k)
                 HStack(spacing: 10) {
                     statTile(0, "gem", "", "+\(Int(stats[0]))", "XP earned")
                     statTile(1, "target", "", "\(Int(stats[1]))%", "Accuracy")
                     statTile(2, "clock", "tang", String(format: "%d:%02d", Int(stats[2]) / 60, Int(stats[2]) % 60), "Time")
                 }
-                .padding(.top, 22)
-                Spacer(minLength: 0)
-                PillButton(title: "Continue", id: "streak.continue", action: done)
-                    .padding(.bottom, 6)
+                .padding(.top, 16)
             }
             .padding(.horizontal, FZ.gutter)
+            .padding(.bottom, 16)
+        }
+        .scrollBounceBehavior(.basedOnSize)
+        .background(alignment: .top) {
+            LinearGradient(colors: [Color(hex: 0xE8F0FF), .white], startPoint: .top, endPoint: .bottom).frame(height: 420 * k).ignoresSafeArea(edges: .top)
+        }
+        .safeAreaInset(edge: .bottom, spacing: 0) {
+            PillButton(title: "Continue", id: "streak.continue", action: done)
+                .padding(.horizontal, FZ.gutter).padding(.top, 8).padding(.bottom, 6)
+                .background(Color.white)
         }
         .background(Color.white.ignoresSafeArea())
-        .contentShape(Rectangle())
-        .onTapGesture { skipToEnd() }
+        .simultaneousGesture(TapGesture().onEnded { skipToEnd() })
         .task { await play() }
     }
 

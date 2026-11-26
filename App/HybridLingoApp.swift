@@ -16,6 +16,8 @@ struct HybridLingoApp: App {
         #endif
     }
 
+    private var isWelcome: Bool { LaunchScreenArg.value.map { $0 == 1 } ?? (!app.onboarded && app.step == 1) }
+
     var body: some Scene {
         WindowGroup {
             Group {
@@ -30,7 +32,8 @@ struct HybridLingoApp: App {
                 }
             }
             .environmentObject(app)
-            .preferredColorScheme(.light)
+            // Light status bar text on the navy Welcome sky; dark everywhere else (the app is light-only).
+            .preferredColorScheme(isWelcome ? .dark : .light)
         }
     }
 }

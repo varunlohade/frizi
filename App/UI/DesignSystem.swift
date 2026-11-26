@@ -1,4 +1,5 @@
 import SwiftUI
+import UIKit
 
 /// Frizi tokens from design/app/claude/TOKENS.md (v3). Light mode only, as designed.
 enum FZ {
@@ -31,14 +32,32 @@ enum FZ {
         static let lilac = Color(hex: 0xABA4FF)
     }
 
-    /// Five sizes. SF Pro Rounded.
+    /// Five sizes. SF Pro Rounded, scaled with the user's Dynamic Type setting (read at launch).
     enum T {
-        static let display = Font.system(size: 32, weight: .heavy, design: .rounded)
-        static let title = Font.system(size: 24, weight: .heavy, design: .rounded)
-        static let bodyBold = Font.system(size: 17, weight: .bold, design: .rounded)
-        static let body = Font.system(size: 17, weight: .medium, design: .rounded)
-        static let caption = Font.system(size: 14, weight: .semibold, design: .rounded)
-        static let micro = Font.system(size: 12, weight: .bold, design: .rounded)
+        static var display: Font { FZ.font(32, .heavy, .largeTitle) }
+        static var title: Font { FZ.font(24, .heavy, .title2) }
+        static var bodyHeavy: Font { FZ.font(17, .heavy) }
+        static var bodyBold: Font { FZ.font(17, .bold) }
+        static var bodySemibold: Font { FZ.font(17, .semibold) }
+        static var body: Font { FZ.font(17, .medium) }
+        static var captionHeavy: Font { FZ.font(14, .heavy, .footnote) }
+        static var caption: Font { FZ.font(14, .semibold, .footnote) }
+        static var micro: Font { FZ.font(12, .bold, .caption1) }
+    }
+
+    /// A size from the design, scaled like the matching text style. Big numerals grow at most 1.4x.
+    static func scaled(_ size: CGFloat, _ style: UIFont.TextStyle = .body) -> CGFloat {
+        let v = UIFontMetrics(forTextStyle: style).scaledValue(for: size)
+        return size >= 40 ? min(v, size * 1.4) : v
+    }
+
+    static func font(_ size: CGFloat, _ weight: Font.Weight = .regular, _ style: UIFont.TextStyle = .body) -> Font {
+        .system(size: scaled(size, style), weight: weight, design: .rounded)
+    }
+
+    /// The plain SF face, for mock iOS chrome (Settings, notifications, Messages).
+    static func sfFont(_ size: CGFloat, _ weight: Font.Weight = .regular) -> Font {
+        .system(size: scaled(size), weight: weight)
     }
 
     enum Curve {
@@ -48,6 +67,8 @@ enum FZ {
     }
 
     static let gutter: CGFloat = 20
+    /// Screen height against the 852 pt design, clamped, for big illustrations only.
+    static var heightScale: CGFloat { min(1.1, max(0.72, UIScreen.main.bounds.height / 852)) }
 }
 
 extension View {
@@ -105,8 +126,9 @@ private struct PillBody<L: View>: View {
     var body: some View {
         let shape = Capsule()
         label
-            .font(.system(size: 17, weight: .heavy, design: .rounded))
+            .font(FZ.font(17, .heavy))
             .foregroundStyle(kind == .primary ? .white : kind == .off ? Color(hex: 0xAEB3C2) : FZ.C.cobalt)
+            .multilineTextAlignment(.center)
             .frame(maxWidth: kind == .text ? nil : .infinity, minHeight: kind == .text ? 40 : height)
             .padding(.horizontal, kind == .text ? 8 : 22)
             .overlay(alignment: .bottom) {
@@ -309,10 +331,10 @@ struct KeyTile: View {
     var body: some View {
         let shape = RoundedRectangle(cornerRadius: 11, style: .continuous)
         Text(word)
-            .font(.system(size: 17, weight: .semibold, design: .rounded))
+            .font(FZ.font(17, .semibold))
             .foregroundStyle(state == .on ? .white : state == .used ? .clear : FZ.C.ink)
             .padding(.horizontal, 18)
-            .frame(height: height)
+            .frame(minHeight: height)
             .background {
                 switch state {
                 case .normal: shape.fill(.white).background(shape.fill(FZ.C.keyShadow).offset(y: 1.5))
@@ -334,13 +356,14 @@ struct SourceBadge: View {
         case .basicCheck: ("basic check", "checkmark", FZ.C.track, FZ.C.ink2)
         }
         HStack(spacing: 4) {
-            Image(systemName: icon).font(.system(size: 11, weight: .bold))
+            Image(systemName: icon).font(FZ.sfFont(11, .bold))
             Text(label).font(FZ.T.micro)
         }
         .foregroundStyle(ink)
         .padding(.leading, 6).padding(.trailing, 8)
         .frame(height: 22)
         .background(fill, in: Capsule())
+        .fixedSize()
         .accessibilityIdentifier("badge.\(label)")
     }
 }
@@ -351,10 +374,11 @@ struct InfoLabel: View {
     var icon: String = "iphone"
     var body: some View {
         HStack(spacing: 3) {
-            Image(systemName: icon).font(.system(size: 11, weight: .semibold))
+            Image(systemName: icon).font(FZ.sfFont(11, .semibold))
             Text(text).font(FZ.T.micro)
         }
         .foregroundStyle(FZ.C.ink3)
+        .fixedSize()
     }
 }
 
@@ -365,6 +389,7 @@ struct TildeBubble: View {
     var padding = EdgeInsets(top: 8, leading: 12, bottom: 8, trailing: 12)
     var body: some View {
         Text(text).font(font).foregroundStyle(FZ.C.ink)
+            .fixedSize(horizontal: false, vertical: true)
             .padding(padding)
             .background(FZ.C.frost, in: UnevenRoundedRectangle(topLeadingRadius: 22, bottomLeadingRadius: 6, bottomTrailingRadius: 22, topTrailingRadius: 22, style: .continuous))
     }
@@ -475,7 +500,7 @@ struct AppGlyph: View {
 struct SectionLabel: View {
     let text: String
     var body: some View {
-        Text(text).font(.system(size: 14, weight: .bold, design: .rounded)).foregroundStyle(FZ.C.ink3)
+        Text(text).font(FZ.font(14, .bold)).foregroundStyle(FZ.C.ink3)
             .frame(maxWidth: .infinity, alignment: .leading).padding(.horizontal, 4)
     }
 }

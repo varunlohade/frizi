@@ -36,7 +36,7 @@ struct PlainNav: View {
             Button { dismiss() } label: { FZIcon(name: "back", size: 24).frame(width: 30, height: 30) }
                 .accessibilityLabel("Back").accessibilityIdentifier("nav.back")
             Spacer()
-            if let trailing { Text(trailing).font(.system(size: 17, weight: .heavy, design: .rounded)).foregroundStyle(FZ.C.cobalt) }
+            if let trailing { Text(trailing).font(FZ.font(17, .heavy)).foregroundStyle(FZ.C.cobalt) }
         }
         .padding(.horizontal, FZ.gutter).frame(height: 44)
     }
@@ -51,8 +51,7 @@ struct HomeScreen: View {
     @State private var typed = ""
 
     var body: some View {
-        ZStack(alignment: .bottom) {
-            ScrollView {
+        ScrollView {
                 VStack(alignment: .leading, spacing: 0) {
                     HStack(spacing: 10) {
                         Button { open(.progress) } label: { statChip("flame", "tang", "\(app.streak)", FZ.C.tangerine, FZ.C.tangerineTint) }
@@ -71,10 +70,10 @@ struct HomeScreen: View {
                     QuizHeroCard(words: min(8, app.deck.count), goal: app.goalMinutes, done: app.quizDoneToday, start: startQuiz).padding(.top, 16)
                     DailyCard(app: app).padding(.top, 12)
                     HStack(alignment: .firstTextBaseline, spacing: 10) {
-                        Text("Your deck").font(.system(size: 17, weight: .heavy, design: .rounded)).foregroundStyle(FZ.C.ink)
+                        Text("Your deck").font(FZ.font(17, .heavy)).foregroundStyle(FZ.C.ink)
                         Text("\(app.deck.count) words").font(FZ.T.caption).foregroundStyle(FZ.C.ink3)
                         Spacer()
-                        Button("See all") { open(.deck) }.font(.system(size: 17, weight: .heavy, design: .rounded)).foregroundStyle(FZ.C.cobalt)
+                        Button("See all") { open(.deck) }.font(FZ.font(17, .heavy)).foregroundStyle(FZ.C.cobalt)
                             .accessibilityIdentifier("home.seeall")
                     }
                     .padding(.top, 24)
@@ -82,13 +81,14 @@ struct HomeScreen: View {
                         ForEach(app.deck.prefix(3)) { w in WordCard(word: w, compact: true) }
                     }
                     .padding(.top, 10)
-                    Color.clear.frame(height: 100)
                 }
                 .padding(.horizontal, FZ.gutter)
+                .padding(.bottom, 12)
             }
             .scrollIndicators(.hidden)
-            GlassPromptBar(text: $typed)
-                .padding(.horizontal, 16).padding(.bottom, 0)
+        // The prompt bar is a bottom inset, so the deck row scrolls clear of it on every phone.
+        .safeAreaInset(edge: .bottom, spacing: 0) {
+            GlassPromptBar(text: $typed).padding(.horizontal, 16).padding(.top, 6).padding(.bottom, 4)
         }
         .background(Color.white.ignoresSafeArea())
     }
@@ -96,9 +96,9 @@ struct HomeScreen: View {
     private func statChip(_ icon: String, _ variant: String, _ value: String, _ ink: Color, _ bg: Color) -> some View {
         HStack(spacing: 8) {
             FZIcon(name: icon, variant: variant, size: 22)
-            Text(value).font(.system(size: 17, weight: .heavy, design: .rounded)).monospacedDigit().foregroundStyle(ink)
+            Text(value).font(FZ.font(17, .heavy)).monospacedDigit().foregroundStyle(ink)
         }
-        .padding(.horizontal, 14).frame(height: 34)
+        .padding(.horizontal, 14).frame(minHeight: 34)
         .background(bg, in: Capsule())
     }
 }
@@ -109,7 +109,7 @@ struct QuizHeroCard: View {
     let done: Bool
     let start: () -> Void
     var body: some View {
-        let shape = RoundedRectangle(cornerRadius: 28, style: .continuous)
+        let shape = RoundedRectangle(cornerRadius: 22, style: .continuous)
         ZStack(alignment: .bottomTrailing) {
             FurFill(shape: shape)
                 .overlay(BottomShade(shape: shape, color: Color(red: 18 / 255, green: 34 / 255, blue: 150 / 255).opacity(0.45), height: 4))
@@ -118,7 +118,8 @@ struct QuizHeroCard: View {
                 .clipShape(shape)
             VStack(alignment: .leading, spacing: 0) {
                 Text(done ? "Quiz done today" : "Today's quiz").font(FZ.T.caption).foregroundStyle(.white.opacity(0.85))
-                Text("\(words) words from\nyour week").font(FZ.T.title).foregroundStyle(.white).fixedSize().padding(.top, 4)
+                Text("\(words) words from your week").font(FZ.T.title).foregroundStyle(.white)
+                    .frame(maxWidth: 210, alignment: .leading).fixedSize(horizontal: false, vertical: true).padding(.top, 4)
                 HStack(spacing: 8) {
                     pill("\(goal) min"); pill("+20 XP")
                 }
@@ -132,7 +133,7 @@ struct QuizHeroCard: View {
             .padding(20)
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         }
-        .frame(height: 218)
+        .frame(minHeight: 218)
         .shadow(color: FZ.C.cobalt.opacity(0.25), radius: 8, y: 8)
     }
     private func pill(_ t: String) -> some View {
@@ -151,11 +152,11 @@ struct DailyCard: View {
                     Circle().stroke(FZ.C.tangerineTint, lineWidth: 8)
                     Circle().trim(from: 0, to: CGFloat(doneMin) / CGFloat(max(1, app.goalMinutes))).stroke(FZ.C.tangerine, style: StrokeStyle(lineWidth: 8, lineCap: .round))
                         .rotationEffect(.degrees(-90))
-                    Text("\(doneMin)/\(app.goalMinutes)").font(.system(size: 17, weight: .heavy, design: .rounded)).monospacedDigit().foregroundStyle(FZ.C.ink)
+                    Text("\(doneMin)/\(app.goalMinutes)").font(FZ.font(17, .heavy)).monospacedDigit().foregroundStyle(FZ.C.ink)
                 }
                 .frame(width: 54, height: 54)
                 VStack(alignment: .leading, spacing: 2) {
-                    Text(app.quizDoneToday ? "Goal met today" : "\(app.goalMinutes - doneMin) min to go").font(.system(size: 17, weight: .heavy, design: .rounded)).foregroundStyle(FZ.C.ink)
+                    Text(app.quizDoneToday ? "Goal met today" : "\(app.goalMinutes - doneMin) min to go").font(FZ.font(17, .heavy)).foregroundStyle(FZ.C.ink)
                     Text("Keep your \(app.streak)-day streak").font(FZ.T.body).foregroundStyle(FZ.C.ink3)
                 }
                 Spacer()
@@ -229,7 +230,7 @@ struct WordCard: View {
             .padding(8)
             HStack(alignment: .bottom) {
                 VStack(alignment: .leading, spacing: 0) {
-                    Text(word.es).font(.system(size: compact ? 17 : 17, weight: .heavy, design: .rounded)).foregroundStyle(FZ.C.ink).lineLimit(1).minimumScaleFactor(0.8)
+                    Text(word.es).font(FZ.T.bodyHeavy).foregroundStyle(FZ.C.ink).lineLimit(1).minimumScaleFactor(0.8)
                     Text(word.en).font(FZ.T.caption).foregroundStyle(FZ.C.ink3).lineLimit(1)
                 }
                 Spacer(minLength: 2)
@@ -246,16 +247,15 @@ struct GlassPromptBar: View {
     var body: some View {
         HStack(spacing: 10) {
             Image("art.tilde-glyph").resizable().scaledToFit().frame(width: 36)
-            TextField("Type anything to learn it…", text: $text).font(.system(size: 17, weight: .semibold, design: .rounded))
+            TextField("Type anything to learn it…", text: $text).font(FZ.font(17, .semibold))
             Button {} label: {
                 FurFill(shape: Circle()).frame(width: 44, height: 44).overlay(FZIcon(name: "send", variant: "white", size: 20))
             }
             .accessibilityLabel("Learn it")
         }
         .padding(.leading, 10).padding(.trailing, 8)
-        .frame(height: 60)
-        .background(.ultraThinMaterial, in: Capsule())
-        .background(.white.opacity(0.6), in: Capsule())
+        .frame(minHeight: 60)
+        .background(.white, in: Capsule())
         .overlay(Capsule().stroke(Color.black.opacity(0.06), lineWidth: 1))
         .shadow(color: Color(hex: 0x141E5A).opacity(0.12), radius: 12, y: 8)
     }
@@ -273,7 +273,6 @@ struct DeckScreen: View {
     private var shown: [SavedWord] { [app.deck, learning, known][filter] }
 
     var body: some View {
-        ZStack(alignment: .bottom) {
             VStack(spacing: 0) {
                 PlainNav(trailing: "Select")
                 ScrollView {
@@ -282,7 +281,7 @@ struct DeckScreen: View {
                         Text("\(app.deck.count) words, all from your own messages").font(FZ.T.body).foregroundStyle(FZ.C.ink3)
                         Segmented(labels: ["All \(app.deck.count)", "Learning \(learning.count)", "Known \(known.count)"], selection: $filter).padding(.top, 16)
                         HStack {
-                            Text("This week").font(.system(size: 17, weight: .heavy, design: .rounded)).foregroundStyle(FZ.C.ink)
+                            Text("This week").font(FZ.font(17, .heavy)).foregroundStyle(FZ.C.ink)
                             Spacer()
                             Text("Strength").font(FZ.T.caption).foregroundStyle(FZ.C.ink3)
                             StrengthBars(level: 3, size: 16)
@@ -291,25 +290,26 @@ struct DeckScreen: View {
                         LazyVGrid(columns: [GridItem(.flexible(), spacing: 10), GridItem(.flexible(), spacing: 10)], spacing: 10) {
                             ForEach(shown) { w in WordCard(word: w) }
                         }
-                        Color.clear.frame(height: 100)
                     }
                     .padding(.horizontal, FZ.gutter)
+                    .padding(.bottom, 12)
                 }
                 .scrollIndicators(.hidden)
             }
+            .safeAreaInset(edge: .bottom, spacing: 0) {
             HStack {
-                Text("\(learning.count) words to review").font(.system(size: 17, weight: .heavy, design: .rounded)).foregroundStyle(FZ.C.ink)
-                Spacer()
-                Button(action: startQuiz) { Text("Review").fixedSize() }.buttonStyle(PillButtonStyle(kind: .primary, height: 44)).frame(width: 116)
+                Text("\(learning.count) words to review").font(FZ.T.bodyHeavy).foregroundStyle(FZ.C.ink)
+                    .lineLimit(1).minimumScaleFactor(0.8)
+                Spacer(minLength: 8)
+                Button(action: startQuiz) { Text("Review").fixedSize() }.buttonStyle(PillButtonStyle(kind: .primary, height: 44)).fixedSize()
             }
-            .padding(.leading, 20).padding(.trailing, 8)
-            .frame(height: 60)
-            .background(.ultraThinMaterial, in: Capsule())
-            .background(.white.opacity(0.6), in: Capsule())
+            .padding(.leading, 20).padding(.trailing, 10)
+            .frame(minHeight: 60)
+            .background(.white, in: Capsule())
             .overlay(Capsule().stroke(Color.black.opacity(0.06), lineWidth: 1))
             .shadow(color: Color(hex: 0x141E5A).opacity(0.12), radius: 12, y: 8)
-            .padding(.horizontal, 16)
-        }
+            .padding(.horizontal, 16).padding(.top, 6).padding(.bottom, 4)
+            }
         .background(Color.white.ignoresSafeArea())
         .onAppear { app.reloadDeck() }
     }
@@ -324,7 +324,7 @@ struct Segmented: View {
         HStack(spacing: 0) {
             ForEach(labels.indices, id: \.self) { i in
                 Button { withAnimation(.spring(response: 0.3, dampingFraction: 0.8)) { selection = i } } label: {
-                    Text(labels[i]).font(FZ.T.bodyBold).foregroundStyle(selection == i ? FZ.C.ink : FZ.C.ink3)
+                    Text(labels[i]).font(FZ.T.captionHeavy).lineLimit(1).minimumScaleFactor(0.8).foregroundStyle(selection == i ? FZ.C.ink : FZ.C.ink3)
                         .frame(maxWidth: .infinity, minHeight: 34)
                         .background {
                             if selection == i {
@@ -361,9 +361,9 @@ struct ProgressScreen: View {
                     Segmented(labels: ["Week", "Month", "All time"], selection: $range, track: Color(hex: 0xE6E9F0)).padding(.top, 14)
                     VStack(alignment: .leading, spacing: 0) {
                         HStack {
-                            Text("XP this week").font(.system(size: 17, weight: .heavy, design: .rounded)).foregroundStyle(FZ.C.ink)
+                            Text("XP this week").font(FZ.font(17, .heavy)).foregroundStyle(FZ.C.ink)
                             Spacer()
-                            Text("\(app.weekXP) XP").font(.system(size: 17, weight: .heavy, design: .rounded)).foregroundStyle(FZ.C.cobalt).monospacedDigit()
+                            Text("\(app.weekXP) XP").font(FZ.font(17, .heavy)).foregroundStyle(FZ.C.cobalt).monospacedDigit()
                         }
                         HStack(spacing: 14) {
                             legend(FZ.C.cobalt, "Today"); legend(Color(hex: 0xC3D3FF), "Past days")
@@ -401,7 +401,7 @@ struct ProgressScreen: View {
                     .padding(16)
                     .background(.white, in: RoundedRectangle(cornerRadius: 22, style: .continuous))
                     .padding(.top, 18)
-                    Text("At a glance").font(.system(size: 14, weight: .bold, design: .rounded)).foregroundStyle(FZ.C.ink3).padding(.top, 26).padding(.leading, 6).padding(.bottom, 8)
+                    Text("At a glance").font(FZ.font(14, .bold)).foregroundStyle(FZ.C.ink3).padding(.top, 26).padding(.leading, 6).padding(.bottom, 8)
                     VStack(spacing: 0) {
                         GroupRow(icon: "flame", variant: "tang", tint: FZ.C.tangerineTint, label: "Streak", value: "\(app.streak) days")
                         GroupRow(icon: "trophy", tint: FZ.C.ice, label: "Best streak", value: "\(max(app.streak, DemoData.bestStreak)) days")
@@ -443,7 +443,7 @@ struct GroupRow<Trailing: View>: View {
             Spacer(minLength: 4)
             trailing
         }
-        .frame(height: 60)
+        .frame(minHeight: 54)
         .overlay(alignment: .bottom) { if !last { Rectangle().fill(Color(hex: 0xEEF0F5)).frame(height: 1).padding(.leading, 54) } }
     }
 }
@@ -521,7 +521,7 @@ struct ProfileScreen: View {
 
     private func group<C: View>(_ title: String, @ViewBuilder _ c: () -> C) -> some View {
         VStack(alignment: .leading, spacing: 8) {
-            Text(title).font(.system(size: 14, weight: .bold, design: .rounded)).foregroundStyle(FZ.C.ink3).padding(.leading, 6)
+            Text(title).font(FZ.font(14, .bold)).foregroundStyle(FZ.C.ink3).padding(.leading, 6)
             VStack(spacing: 0) { c() }
                 .padding(.horizontal, 16)
                 .background(.white, in: RoundedRectangle(cornerRadius: 20, style: .continuous))

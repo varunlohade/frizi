@@ -7,7 +7,7 @@ struct SetupHeader: View {
     let subtitle: String
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
-            Text("Keyboard setup, step \(step) of 3").font(.system(size: 14, weight: .heavy, design: .rounded)).foregroundStyle(FZ.C.cobalt)
+            Text("Keyboard setup, step \(step) of 3").font(FZ.font(14, .heavy)).foregroundStyle(FZ.C.cobalt)
             Text(title).fzTitle()
             Text(subtitle).font(FZ.T.body).foregroundStyle(FZ.C.ink2).fixedSize(horizontal: false, vertical: true)
         }
@@ -42,12 +42,12 @@ struct KeyboardAddScreen: View {
                         stepNumber(i + 1, last: false)
                         RoundedRectangle(cornerRadius: 7, style: .continuous).fill(s.2 ? Color(hex: 0x2F7CF6) : Color(hex: 0x8E8E93))
                             .frame(width: 30, height: 30)
-                            .overlay(Image(systemName: s.1 == "gear" ? "gearshape.fill" : s.1 == "plus" ? "plus" : "keyboard").font(.system(size: 15, weight: .bold)).foregroundStyle(.white))
+                            .overlay(Image(systemName: s.1 == "gear" ? "gearshape.fill" : s.1 == "plus" ? "plus" : "keyboard").font(FZ.sfFont(15, .bold)).foregroundStyle(.white))
                         Text(s.0).font(FZ.T.bodyBold).foregroundStyle(FZ.C.ink)
                         Spacer()
                         FZIcon(name: "chev", size: 20)
                     }
-                    .frame(height: 52)
+                    .frame(minHeight: 52)
                     .overlay(alignment: .bottomLeading) {
                         DottedLine().stroke(FZ.C.iceLine, style: StrokeStyle(lineWidth: 2, lineCap: .round, dash: [1, 4])).frame(width: 2, height: 22).offset(x: 12, y: 11)
                     }
@@ -58,7 +58,7 @@ struct KeyboardAddScreen: View {
                     Text("Frizi").font(FZ.T.bodyBold).foregroundStyle(FZ.C.cobalt)
                     Spacer()
                 }
-                .frame(height: 52)
+                .frame(minHeight: 52)
             }
             .padding(.horizontal, 16).padding(.vertical, 10)
             .background(FZ.C.frost, in: RoundedRectangle(cornerRadius: 22, style: .continuous))
@@ -72,7 +72,7 @@ struct KeyboardAddScreen: View {
     }
 
     private func stepNumber(_ n: Int, last: Bool) -> some View {
-        Text("\(n)").font(.system(size: 14, weight: .heavy, design: .rounded)).foregroundStyle(last ? .white : FZ.C.ink3)
+        Text("\(n)").font(FZ.font(14, .heavy)).foregroundStyle(last ? .white : FZ.C.ink3)
             .frame(width: 26, height: 26)
             .background { if last { FurFill(shape: Circle()) } else { Circle().fill(.white) } }
     }
@@ -93,10 +93,10 @@ struct KeyboardStripPreview: View {
                     .offset(y: up ? 0 : 20).opacity(up ? 1 : 0)
                     .animation(.spring(response: 0.52, dampingFraction: 0.62).delay(0.1), value: up)
                 HStack(spacing: 8) {
-                    Text("¿Nos vemos?").font(.system(size: 17, weight: .heavy, design: .rounded)).foregroundStyle(FZ.C.ink)
+                    Text("¿Nos vemos?").font(FZ.font(17, .heavy)).foregroundStyle(FZ.C.ink)
                     Text("See you?").font(FZ.T.caption).foregroundStyle(FZ.C.ink3)
                     Spacer(minLength: 0)
-                    Text("Learn it").font(.system(size: 14, weight: .heavy, design: .rounded)).foregroundStyle(.white)
+                    Text("Teach me this").font(FZ.T.captionHeavy).foregroundStyle(.white)
                         .padding(.horizontal, 12).frame(height: 30).background { FurFill(shape: Capsule()) }
                 }
                 .padding(.leading, 12).padding(.trailing, 4)
@@ -109,7 +109,7 @@ struct KeyboardStripPreview: View {
             .zIndex(0)
             HStack(spacing: 5) {
                 ForEach(Array("qwertyuiop"), id: \.self) { c in
-                    Text(String(c)).font(.system(size: 17)).foregroundStyle(.black)
+                    Text(String(c)).font(FZ.sfFont(17)).foregroundStyle(.black)
                         .frame(maxWidth: .infinity, minHeight: 36)
                         .background(.white, in: RoundedRectangle(cornerRadius: 6))
                         .background(RoundedRectangle(cornerRadius: 6).fill(FZ.C.keyShadow).offset(y: 1.5))
@@ -133,12 +133,12 @@ struct KeyboardFullAccessScreen: View {
             SetupHeader(step: 2, title: "Allow Full Access", subtitle: "The keyboard needs it to save words to your deck.")
             VStack(spacing: 0) {
                 HStack {
-                    HStack(spacing: 4) { Image(systemName: "chevron.left").font(.system(size: 17, weight: .semibold)); Text("Keyboards") }
+                    HStack(spacing: 4) { Image(systemName: "chevron.left").font(FZ.sfFont(17, .semibold)); Text("Keyboards") }
                         .foregroundStyle(Color(hex: 0x2F7CF6))
                     Spacer()
                 }
-                .overlay { Text("Frizi").font(.system(size: 17, weight: .semibold)) }
-                .font(.system(size: 17))
+                .overlay { Text("Frizi").font(FZ.sfFont(17, .semibold)) }
+                .font(FZ.sfFont(17))
                 .padding(.horizontal, 4).padding(.bottom, 12)
                 VStack(spacing: 0) {
                     iosRow { AppGlyph(size: 30); Text("Frizi") }
@@ -155,12 +155,12 @@ struct KeyboardFullAccessScreen: View {
             .padding(14)
             .background(Color(hex: 0xF2F2F7), in: RoundedRectangle(cornerRadius: 22, style: .continuous))
             .padding(.top, 20)
-            Image(systemName: "arrow.up").font(.system(size: 30, weight: .semibold)).foregroundStyle(FZ.C.cobalt)
+            Image(systemName: "arrow.up").font(FZ.sfFont(30, .semibold)).foregroundStyle(FZ.C.cobalt)
                 .frame(maxWidth: .infinity, alignment: .trailing).padding(.trailing, 32).padding(.top, 4)
             VStack(alignment: .leading, spacing: 14) {
                 HStack(spacing: 14) {
                     IconBox(name: "shield", box: 44, icon: 24, radius: 14)
-                    Text("Your typing stays on your phone").font(.system(size: 17, weight: .heavy, design: .rounded)).foregroundStyle(FZ.C.ink).fixedSize(horizontal: false, vertical: true).layoutPriority(1)
+                    Text("Your typing stays on your phone").font(FZ.font(17, .heavy)).foregroundStyle(FZ.C.ink).fixedSize(horizontal: false, vertical: true).layoutPriority(1)
                 }
                 check("Lessons are made on your phone", label: InfoLabel(text: "on-device"))
                 check("Passwords and card fields are skipped", label: nil)
@@ -179,18 +179,18 @@ struct KeyboardFullAccessScreen: View {
         HStack(spacing: 12) {
             c()
             Spacer()
-            Toggle("", isOn: .constant(true)).labelsHidden().tint(Color(hex: 0x34C759)).allowsHitTesting(false)
+            MockSwitch()
         }
-        .font(.system(size: 17))
-        .padding(.horizontal, 16).frame(height: 50)
+        .font(FZ.sfFont(17))
+        .padding(.horizontal, 16).frame(minHeight: 50)
     }
 
     /// Plain info labels: they say where each kind of feature runs; no model answered here.
     private func check(_ text: String, label: InfoLabel?) -> some View {
         HStack(spacing: 10) {
             Tick(size: 22)
-            Text(text).font(FZ.T.caption).foregroundStyle(FZ.C.ink2).fixedSize(horizontal: false, vertical: true).layoutPriority(1)
-            Spacer(minLength: 0)
+            Text(text).font(FZ.T.caption).foregroundStyle(FZ.C.ink2).fixedSize(horizontal: false, vertical: true)
+            Spacer(minLength: 4)
             if let label { label }
         }
     }
@@ -205,25 +205,25 @@ struct KeyboardTryScreen: View {
     @State private var keyboardOn = KeyboardStatus.isAdded
 
     var body: some View {
-        StepScaffold {
+        // While the keyboard is up, the Continue button hides: it would sit under the glass keyboard.
+        StepScaffold(showCTA: !focused) {
             SetupHeader(step: 3, title: "Now type something", subtitle: "Anything you would text a friend.")
             if keyboardOn {
-                HStack(spacing: 8) { Tick(size: 24); Text("Keyboard is on").font(.system(size: 17, weight: .heavy, design: .rounded)).foregroundStyle(FZ.C.iceInk) }
-                    .padding(.leading, 8).padding(.trailing, 16).frame(height: 40)
+                HStack(spacing: 8) { Tick(size: 24); Text("Keyboard is on").font(FZ.T.bodyHeavy).foregroundStyle(FZ.C.iceInk) }
+                    .padding(.leading, 8).padding(.trailing, 16).frame(minHeight: 40)
                     .background(FZ.C.ice, in: Capsule())
                     .padding(.top, 14)
             }
             TextField("Type here", text: $text, axis: .vertical)
-                .font(.system(size: 17, weight: .semibold, design: .rounded))
+                .font(FZ.T.bodySemibold)
                 .focused($focused)
                 .autocorrectionDisabled()
-                .lineLimit(3...4)
-                .padding(18)
+                .lineLimit(1...4)
+                .padding(16)
                 .background(.white, in: RoundedRectangle(cornerRadius: 22, style: .continuous))
                 .overlay(RoundedRectangle(cornerRadius: 22, style: .continuous).strokeBorder(FZ.C.cobalt, lineWidth: 2))
-                .padding(6)
-                .background(FZ.C.ice.opacity(0.6), in: RoundedRectangle(cornerRadius: 28, style: .continuous))
-                .padding(.horizontal, -6)
+                .padding(4)
+                .background(FZ.C.ice.opacity(0.6), in: RoundedRectangle(cornerRadius: 26, style: .continuous))
                 .padding(.top, 14)
                 .accessibilityIdentifier("tryit.field")
             HStack(alignment: .top, spacing: 12) {
@@ -232,23 +232,33 @@ struct KeyboardTryScreen: View {
                     .font(FZ.T.caption).foregroundStyle(FZ.C.ink3)
                     .fixedSize(horizontal: false, vertical: true)
             }
-            .padding(.top, 14)
-            HStack(alignment: .bottom, spacing: 0) {
-                (Text("See the bar? Tap ") + Text("Learn it").foregroundColor(FZ.C.cobalt) + Text("!"))
-                    .font(.system(size: 17, weight: .bold, design: .rounded)).foregroundStyle(FZ.C.ink)
-                    .padding(.vertical, 14).padding(.horizontal, 16)
-                    .fixedSize()
+            .padding(.top, 12)
+            // Tilde stands fully above the keyboard, next to his bubble; nothing is cut by the keyboard edge.
+            HStack(alignment: .bottom, spacing: 4) {
+                (Text("See the bar? Tap ") + Text("Teach me this").foregroundColor(FZ.C.cobalt) + Text("!"))
+                    .font(FZ.T.bodyBold).foregroundStyle(FZ.C.ink)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .padding(.vertical, 12).padding(.horizontal, 16)
                     .background(FZ.C.frost, in: UnevenRoundedRectangle(topLeadingRadius: 22, bottomLeadingRadius: 22, bottomTrailingRadius: 6, topTrailingRadius: 22))
-                    .padding(.bottom, 40)
-                    .layoutPriority(1)
+                    .padding(.bottom, 22)
                 Spacer(minLength: 0)
-                TildeView(mood: .cheer, cut: .up, size: 140).padding(.bottom, -30)
+                TildeView(mood: .cheer, cut: .ns, size: 96)
             }
-            .padding(.top, 30)
+            .padding(.top, 14)
         } cta: {
             PillButton(title: "Continue", action: next)
         }
-        .ignoresSafeArea(.keyboard)
         .onAppear { keyboardOn = KeyboardStatus.isAdded; focused = true }
+    }
+}
+
+/// A flat "on" switch for the Settings illustration (not the live iOS 26 glass Toggle).
+struct MockSwitch: View {
+    var body: some View {
+        Capsule().fill(Color(hex: 0x34C759)).frame(width: 51, height: 31)
+            .overlay(alignment: .trailing) {
+                Circle().fill(.white).frame(width: 27, height: 27).shadow(color: .black.opacity(0.15), radius: 4, y: 3).padding(2)
+            }
+            .accessibilityHidden(true)
     }
 }
