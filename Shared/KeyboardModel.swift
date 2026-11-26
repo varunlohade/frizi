@@ -124,22 +124,49 @@ final class KeyboardModel: ObservableObject {
         }
     }
 
+    /// Set once an on-device lesson fails or times out in this keyboard process: from then on the keyboard
+    /// behaves like a phone without Apple Intelligence and uses the cloud path (tap-only, consent, Full Access).
+    static var onDeviceFailed = false
+    static let onDeviceTimeout: Duration = .seconds(12)
+
+    private var onDeviceUsable: Bool { isAvailable() && !Self.onDeviceFailed }
+
     private func prefetch(_ s: String) {
-        guard isAvailable() else { lesson = cloudState(s); return }
+        guard onDeviceUsable else { lesson = cloudState(s); return }
         generation?.cancel()
         lesson = .generating(s)
-        generation = Task { [weak self] in
+        let work = Task { [weak self] in
             do {
                 let l = try await LessonGenerator.generate(s)
                 guard !Task.isCancelled else { return }
                 self?.lessonArrived(l)
             } catch {
                 guard !Task.isCancelled else { return }
-                lingoLog.error("LINGO lesson error \(String(describing: error), privacy: .public)")
-                self?.lesson = .failed(s)
-                if let f = self?.flow, f.english == s { f.failed = true }
+                self?.onDeviceFailed(s, cause: Self.failureCause(error), error: String(describing: error))
             }
         }
+        generation = work
+        Task { [weak self] in
+            try? await Task.sleep(for: Self.onDeviceTimeout)
+            guard let self, !work.isCancelled, case .generating(let t) = self.lesson, t == s else { return }
+            work.cancel()
+            self.onDeviceFailed(s, cause: "timeout after \(Self.onDeviceTimeout)", error: "-")
+        }
+    }
+
+    /// Automatic switch to hybrid: an on-device failure never shows a retry chip when the cloud path is possible.
+    private func onDeviceFailed(_ s: String, cause: String, error: String) {
+        Self.onDeviceFailed = true
+        let next = cloudState(s)
+        lingoLog.error("LINGO on-device lesson failed cause=\(cause, privacy: .public); switching to cloud path, state=\(String(describing: next), privacy: .public) error=\(error, privacy: .public)")
+        if case .unavailable = next {
+            lesson = .failed(s)
+            if let f = flow, f.english == s { f.failed = true }
+            return
+        }
+        lesson = next
+        // The owner already tapped (the lesson panel is open): send this one sentence now.
+        if let f = flow, f.english == s, case .tapToTeach = next { startCloud(s) } else if let f = flow, f.english == s { f.failed = true }
     }
 
     /// No Apple Intelligence: nothing leaves the phone until the owner taps the chip.
@@ -163,11 +190,23 @@ final class KeyboardModel: ObservableObject {
                 self?.lessonArrived(l)
             } catch {
                 guard !Task.isCancelled else { return }
-                lingoLog.error("LINGO cloud lesson error \(String(describing: error), privacy: .public)")
+                lingoLog.error("LINGO cloud lesson failed cause=\(Self.failureCause(error), privacy: .public) error=\(String(describing: error), privacy: .public)")
                 self?.lesson = .failed(s)
                 if let f = self?.flow, f.english == s { f.failed = true }
             }
         }
+    }
+
+    /// A short cause for the log: which part failed, in plain words.
+    static func failureCause(_ error: Error) -> String {
+        let text = String(describing: error)
+        if let u = error as? URLError { return u.code == .notConnectedToInternet ? "offline" : "network \(u.code.rawValue)" }
+        if text.contains("ModelManagerError") { return "on-device model not usable in the keyboard (ModelManagerError)" }
+        if text.contains("FoundationModels") { return "on-device model error" }
+        if let r = text.range(of: "httpResponseCode: ") { return "cloud HTTP " + text[r.upperBound...].prefix { $0.isNumber } }
+        if text.contains("unreadable") { return "cloud reply unreadable" }
+        if text.contains("Timeout") || text.contains("timed out") { return "timeout" }
+        return String(text.prefix(80))
     }
 
     private func lessonArrived(_ l: Lesson) {
@@ -179,7 +218,7 @@ final class KeyboardModel: ObservableObject {
 
     func tapChip() {
         let s = sentence
-        let cloud = !isAvailable()
+        let cloud = !onDeviceUsable
         switch lesson {
         case .unavailable, .none, .needsFullAccess, .needsConsent: return
         case .failed: if cloud { startCloud(s) } else { prefetch(s); return }

@@ -45,10 +45,11 @@ struct LessonPanel: View {
             .accessibilityLabel("Close lesson")
             .accessibilityIdentifier("lesson.close")
             GeometryReader { g in
+                let style = StrokeStyle(lineWidth: 5, lineCap: .round)
                 ZStack(alignment: .leading) {
-                    Capsule().fill(Theme.Color.slot)
-                    Capsule().fill(LinearGradient(colors: [Theme.Color.sunshine, Theme.Color.tangerine], startPoint: .leading, endPoint: .trailing))
-                        .frame(width: max(14, g.size.width * CGFloat(flow.card + 1) / 3))
+                    KeyboardWave().stroke(Theme.Color.slot, style: style)
+                    KeyboardWave().stroke(LinearGradient(colors: [Theme.Color.chili, Color(hex: 0x4EB8FF)], startPoint: .leading, endPoint: .trailing), style: style)
+                        .mask(alignment: .leading) { Rectangle().frame(width: max(14, g.size.width * CGFloat(flow.card + 1) / 3)) }
                 }
             }
             .frame(height: 14)
@@ -64,14 +65,14 @@ struct LessonPanel: View {
     // MARK: Card a: picture + fill the blank
 
     private func pictureCard(_ l: Lesson) -> some View {
-        VStack(spacing: 14) {
+        VStack(spacing: 10) {
             Text("Pick the missing word").font(Theme.Font.rounded(15)).foregroundStyle(Theme.Color.ink2)
                 .frame(maxWidth: .infinity, alignment: .leading)
             HStack(alignment: .center, spacing: 14) {
-                RoundedRectangle(cornerRadius: 22, style: .continuous).fill(Theme.Color.sunshine.opacity(0.3))
+                RoundedRectangle(cornerRadius: 22, style: .continuous).fill(Theme.Color.ice)
                     .overlay { Image(systemName: l.symbol).font(.system(size: 42, weight: .semibold)).foregroundStyle(Theme.Color.chili) }
                     .overlay(alignment: .bottomTrailing) { Mascot(mood: flow.mood, size: 40).offset(x: 14, y: 12) }
-                    .frame(width: 96, height: 96)
+                    .frame(width: 84, height: 84)
                     .accessibilityIdentifier("card.picture")
                 VStack(alignment: .leading, spacing: 8) {
                     Text("“\(l.english)”").font(Theme.Font.rounded(14, .medium)).foregroundStyle(Theme.Color.ink2)
@@ -82,7 +83,7 @@ struct LessonPanel: View {
                             } else if flow.picked != nil {
                                 TileView(word: l.answer, tone: .right).matchedGeometryEffect(id: "answer", in: ns)
                             } else {
-                                RoundedRectangle(cornerRadius: 10).strokeBorder(Theme.Color.tangerine, style: StrokeStyle(lineWidth: 2, dash: [5, 4]))
+                                KeyboardWave().stroke(Theme.Color.chili, style: StrokeStyle(lineWidth: 3, lineCap: .round))
                                     .frame(width: 74, height: 38)
                             }
                         }
@@ -119,9 +120,9 @@ struct LessonPanel: View {
     // MARK: Card b: build the sentence from tiles
 
     private func buildCard(_ l: Lesson) -> some View {
-        VStack(spacing: 12) {
+        VStack(spacing: 8) {
             HStack(spacing: 10) {
-                Mascot(mood: flow.mood, size: 48)
+                Mascot(mood: flow.mood, size: 36)
                 Text("Build: “\(l.english)”").font(Theme.Font.rounded(16)).foregroundStyle(Theme.Color.ink)
                     .padding(.horizontal, 12).padding(.vertical, 8)
                     .background(Theme.Color.card, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
@@ -144,7 +145,7 @@ struct LessonPanel: View {
                 }
                 .padding(.top, 2)
             }
-            .frame(height: 96)
+            .frame(height: 88)
             .modifier(Shake(animatableData: CGFloat(flow.shakes)))
             .overlay { SparkleBurst(trigger: flow.sparkles) }
             WrapLayout(spacing: 8) {
@@ -172,8 +173,8 @@ struct LessonPanel: View {
 
     private func finalCard(_ l: Lesson) -> some View {
         VStack(spacing: 10) {
-            Mascot(mood: .dance, size: 92).padding(.top, 14)
-            Text(l.spanish).font(Theme.Font.rounded(25, .bold)).foregroundStyle(Theme.Color.ink)
+            Mascot(mood: .dance, size: 52).padding(.top, 6)
+            Text(l.spanish).font(Theme.Font.rounded(22, .bold)).foregroundStyle(Theme.Color.ink)
                 .multilineTextAlignment(.center).accessibilityIdentifier("final.spanish")
             Text("“\(l.english)”").font(Theme.Font.rounded(15, .medium)).foregroundStyle(Theme.Color.ink2)
             Label(l.finalTip, systemImage: "lightbulb.fill")
@@ -190,15 +191,14 @@ struct LessonPanel: View {
                 }
                 .accessibilityIdentifier("send.english")
                 Button { flow.onFinish(l.spanish) } label: {
-                    Text("Send in Spanish").font(Theme.Font.rounded(16)).foregroundStyle(.white)
+                    Text("Send in Spanish").font(Theme.Font.rounded(16, .heavy)).foregroundStyle(.white)
                         .frame(maxWidth: .infinity, minHeight: 48)
-                        .background(Theme.Color.chili, in: Capsule())
-                        .shadow(color: Theme.Color.chiliDeep, radius: 0, y: 3)
+                        .background { FurPill() }
                 }
                 .accessibilityIdentifier("send.spanish")
             }
             .buttonStyle(.plain)
-            .padding(.bottom, 14)
+            .padding(.bottom, 10)
         }
     }
 }
@@ -227,19 +227,20 @@ struct TileView: View {
     let tone: Tone
 
     var body: some View {
-        let edge: Color = switch tone {
-        case .right: Theme.Color.tangerine
-        case .wrong: Theme.Color.berry
-        default: Theme.Color.cardEdge
-        }
+        // Word tiles are keyboard keys: white with a 1.5 pt key shadow; right = cobalt fur key; wrong = soft coral ring.
+        let shape = RoundedRectangle(cornerRadius: 11, style: .continuous)
         Text(word)
             .font(Theme.Font.rounded(18))
-            .foregroundStyle(tone == .wrong ? Theme.Color.berry : Theme.Color.ink)
+            .foregroundStyle(tone == .right ? .white : tone == .wrong ? Theme.Color.berry : Theme.Color.ink)
             .padding(.horizontal, 14).frame(height: 40)
             .background {
-                RoundedRectangle(cornerRadius: 12, style: .continuous).fill(tone == .wrong ? Theme.Color.wrongBar : Theme.Color.card)
-                    .shadow(color: edge, radius: 0, y: 3)
-                    .overlay(RoundedRectangle(cornerRadius: 12, style: .continuous).strokeBorder(edge, lineWidth: 2))
+                if tone == .right {
+                    FurPill(shape: shape)
+                } else {
+                    shape.fill(tone == .wrong ? Theme.Color.wrongBar : Theme.Color.card)
+                        .shadow(color: Theme.Color.cardEdge, radius: 0, y: 1.5)
+                        .overlay { if tone == .wrong { shape.strokeBorder(Theme.Color.berry.opacity(0.6), lineWidth: 1.5) } }
+                }
             }
             .opacity(tone == .ghost ? 0 : 1)
             .background {
@@ -256,19 +257,18 @@ struct ResultBar: View {
     var body: some View {
         VStack(spacing: 12) {
             HStack(spacing: 14) {
-                Mascot(mood: .cheer, size: 72)
+                Mascot(mood: .cheer, size: 52)
                 VStack(alignment: .leading, spacing: 4) {
-                    Text("¡Muy bien!").font(Theme.Font.rounded(21, .heavy)).foregroundStyle(Theme.Color.chiliDeep)
+                    Text("¡Bien!").font(Theme.Font.rounded(21, .heavy)).foregroundStyle(Theme.Color.chiliDeep)
                     Text(tip).font(Theme.Font.rounded(14, .medium)).foregroundStyle(Theme.Color.ink)
                         .fixedSize(horizontal: false, vertical: true)
                 }
                 Spacer(minLength: 0)
             }
             Button(action: next) {
-                Text("Continue").font(Theme.Font.rounded(17, .bold)).foregroundStyle(.white)
+                Text("Continue").font(Theme.Font.rounded(17, .heavy)).foregroundStyle(.white)
                     .frame(maxWidth: .infinity, minHeight: 48)
-                    .background(Theme.Color.chili, in: Capsule())
-                    .shadow(color: Theme.Color.chiliDeep, radius: 0, y: 3)
+                    .background { FurPill() }
             }
             .buttonStyle(.plain)
             .accessibilityIdentifier("result.continue")
@@ -286,8 +286,8 @@ struct ThinkingView: View {
 
     var body: some View {
         VStack(spacing: 18) {
-            Mascot(mood: failed ? .sulk : .think, size: 96)
-            Text(failed ? "Tilde could not make this one. Close and try again." : "Tilde is cooking up your lesson…")
+            Mascot(mood: .think, size: 64)
+            Text(failed ? "Couldn't make this lesson. Close and tap the chip to retry." : "Tilde is making your lesson…")
                 .font(Theme.Font.rounded(16)).foregroundStyle(Theme.Color.ink2)
             if !failed {
                 VStack(spacing: 10) {
@@ -407,4 +407,33 @@ struct LessonSourceBadge: View {
         .background(cloud ? Color(hex: 0xF0EEFF) : Color(hex: 0xE8F0FF), in: Capsule())
         .accessibilityIdentifier(cloud ? "lesson.badge.cloud" : "lesson.badge.ondevice")
     }
+}
+
+/// The ñ-tilde wave (period 20, amplitude 2.8), as in the app's progress bar.
+struct KeyboardWave: Shape {
+    func path(in r: CGRect) -> Path {
+        var p = Path()
+        var x = r.minX + 3
+        p.move(to: CGPoint(x: x, y: r.midY))
+        while x < r.maxX - 3 {
+            x += 1
+            p.addLine(to: CGPoint(x: x, y: r.midY + 2.8 * sin((x - r.minX) / 20 * 2 * .pi)))
+        }
+        return p
+    }
+}
+
+/// Cobalt fur glow: the Frizi primary surface.
+struct FurPill<S: Shape>: View {
+    var shape: S
+    var body: some View {
+        shape.fill(LinearGradient(colors: [Color(hex: 0x3563F5), Color(hex: 0x2B57EE), Color(hex: 0x2850E3)], startPoint: .top, endPoint: .bottom))
+            .overlay(shape.fill(EllipticalGradient(colors: [Color(hex: 0x63E1FF), Color(hex: 0x63E1FF).opacity(0)], center: UnitPoint(x: 0.5, y: -0.2),
+                                                   startRadiusFraction: 0, endRadiusFraction: 0.62)))
+            .shadow(color: Color(hex: 0x1C2F9C), radius: 0, y: 2)
+    }
+}
+
+extension FurPill where S == Capsule {
+    init() { self.init(shape: Capsule()) }
 }

@@ -39,21 +39,33 @@ struct KeyboardView: View {
         case .needsConsent: "Allow cloud lessons in Frizi"
         default: nil
         }
-        let unavailable = blockedTitle != nil
         let failed = { if case .failed = model.lesson { return true } else { return false } }()
         let thinking = { if case .generating = model.lesson { return true } else { return false } }()
-        let title = blockedTitle ?? (failed ? "Tap to try that lesson again" : "Teach me this in Spanish")
+        // Blocked and failed states are calm ice chips; only "Teach me this" is the cobalt call to action.
+        let quiet = blockedTitle != nil || failed
+        let title = blockedTitle ?? (failed ? "Couldn't make a lesson. Tap to retry" : "Teach me this")
+        let cobalt = Color(hex: 0x2B57EE), ice = Color(hex: 0xE8F0FF), iceInk = Color(hex: 0x1F45C9)
         return HStack(spacing: 8) {
-            MascotGlyph(thinking: thinking)
+            if failed {
+                Image("tilde.think").resizable().interpolation(.high).scaledToFit().frame(width: 26, height: 26)
+                    .frame(width: 30, height: 30).background(.white, in: Circle())
+            } else {
+                MascotGlyph(thinking: thinking)
+            }
             Text(title)
                 .font(Theme.Font.rounded(16))
-                .foregroundStyle(unavailable ? Theme.Color.ink2 : .white)
+                .foregroundStyle(quiet ? iceInk : .white)
+                .lineLimit(1).minimumScaleFactor(0.8)
         }
         .padding(.leading, 4).padding(.trailing, 16).frame(height: 42)
         .background {
-            Capsule().fill(unavailable ? AnyShapeStyle(Theme.Color.card)
-                           : AnyShapeStyle(LinearGradient(colors: [Theme.Color.tangerine, Theme.Color.chili], startPoint: .leading, endPoint: .trailing)))
-                .shadow(color: Theme.Color.chiliDeep.opacity(unavailable ? 0 : 0.35), radius: 0, y: 3)
+            if quiet {
+                Capsule().fill(ice)
+            } else {
+                Capsule().fill(LinearGradient(colors: [Color(hex: 0x3563F5), cobalt, Color(hex: 0x2850E3)], startPoint: .top, endPoint: .bottom))
+                    .overlay(Capsule().fill(EllipticalGradient(colors: [Color(hex: 0x63E1FF), Color(hex: 0x63E1FF).opacity(0)], center: UnitPoint(x: 0.5, y: -0.2), startRadiusFraction: 0, endRadiusFraction: 0.62)))
+                    .shadow(color: Color(hex: 0x1C2F9C).opacity(0.45), radius: 0, y: 3)
+            }
         }
         .contentShape(Capsule())
         .onTapGesture(perform: model.tapChip)
@@ -61,6 +73,7 @@ struct KeyboardView: View {
         .accessibilityAction { model.tapChip() }
         .accessibilityLabel(title)
         .accessibilityAddTraits(.isButton)
-        .accessibilityIdentifier(model.lesson == .needsFullAccess ? "chip.fullaccess" : model.lesson == .needsConsent ? "chip.consent" : unavailable ? "chip.unavailable" : "chip.teach")
+        .accessibilityIdentifier(model.lesson == .needsFullAccess ? "chip.fullaccess" : model.lesson == .needsConsent ? "chip.consent"
+                                 : blockedTitle != nil ? "chip.unavailable" : failed ? "chip.failed" : "chip.teach")
     }
 }

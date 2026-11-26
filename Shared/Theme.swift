@@ -3,21 +3,25 @@ import UIKit
 
 /// Colors, sizes and motion. The keyboard metrics come from pip-keyboard (MIT); the palette is Frizi's own.
 enum Theme {
-    /// Warm palette: chili red, tangerine, sunshine and plum on cream. Light and dark.
+    /// Frizi palette (design/app/claude/TOKENS.md). The old warm names stay so the keyboard code reads the same:
+    /// chili = cobalt (the one CTA colour), tangerine = cobalt for progress, sunshine = glow, berry = coral (wrong only).
+    /// Orange is not used in the keyboard; it is kept for the streak in the app.
     enum Color {
-        static let chili = dynamic(0xF2462E, 0xFF6A4D)
-        static let chiliDeep = dynamic(0xC7321F, 0xE2482F)
-        static let tangerine = dynamic(0xFF8A1F, 0xFF9C3D)
-        static let sunshine = dynamic(0xFFC53D, 0xFFCF5C)
-        static let berry = dynamic(0xC2185B, 0xF0628F)
-        static let ink = dynamic(0x3A1F2B, 0xFBEFE6)
-        static let ink2 = dynamic(0x7A5A63, 0xC9B3AE)
-        static let cream = dynamic(0xFFF6EC, 0x1F1418)
-        static let card = dynamic(0xFFFFFF, 0x33232A)
-        static let cardEdge = dynamic(0xF1DCCB, 0x4A3138)
-        static let slot = dynamic(0xF7E7D8, 0x412C33)
-        static let rightBar = dynamic(0xFFF0C9, 0x4A3A1C)
-        static let wrongBar = dynamic(0xFCE1E8, 0x4A1F2C)
+        static let chili = dynamic(0x2B57EE, 0x5B7BFF)
+        static let chiliDeep = dynamic(0x1C2F9C, 0x2B57EE)
+        static let tangerine = dynamic(0x2B57EE, 0x5B7BFF)
+        static let sunshine = dynamic(0x63E1FF, 0x63E1FF)
+        static let berry = dynamic(0xF2455A, 0xFF6B7D)
+        static let ink = dynamic(0x141218, 0xF3F6FC)
+        static let ink2 = dynamic(0x4B4E5C, 0xB8BCCB)
+        static let cream = dynamic(0xF3F6FC, 0x1B1D26)
+        static let card = dynamic(0xFFFFFF, 0x2A2D38)
+        static let cardEdge = dynamic(0xAEB4C2, 0x14161D)
+        static let slot = dynamic(0xE6EAF3, 0x343846)
+        static let rightBar = dynamic(0xE6F0FF, 0x1E2A55)
+        static let wrongBar = dynamic(0xFFF1F2, 0x4A1F2C)
+        static let ice = dynamic(0xE8F0FF, 0x26335E)
+        static let iceInk = dynamic(0x1F45C9, 0xC9D9FF)
 
         static func dynamic(_ light: UInt32, _ dark: UInt32) -> SwiftUI.Color {
             SwiftUI.Color(UIColor { $0.userInterfaceStyle == .dark ? UIColor(hex: dark) : UIColor(hex: light) })
@@ -63,7 +67,9 @@ enum Theme {
         static let current = sizes(for: UIScreen.main.bounds.width)
         static var height: CGFloat { barHeight + 4 * current.keyHeight + 3 * current.rowGap + current.bottomInset }
         /// The keyboard while a lesson is open.
-        static let lessonHeight: CGFloat = 430
+        /// The keyboard while a lesson is open: a little taller than the keys, never more than half the screen,
+        /// so the host app's title is not pushed under the status bar.
+        static var lessonHeight: CGFloat { min(max(height + 70, 330), UIScreen.main.bounds.height * 0.5) }
 
         static let letter = SwiftUI.Font.system(size: 22.5, weight: .regular)
         static let mode = SwiftUI.Font.system(size: 17, weight: .regular)
