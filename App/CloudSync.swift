@@ -6,14 +6,23 @@ import Foundation
 /// Saved words only; never a typed sentence. Pull merges the remote deck into the App Group store
 /// (after Google sign-in on a new phone); push writes the local deck.
 enum CloudSync {
-    private static var uid: String? { FirebaseSetup.isConfigured ? Auth.auth().currentUser?.uid : nil }
+    /// The signed-in uid; on launch, waits up to 10 s for the anonymous sign-in to finish.
+    private static func userID() async -> String? {
+        guard FirebaseSetup.isConfigured else { return nil }
+        for _ in 0..<20 {
+            if let id = Auth.auth().currentUser?.uid { return id }
+            try? await Task.sleep(for: .milliseconds(500))
+        }
+        print("FRIZI_SYNC=skipped reason=no signed-in user")
+        return nil
+    }
 
     private static func docID(_ w: SavedWord) -> String {
         "\(w.lang ?? "es")_\(w.es)".replacingOccurrences(of: "/", with: "_")
     }
 
     static func push(_ deck: [SavedWord]) async {
-        guard let uid else { return }
+        guard let uid = await userID() else { return }
         let col = Firestore.firestore().collection("users").document(uid).collection("words")
         let batch = Firestore.firestore().batch()
         for w in deck {
@@ -31,7 +40,7 @@ enum CloudSync {
     }
 
     static func pull() async {
-        guard let uid else { return }
+        guard let uid = await userID() else { return }
         do {
             let snap = try await Firestore.firestore().collection("users").document(uid).collection("words").getDocuments()
             for doc in snap.documents {
