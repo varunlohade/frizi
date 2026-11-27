@@ -598,6 +598,9 @@ struct ProfileScreen: View {
     @EnvironmentObject var account: AccountStore
     @State private var keyboardOn = KeyboardStatus.isAdded
     @State private var chipsPerHour = SharedFlags.chipsPerHour
+    @State private var accent = SharedFlags.spanishAccent
+    /// One-time tip: only default-quality voices are installed for the language.
+    @State private var voiceTip = !UserDefaults.standard.bool(forKey: "fz.voiceTipSeen")
 
     /// Quiet mode choices for the keyboard chip.
     static func chipLabel(_ n: Int) -> String {
@@ -626,6 +629,7 @@ struct ProfileScreen: View {
                     .padding(.vertical, 14)
                     .background(.white, in: RoundedRectangle(cornerRadius: 22, style: .continuous))
                     .padding(.top, 18)
+                    if voiceTip && Speaker.needsBetterVoice(app.language) { voiceTipCard.padding(.top, 18) }
                     group("Learning") {
                         GroupRow(icon: "clock", variant: "tang", tint: FZ.C.tangerineTint, label: "Daily goal", value: "\(app.goalMinutes) min", chevron: true)
                         GroupRow(icon: "bell", variant: "tang", tint: FZ.C.tangerineTint, label: "Nudge at \(app.nudgeLabel)") {
@@ -644,6 +648,20 @@ struct ProfileScreen: View {
                                 }
                             }
                             .accessibilityIdentifier("profile.language"))
+                        }
+                        if app.language.code == "es" {
+                            GroupRow(icon: "globe", tint: FZ.C.ice, label: "Spanish voice") {
+                                AnyView(Menu {
+                                    Button("Spain") { accent = "es-ES"; SharedFlags.spanishAccent = accent }
+                                    Button("Mexico") { accent = "es-MX"; SharedFlags.spanishAccent = accent }
+                                } label: {
+                                    HStack(spacing: 6) {
+                                        Text(accent == "es-MX" ? "Mexico" : "Spain").font(FZ.T.bodyBold).foregroundStyle(FZ.C.ink3).fixedSize()
+                                        FZIcon(name: "chev", size: 20)
+                                    }
+                                }
+                                .accessibilityIdentifier("profile.accent"))
+                            }
                         }
                         GroupRow(icon: "level", tint: FZ.C.ice, label: "Level", value: app.level.short, chevron: true, last: !app.demoMode)
                         if app.demoMode {
@@ -708,6 +726,32 @@ struct ProfileScreen: View {
         }
         .background(FZ.C.groupedPage.ignoresSafeArea())
         .onAppear { keyboardOn = KeyboardStatus.isAdded }
+    }
+
+    private var voiceTipCard: some View {
+        HStack(alignment: .top, spacing: 14) {
+            Image(systemName: "speaker.wave.2.fill").font(FZ.sfFont(18, .bold)).foregroundStyle(FZ.C.cobalt)
+                .frame(width: 40, height: 40).background(FZ.C.ice, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+            VStack(alignment: .leading, spacing: 4) {
+                Text("Get a better voice").font(FZ.T.bodyHeavy).foregroundStyle(FZ.C.ink)
+                Text("Download an Enhanced or Premium \(app.language.name) voice in Accessibility › Spoken Content › Voices.")
+                    .font(FZ.T.caption).foregroundStyle(FZ.C.ink2).fixedSize(horizontal: false, vertical: true)
+                Button("Open Settings") { dismissVoiceTip(); KeyboardStatus.openSettings() }
+                    .font(FZ.T.captionHeavy).foregroundStyle(FZ.C.cobalt).padding(.top, 2)
+                    .accessibilityIdentifier("profile.voicetip.open")
+            }
+            Spacer(minLength: 0)
+            Button(action: dismissVoiceTip) { Image(systemName: "xmark").font(FZ.sfFont(13, .bold)).foregroundStyle(FZ.C.ink3).frame(width: 28, height: 28) }
+                .accessibilityLabel("Close")
+        }
+        .padding(16)
+        .background(.white, in: RoundedRectangle(cornerRadius: 20, style: .continuous))
+        .accessibilityIdentifier("profile.voicetip")
+    }
+
+    private func dismissVoiceTip() {
+        UserDefaults.standard.set(true, forKey: "fz.voiceTipSeen")
+        withAnimation { voiceTip = false }
     }
 
     private func stat(_ icon: String, _ v: String, _ value: String, _ label: String) -> some View {

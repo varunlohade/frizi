@@ -30,6 +30,16 @@ enum SharedFlags {
         set { defaults?.set(newValue, forKey: "fz.muteSpeech") }
     }
 
+    /// The Spanish voice: "es-ES" (Spain) or "es-MX" (Mexico). Default: Mexico for a phone set to the Americas.
+    static var spanishAccent: String {
+        get {
+            if let v = defaults?.string(forKey: "fz.spanishAccent") { return v }
+            let americas: Set<String> = ["US", "MX", "AR", "CO", "CL", "PE", "VE", "EC", "GT", "CU", "BO", "DO", "HN", "PY", "SV", "NI", "CR", "PR", "PA", "UY", "CA"]
+            return americas.contains(Locale.current.region?.identifier ?? "") ? "es-MX" : "es-ES"
+        }
+        set { defaults?.set(newValue, forKey: "fz.spanishAccent") }
+    }
+
     /// Quiet mode: the most lesson chips per hour. -1 = no limit, 0 = chips off. Default 6.
     static var chipsPerHour: Int {
         get { (defaults?.object(forKey: "fz.chipsPerHour") as? Int) ?? 6 }

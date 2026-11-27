@@ -13,6 +13,10 @@ struct HybridLingoApp: App {
         if ProcessInfo.processInfo.arguments.contains("-cloudProbe") { CloudProbe.run() }
         OnDeviceProbe.run()
         if ProcessInfo.processInfo.arguments.contains("-fzDumpNudge") { Task { await AppState.dumpNudge() } }
+        if ProcessInfo.processInfo.arguments.contains("-clipProbe") { Task { await VoiceClipMaker.probe() } }
+        if ProcessInfo.processInfo.arguments.contains("-voiceProbe") {
+            for l in Language.all { print("FRIZI_VOICE \(l.code) \(Speaker.plan("x", l, slow: false).label) better=\(Speaker.needsBetterVoice(l) ? "tip" : "no")") }
+        }
         if let v = UserDefaults.standard.object(forKey: "fzForceNoAI") as? String {
             SharedFlags.forceNoAI = v == "1" || v == "YES"
             print("FRIZI_FORCE_NO_AI=\(SharedFlags.forceNoAI)")
@@ -56,6 +60,7 @@ struct HybridLingoApp: App {
                 if ProcessInfo.processInfo.arguments.contains("-syncProbe") { Task { await CloudSync.probe(deck) }; return }
                 #endif
                 Task { await CloudSync.push(deck) }
+                Task { await VoiceClipMaker.fill(deck) }
             }
             // Light status bar text on the navy Welcome sky; dark everywhere else (the app is light-only).
             .preferredColorScheme(isWelcome ? .dark : .light)

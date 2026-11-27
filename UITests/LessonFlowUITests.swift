@@ -490,6 +490,13 @@ final class LessonFlowUITests: XCTestCase {
         XCTAssertTrue(next.waitForExistence(timeout: 5), "no result bar after the right pick")
         Thread.sleep(forTimeInterval: 0.7)
         shot("4-result")
+        // ¡Bien! speaks the lesson word: a cached clip when the app made one (muted: planned and loaded, never played).
+        let wordSpeak = app.descendants(matching: .any).matching(NSPredicate(format: "identifier == 'speak'")).element(boundBy: 0)
+        if wordSpeak.exists {
+            wordSpeak.tap()
+            Thread.sleep(forTimeInterval: 0.5)
+            print("LINGO word speak label=\(wordSpeak.label) value=\(wordSpeak.value as? String ?? "")")
+        }
         next.tap()
 
         // Card b: tiles in order.
@@ -520,7 +527,8 @@ final class LessonFlowUITests: XCTestCase {
             Thread.sleep(forTimeInterval: 0.5)
             let v = speak.value as? String ?? ""
             print("LINGO speak value=\(v)")
-            XCTAssertTrue(v.hasSuffix("normal") && v.contains("-"), "speak request not recorded: \(v)")
+            // The plan: a cached clip, else an installed Apple voice id (never played in tests).
+            XCTAssertTrue(v.hasSuffix("normal") && (v.hasPrefix("voice com.apple") || v.hasPrefix("clip ")), "speak request not recorded: \(v)")
             speak.tap()
             Thread.sleep(forTimeInterval: 0.5)
             print("LINGO speak value after second tap=\(speak.value as? String ?? "")")
