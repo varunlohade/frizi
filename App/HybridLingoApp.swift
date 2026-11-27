@@ -74,7 +74,7 @@ enum LaunchScreenArg {
         switch screen {
         case 14: MainView()
         case 15: QuizFlow(close: {})
-        case 16: StreakScreen(streak: 6, xp: 20, accuracy: 0.9, seconds: 108, done: {})
+        case 16: StreakFromEvents()
         case 17: MainView(path: [.deck])
         case 18: MainView(path: [.progress])
         case 19: MainView(path: [.profile])

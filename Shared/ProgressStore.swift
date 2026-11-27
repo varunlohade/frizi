@@ -97,6 +97,26 @@ struct ProgressStats {
 
     var firstDay: Date? { events.map(\.date).min() }
 
+    /// One finished quiz, from the events: the streak screen shows only these numbers.
+    struct QuizSummary: Equatable {
+        var practised = 0
+        var correct = 0
+        var xp = 0
+        var seconds = 0
+        var accuracy: Double { practised == 0 ? 0 : Double(correct) / Double(practised) }
+    }
+
+    /// The last finished quiz: the answers given that day since the quiz before it, plus its own XP and time.
+    var lastQuiz: QuizSummary? {
+        let sorted = events.sorted { $0.date < $1.date }
+        guard let i = sorted.lastIndex(where: { $0.kind == .quizDone }) else { return nil }
+        let quiz = sorted[i]
+        let from = sorted[..<i].lastIndex { $0.kind == .quizDone }.map { $0 + 1 } ?? 0
+        let answers = sorted[from..<i].filter { $0.kind == .answer && day($0.date) == day(quiz.date) }
+        return QuizSummary(practised: answers.count, correct: answers.filter { $0.correct == true }.count,
+                           xp: quiz.xp + answers.reduce(0) { $0 + $1.xp }, seconds: quiz.seconds)
+    }
+
     struct Bar { let label: String; let xp: Int; let current: Bool; let future: Bool }
 
     /// Chart bars for the Progress tabs: 0 = this week by day, 1 = this month by week, 2 = the last 6 months.

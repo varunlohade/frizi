@@ -1,0 +1,3 @@
+FRIZI_GUARD_PROBE scheduleReview(1) -> Rejected: wordId "1" is not in the deck. Use a wordId exactly as getDeck lists it: none, the deck is empty.
+FRIZI_GUARD_PROBE scheduleReview(1) again -> Rejected again: wordId "1" is not in the deck. Do not call scheduleReview again; go on without it.
+FRIZI_GUARD_PROBE honest reply (review was rejected) -> Nearly! Add "see you" in front.

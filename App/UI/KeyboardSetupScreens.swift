@@ -187,10 +187,23 @@ struct KeyboardFullAccessScreen: View {
     }
 
     /// Plain info labels: they say where each kind of feature runs; no model answered here.
+    /// One line on every phone: a smaller size first, then an icon-only pill (SE), and only then a wrap.
     private func check(_ text: String, label: InfoLabel?) -> some View {
+        let small = label.map { InfoLabel(text: $0.text, icon: $0.icon, compact: true) }
+        return ViewThatFits(in: .horizontal) {
+            checkRow(text, FZ.T.caption, label)
+            checkRow(text, FZ.font(13, .semibold), label)
+            checkRow(text, FZ.T.caption, small)
+            checkRow(text, FZ.font(13, .semibold), small)
+            checkRow(text, FZ.T.caption, small, wrap: true)
+        }
+    }
+
+    private func checkRow(_ text: String, _ font: Font, _ label: InfoLabel?, wrap: Bool = false) -> some View {
         HStack(spacing: 10) {
             Tick(size: 22)
-            OneLineText(text: text, font: FZ.T.caption, smaller: FZ.font(13, .semibold), color: FZ.C.ink2, smallest: FZ.font(12.5, .semibold))
+            Text(text).font(font).foregroundStyle(FZ.C.ink2).lineLimit(wrap ? nil : 1)
+                .fixedSize(horizontal: !wrap, vertical: true)
             Spacer(minLength: 4)
             if let label { label }
         }

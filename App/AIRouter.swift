@@ -318,6 +318,8 @@ enum GuardProbe {
                 let review = try ScheduleReviewTool.Arguments(GeneratedContent(properties: ["wordId": "1", "date": AppState.dayKey()]))
                 print("FRIZI_GUARD_PROBE scheduleReview(1) -> \(try await ScheduleReviewTool(language: "es").call(arguments: review))")
                 print("FRIZI_GUARD_PROBE scheduleReview(1) again -> \(try await ScheduleReviewTool(language: "es").call(arguments: review))")
+                let claim = "Nearly! Add \"see you\" in front. I have scheduled a review of el cine for tomorrow."
+                print("FRIZI_GUARD_PROBE honest reply (review was rejected) -> \(TutorAgent.honest(claim, run: "guard-probe"))")
             } catch {
                 print("FRIZI_GUARD_PROBE tools failed: \(error)")
             }

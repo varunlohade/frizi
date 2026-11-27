@@ -377,11 +377,14 @@ struct SourceBadge: View {
 struct InfoLabel: View {
     let text: String
     var icon: String = "iphone"
+    /// Icon only, for narrow rows (SE); VoiceOver still reads the text.
+    var compact = false
     var body: some View {
         HStack(spacing: 3) {
             Image(systemName: icon).font(FZ.sfFont(11, .semibold))
-            Text(text).font(FZ.T.micro)
+            if !compact { Text(text).font(FZ.T.micro) }
         }
+        .accessibilityElement(children: .ignore).accessibilityLabel(text)
         .foregroundStyle(FZ.C.iceInk)
         .padding(.horizontal, 8).padding(.vertical, 3)
         .background(FZ.C.ice, in: Capsule())

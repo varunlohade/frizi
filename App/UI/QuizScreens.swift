@@ -34,8 +34,8 @@ struct QuizFlow: View {
     var body: some View {
         Group {
             if finished {
-                StreakScreen(streak: app.streak, xp: xpEarned, accuracy: Double(correctCount) / Double(max(1, questions.count)),
-                             seconds: Int(Date().timeIntervalSince(started)), practised: questions.count, done: close)
+                // The streak, the week row and the numbers all come from the same events (finishQuiz just wrote them).
+                StreakScreen(streak: app.streak, quiz: app.stats.lastQuiz ?? .init(), done: close)
             } else if !loaded {
                 QuizWaiting(text: planning ? "Tilde is planning today's quiz…" : "Making today's quiz from your words…", close: close)
             } else if questions.isEmpty {
@@ -60,7 +60,6 @@ struct QuizFlow: View {
         }
     }
 
-    private var xpEarned: Int { 10 + correctCount * 5 }
 
     private var question: some View {
         ZStack(alignment: .bottom) {
@@ -321,6 +320,12 @@ struct GradeSheet: View {
 
 // MARK: - 16 Streak
 
+/// -fzScreen 16: the streak screen from the stored events, exactly as after a quiz.
+struct StreakFromEvents: View {
+    @EnvironmentObject var app: AppState
+    var body: some View { StreakScreen(streak: app.streak, quiz: app.stats.lastQuiz ?? .init(), done: {}) }
+}
+
 struct StreakScreen: View {
     let streak: Int
     let xp: Int
@@ -328,6 +333,15 @@ struct StreakScreen: View {
     let seconds: Int
     var practised = 0
     let done: () -> Void
+
+    init(streak: Int, quiz: ProgressStats.QuizSummary, done: @escaping () -> Void) {
+        self.streak = streak
+        xp = quiz.xp
+        accuracy = quiz.accuracy
+        seconds = quiz.seconds
+        practised = quiz.practised
+        self.done = done
+    }
 
     @State private var rolled = false
     @State private var flameWarm = false
@@ -337,9 +351,9 @@ struct StreakScreen: View {
     @State private var puff = 0
     @State private var skip = false
 
-    /// Positions in a 393 x 300 box around Tilde.
-    private let letters: [(String, CGFloat, CGFloat, Color)] = [("é", 205, 20, Color(hex: 0x4EB8FF)), ("ñ", 55, 90, FZ.C.cobalt), ("¡", 340, 80, FZ.C.tangerine),
-                                                                ("á", 330, 200, FZ.C.tangerine), ("¿", 70, 220, Color(hex: 0x7A6CF0))]
+    /// x from Tilde's centre (scaled with Tilde, so the letters stay clear of him on every phone), y in the 300 pt box.
+    private let letters: [(String, CGFloat, CGFloat, Color)] = [("é", -104, 18, Color(hex: 0x4EB8FF)), ("ñ", -141, 100, FZ.C.cobalt), ("¡", 143, 70, FZ.C.tangerine),
+                                                                ("á", 133, 200, FZ.C.tangerine), ("¿", -126, 220, Color(hex: 0x7A6CF0))]
 
     /// Snow dots: x, y in the same 393 x 300 box, and size.
     private let snow: [(CGFloat, CGFloat, CGFloat)] = [(44, 34, 8), (152, 18, 5), (232, 4, 6), (333, 24, 7), (92, 124, 5),
@@ -363,7 +377,7 @@ struct StreakScreen: View {
                             .opacity(tildeIn ? 1 : 0)
                         ForEach(Array(letters.enumerated()), id: \.offset) { i, l in
                             Text(l.0).font(FZ.font(28, .heavy)).foregroundStyle(l.3)
-                                .position(x: g.size.width * l.1 / 393, y: g.size.height * l.2 / 300)
+                                .position(x: g.size.width / 2 + l.1 * tildeSize / 220, y: g.size.height * l.2 / 300)
                                 .phaseAnimator([0.0, 1.0]) { c, p in
                                     c.offset(x: CGFloat(p) * (i.isMultiple(of: 2) ? 6 : -6), y: CGFloat(p) * 10).rotationEffect(.degrees(p * (i.isMultiple(of: 2) ? 8 : -8)))
                                 } animation: { _ in .easeInOut(duration: 1.9) }

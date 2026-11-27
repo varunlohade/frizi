@@ -116,7 +116,8 @@ final class KeyboardModel: ObservableObject {
 
     // MARK: Chip rules (not annoying)
 
-    /// A chip appears only for a finished sentence: 3+ words, then end punctuation or a 1.2 s pause.
+    /// A chip appears only for a finished sentence: 3+ words, then end punctuation, or a space after the last word
+    /// and a 1.2 s pause.
     static let minWords = 3
     static let pauseAfterTyping: Duration = .milliseconds(1200)
     static let pauseAfterPunctuation: Duration = .milliseconds(400)
@@ -191,6 +192,8 @@ final class KeyboardModel: ObservableObject {
         guard host?.allowsLesson != false else { return }
         if Self.wordCount(s) >= 1, onDeviceLesson == nil { LessonGenerator.prewarm() }
         guard Self.wordCount(s) >= Self.minWords, !finished.contains(s), cleared != s else { return }
+        // The chip waits for a finished word (a space or punctuation after it); mid-word the bar is suggestions only.
+        guard info.finished || !midWord else { return }
         // At most once per sentence: a sentence that already had its chip does not get another one.
         if offered.contains(s) { return }
         let wait = info.finished ? Self.pauseAfterPunctuation : Self.pauseAfterTyping
@@ -510,6 +513,8 @@ final class KeyboardModel: ObservableObject {
 
     /// The sentence ends in . ! or ?: then the chip may take the whole bar.
     var sentenceEnded: Bool { sentenceInfo.finished }
+    /// The cursor sits right after a letter: the owner is mid-word.
+    var midWord: Bool { !currentWord.isEmpty }
 
     /// The word right before the cursor (letters and apostrophes).
     private var currentWord: String {

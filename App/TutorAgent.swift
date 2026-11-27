@@ -128,8 +128,10 @@ enum TutorAgent {
             // A tool-calling run makes about 5 requests; the pacer keeps the session under Gemini's rate limit.
             let r = try await AIRouter.paced(cost: 5) { try await session(instructions: instructions, tools: tools).respond(to: prompt) }
             let v = r.rawResponse.modelVersion
-            let answer = AIAnswer(text: r.content, source: InferenceSource(modelVersion: v), modelVersion: v)
-            TutorLog.add(TutorLogEntry(run: run, tool: "done", args: "model=\(v)", result: r.content))
+            let text = honest(r.content, run: run)
+            if text != r.content { TutorLog.add(TutorLogEntry(run: run, tool: "note", args: "", result: "Dropped a claim of a review that was not scheduled.")) }
+            let answer = AIAnswer(text: text, source: InferenceSource(modelVersion: v), modelVersion: v)
+            TutorLog.add(TutorLogEntry(run: run, tool: "done", args: "model=\(v)", result: text))
             TutorLog.stamp(run: run, source: answer.source == .onDevice ? "on-device" : "cloud")
             return answer
         } catch {
@@ -137,6 +139,19 @@ enum TutorAgent {
             TutorLog.stamp(run: run, source: "failed")
             throw error
         }
+    }
+
+    /// The model may claim a review it did not schedule (the call was rejected or never made). Unless this run's
+    /// scheduleReview really succeeded, sentences about scheduling are dropped from the reply.
+    static func honest(_ text: String, run: String) -> String {
+        let scheduled = TutorLog.load().contains { $0.run == run && $0.tool == "scheduleReview" && $0.result.hasPrefix("Scheduled") }
+        guard !scheduled else { return text }
+        var sentences: [String] = []
+        text.enumerateSubstrings(in: text.startIndex..., options: .bySentences) { sub, _, _, _ in
+            if let sub { sentences.append(sub.trimmingCharacters(in: .whitespacesAndNewlines)) }
+        }
+        let kept = sentences.filter { !$0.lowercased().contains("schedul") }
+        return kept.isEmpty || kept.count == sentences.count ? text : kept.joined(separator: " ")
     }
 
     /// Runs the planning agent once. The plan itself is saved by the `setDailyPlan` tool.

@@ -208,7 +208,7 @@ final class LessonFlowUITests: XCTestCase {
             if app.buttons["Continue"].exists && app.staticTexts["Quickly Change Keyboards"].exists { app.buttons["Continue"].tap(); continue }
             if globe.exists { globe.tap() }
         }
-        typeKeys(app, "I'll be there tomorrow")
+        typeKeys(app, "I'll be there tomorrow ")
         let chip = el(app, "chip.teach")
         XCTAssertTrue(chip.waitForExistence(timeout: 10), "no chip")
         chip.tap()
@@ -269,12 +269,12 @@ final class LessonFlowUITests: XCTestCase {
         XCTAssertTrue(web.waitForExistence(timeout: 10) || app.otherElements["SFSafariView"].exists, "no Google sign-in sheet")
     }
 
-    /// Not annoying: no chip while typing; it shows after the pause; the ✕ hides it for good for that sentence.
+    /// Not annoying: no chip while typing; it shows after a finished word and the pause; the ✕ hides it for good.
     func testChipRules() throws {
         enableKeyboardInSettings()
         let (app, field) = launchTryIt(forceNoAI: true)
         switchToFrizi(app, field)
-        typeKeys(app, "see you soon")
+        typeKeys(app, "see you soon ")
         XCTAssertFalse(el(app, "chip.teach").exists, "chip showed while typing")
         XCTAssertTrue(el(app, "chip.teach").waitForExistence(timeout: 6), "no chip after the pause")
         shot("rules-1-chip")
@@ -294,7 +294,7 @@ final class LessonFlowUITests: XCTestCase {
             if app.buttons["Continue"].exists && app.staticTexts["Quickly Change Keyboards"].exists { app.buttons["Continue"].tap(); continue }
             if globe.exists { globe.tap() }
         }
-        typeKeys(app, "I'll be there tomorrow")
+        typeKeys(app, "I'll be there tomorrow ")
         XCTAssertTrue(el(app, "chip.fullaccess").waitForExistence(timeout: 10), "no Full Access chip")
         XCTAssertFalse(el(app, "chip.teach").exists)
         enableKeyboardInSettings(fullAccess: true)
@@ -435,7 +435,7 @@ final class LessonFlowUITests: XCTestCase {
         }
         XCTAssertTrue(ours.exists, "Frizi keyboard not shown")
 
-        typeKeys(app, "I'll be there tomorrow")
+        typeKeys(app, "I'll be there tomorrow ")
         XCTAssertTrue((field.value as? String ?? "").hasSuffix("I'll be there tomorrow"), "typed text: \(field.value ?? "")")
 
         let chip = el(app, "chip.teach")
