@@ -40,3 +40,10 @@ Written from the final-pass developer's report (sections B and H). Full details,
 - Long quiz sentences (zh/ja): Tilde shrinks and sits above a full-width card; no overlap on SE or Pro Max (demo/night/fix2/).
 - Pro Max keyboard lesson (es) re-run passes after a simulator restart (demo/night/fix2/promax-test/). First-run "keyboard not shown" on a fresh simulator is a known test-tool flake.
 - Remaining items need the owner's real iPhone: real Google sign-in, and on-device AI on an Apple Intelligence phone.
+
+## Later fixes (46cd15d, e161f0d, 91bfa6d, 29a421f, 775e43c)
+- On-device AI proven in the app process (simulator): Tutor with 4 tools, grading and translation with source "on-device" (demo/night/ondevice/). Inside the keyboard extension the simulator still can't run it.
+- Guards on the small model: grades that contradict the answer are corrected; bad tool calls rejected and retried; misspelled lesson words regenerated.
+- Keyboard basics: suggestion bar (completions, contacts/text replacements), autocorrect with undo, next-word, caps/double-space, tap-adjust (Pip's decoder behind TouchDecoding/SuggestionEngine protocols). Chip only after a finished word + pause.
+- UI: long zh/ja quiz layout, text wraps, SE welcome, streak data from real events, remaining P0/P1 closed (UI-BUGS-recheck.md).
+- Demo video: demo/night/frizi-demo-90s.mp4 (78 s).
