@@ -67,11 +67,15 @@ struct QuizFlow: View {
                     else if let s = q.source { SourceBadge(source: s) }
                 }
                 .padding(.top, 18)
-                HStack(alignment: .top, spacing: 4) {
-                    TildeView(mood: grade.map { $0.correct ? .cheer : .sulk } ?? .think, cut: .full, size: 112, droop: grade?.correct == false)
-                        .padding(.top, 30).padding(.leading, -10)
+                // A long sentence (CJK counts double) gets the full width: Tilde shrinks and sits above the card.
+                let prompt = q.isBuild ? q.english : q.target
+                let long = prompt.unicodeScalars.reduce(0) { $0 + ($1.value >= 0x2E80 ? 2 : 1) } > 32
+                let layout = long ? AnyLayout(VStackLayout(alignment: .leading, spacing: 2)) : AnyLayout(HStackLayout(alignment: .top, spacing: 4))
+                layout {
+                    TildeView(mood: grade.map { $0.correct ? .cheer : .sulk } ?? .think, cut: .full, size: long ? 72 : 112, droop: grade?.correct == false)
+                        .padding(.top, long ? 0 : 30).padding(.leading, long ? 4 : -10)
                     VStack(alignment: .leading, spacing: 8) {
-                        Text(q.isBuild ? q.english : q.target).font(FZ.font(17, .heavy)).foregroundStyle(FZ.C.ink)
+                        Text(prompt).font(FZ.font(17, .heavy)).foregroundStyle(FZ.C.ink)
                             .lineSpacing(6)
                             .underline(pattern: .dot, color: FZ.C.ink3.opacity(0.6))
                             .fixedSize(horizontal: false, vertical: true)
@@ -82,7 +86,7 @@ struct QuizFlow: View {
                     }
                     .padding(16)
                     .frame(maxWidth: .infinity, alignment: .leading)
-                    .background(FZ.C.frost, in: UnevenRoundedRectangle(topLeadingRadius: 22, bottomLeadingRadius: 6, bottomTrailingRadius: 22, topTrailingRadius: 22, style: .continuous))
+                    .background(FZ.C.frost, in: UnevenRoundedRectangle(topLeadingRadius: long ? 6 : 22, bottomLeadingRadius: long ? 22 : 6, bottomTrailingRadius: 22, topTrailingRadius: 22, style: .continuous))
                 }
                 .padding(.top, 8)
                 Text("Your answer").font(FZ.font(14, .bold)).foregroundStyle(FZ.C.ink3).padding(.leading, 4).padding(.top, 2)
