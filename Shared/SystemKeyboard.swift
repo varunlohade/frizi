@@ -147,14 +147,8 @@ struct SystemKeysView: View {
                         .accessibilityHidden(true)
                 }
                 TouchSurface(
-                    began: { id, pt in
-                        let p = CGPoint(x: pt.x, y: pt.y + M.barHeight - 6)
-                        if let k = KeyboardGeometry.key(at: p, in: keys) { model.touchBegan(id, k) }
-                    },
-                    moved: { id, pt in
-                        let p = CGPoint(x: pt.x, y: pt.y + M.barHeight - 6)
-                        if let k = KeyboardGeometry.key(at: p, in: keys) { model.touchMoved(id, k) }
-                    },
+                    began: { id, pt in model.touchBegan(id, at: CGPoint(x: pt.x, y: pt.y + M.barHeight - 6), keys: keys) },
+                    moved: { id, pt in model.touchMoved(id, at: CGPoint(x: pt.x, y: pt.y + M.barHeight - 6), keys: keys) },
                     ended: { id in model.touchEnded(id) },
                     cancelled: { id in model.touchCancelled(id) }
                 )

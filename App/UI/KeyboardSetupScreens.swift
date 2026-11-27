@@ -218,7 +218,6 @@ struct KeyboardTryScreen: View {
             TextField("Type here", text: $text, axis: .vertical)
                 .font(FZ.T.bodySemibold)
                 .focused($focused)
-                .autocorrectionDisabled()
                 .lineLimit(1...4)
                 .padding(16)
                 .background(.white, in: RoundedRectangle(cornerRadius: 22, style: .continuous))

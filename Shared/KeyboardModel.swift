@@ -9,6 +9,13 @@ protocol TextHost: AnyObject {
     /// False in secure, number, phone, email and URL fields: no chip there.
     var allowsLesson: Bool { get }
     var returnIsSend: Bool { get }
+    /// The field wants the suggestion bar (autocorrectionType is not .no; not secure, URL, email or number).
+    var suggestionsAllowed: Bool { get }
+    /// The field also allows autocorrect (spellCheckingType is not .no).
+    var autocorrectAllowed: Bool { get }
+    var autocapitalization: UITextAutocapitalizationType { get }
+    /// The keyboard's input language, e.g. "en-US".
+    var inputLanguage: String? { get }
     func insert(_ text: String)
     func deleteBackward()
     func nextKeyboard()
@@ -45,6 +52,21 @@ final class KeyboardModel: ObservableObject {
     @Published private(set) var lesson: LessonState = .none
     /// The open lesson; nil shows the keys.
     @Published var flow: LessonFlow?
+    /// The suggestion bar for the word being typed (or the revert slot right after an autocorrect).
+    @Published private(set) var suggestions: [Suggestion] = []
+    /// The two typing seams (Shared/Typing/TypingSeams.swift); Pip + Apple by default.
+    let speller: SuggestionEngine
+    let touchDecoder: TouchDecoding
+    /// The last autocorrect, while it is still right before the cursor: tapping its slot puts the typed word back.
+    private var lastCorrection: (original: String, corrected: String, tail: String)?
+    private var lastSpace = Date.distantPast
+    private var lastShiftTap = Date.distantPast
+    /// Each letter tap's likeliest keys in the word being typed, for the word decoder; nil once a letter came another way.
+    private var wordTaps: [[TouchDecoder.Candidate]]? = []
+    private var touchCandidates: [ObjectIdentifier: [TouchDecoder.Candidate]] = [:]
+    /// The key under each finger by geometry when it went down: small finger moves keep the decoded key.
+    private var touchOrigin: [ObjectIdentifier: String] = [:]
+    let haptics: KeyHaptics = SystemHaptics()
 
     private var touches: [ObjectIdentifier: KeyCap] = [:]
     private var repeatTask: Task<Void, Never>?
@@ -53,6 +75,12 @@ final class KeyboardModel: ObservableObject {
     /// A sentence the owner just finished a lesson for: no chip for it again.
     private var finished: Set<String> = []
     var isAvailable: () -> Bool = { LessonGenerator.isAvailable }
+
+    init(speller: SuggestionEngine? = nil, touchDecoder: TouchDecoding? = nil) {
+        let apple = AppleSuggestionEngine()
+        self.speller = speller ?? apple
+        self.touchDecoder = touchDecoder ?? PipTouchDecoder { [weak apple] in apple?.englishModel }
+    }
     /// Set by the keyboard extension: one Gemini call through Firebase AI Logic. Nil in the app preview.
     var cloudLesson: ((String) async throws -> Lesson)?
     /// Set by the keyboard extension: the on-device lesson through Firebase AI Logic. Nil (app preview) uses
@@ -139,6 +167,7 @@ final class KeyboardModel: ObservableObject {
 
     func textChanged() {
         updateAutoShift()
+        refreshSuggestions()
         objectWillChange.send()
         debounce?.cancel()
         let info = sentenceInfo
@@ -352,8 +381,33 @@ final class KeyboardModel: ObservableObject {
 
     // MARK: Keys
 
+    /// The key a touch means. Letters go through Pip's touch decoder: the inner 60% of a key always gives that key;
+    /// near an edge, the letter model may pick the neighbour ("tge" taps give "the"). Keys never move on screen.
+    func touchBegan(_ id: ObjectIdentifier, at p: CGPoint, keys: [KeyCap]) {
+        guard let geo = KeyboardGeometry.key(at: p, in: keys) else { return }
+        touchOrigin[id] = geo.id
+        speller.prepare()
+        guard layout == .letters, case .char = geo.kind else { touchBegan(id, geo); return }
+        let letters = keys.compactMap { k -> TouchKey? in
+            guard case .char(let c) = k.kind, c.count == 1, let ch = c.first, let r = Int(k.id.split(separator: ".")[1]) else { return nil }
+            return TouchKey(letter: ch, frame: k.frame, row: r)
+        }
+        guard let r = touchDecoder.decode(p, keys: letters, word: currentWord.lowercased()),
+              let key = keys.first(where: { $0.kind == .char(String(r.key.letter)) }) else { touchBegan(id, geo); return }
+        touchCandidates[id] = r.candidates
+        touchBegan(id, key)
+    }
+
+    func touchMoved(_ id: ObjectIdentifier, at p: CGPoint, keys: [KeyCap]) {
+        guard let geo = KeyboardGeometry.key(at: p, in: keys), geo.id != touchOrigin[id] else { return }
+        touchOrigin[id] = geo.id
+        touchCandidates[id] = nil
+        touchMoved(id, geo)
+    }
+
     func touchBegan(_ id: ObjectIdentifier, _ key: KeyCap) {
         touches[id] = key
+        if case .char = key.kind { haptics.tap(.light) } else { haptics.tap(.medium) }
         pressedKeys.insert(key.id)
         if case .char = key.kind { calloutKeyID = key.id }
         host?.playClick()
@@ -378,12 +432,16 @@ final class KeyboardModel: ObservableObject {
     }
 
     func touchEnded(_ id: ObjectIdentifier) {
+        touchOrigin[id] = nil
+        let candidates = touchCandidates.removeValue(forKey: id)
         guard let key = touches.removeValue(forKey: id) else { return }
         release(key)
-        if key.kind != .delete { activate(key) }
+        if key.kind != .delete { activate(key, candidates: candidates) }
     }
 
     func touchCancelled(_ id: ObjectIdentifier) {
+        touchOrigin[id] = nil
+        touchCandidates[id] = nil
         if let key = touches.removeValue(forKey: id) { release(key) }
     }
 
@@ -393,19 +451,41 @@ final class KeyboardModel: ObservableObject {
         if key.kind == .delete { repeatTask?.cancel(); repeatTask = nil }
     }
 
-    func activate(_ key: KeyCap) {
+    func activate(_ key: KeyCap, candidates: [TouchDecoder.Candidate]? = nil) {
         guard let host else { return }
         switch key.kind {
         case .char(let c):
+            // Punctuation ends a word: correct it first, as Apple's keyboard does.
+            if c.count == 1, ".,!?;:".contains(c) { autocorrectWord(tail: c); wordTaps = [] }
+            else {
+                lastCorrection = nil
+                if c.first?.isLetter == true || c == "'" {
+                    if currentWord.isEmpty { wordTaps = [] }
+                    if let candidates { wordTaps?.append(candidates) } else { wordTaps = nil }
+                } else { wordTaps = [] }
+            }
             host.insert(display(c))
             if shift == .once { shift = .off }
             if layout != .letters && c == "'" { layout = .letters }
         case .space:
-            host.insert(" ")
+            if !doubleSpacePeriod() {
+                autocorrectWord(tail: " ")
+                host.insert(" ")
+                speller.learn(host.contextBeforeInput ?? "")
+            }
+            wordTaps = []
+            lastSpace = Date()
             if layout != .letters { layout = .letters }
         case .ret: host.insert("\n")
-        case .delete: host.deleteBackward()
-        case .shift: shift = shift == .off ? .once : .off
+        case .delete:
+            host.deleteBackward()
+            if wordTaps?.isEmpty == false { wordTaps?.removeLast() }
+        case .shift:
+            // A quick second tap locks caps; a tap on locked caps turns shift off.
+            let now = Date()
+            if shift == .once, now.timeIntervalSince(lastShiftTap) < 0.35 { shift = .locked }
+            else { shift = shift == .off ? .once : .off }
+            lastShiftTap = now
         case .mode(let l): layout = l
         case .globe: host.nextKeyboard()
         }
@@ -416,8 +496,98 @@ final class KeyboardModel: ObservableObject {
         guard shift != .locked else { return }
         let before = host?.contextBeforeInput ?? ""
         let t = before.trimmingCharacters(in: .whitespaces)
-        let start = t.isEmpty || (before.hasSuffix(" ") && ".!?".contains(t.last!)) || before.hasSuffix("\n")
+        let start: Bool
+        switch host?.autocapitalization ?? .sentences {
+        case .none: if shift == .once { shift = .off }; return
+        case .allCharacters: start = true
+        case .words: start = before.isEmpty || before.hasSuffix(" ") || before.hasSuffix("\n")
+        default: start = t.isEmpty || (before.hasSuffix(" ") && ".!?".contains(t.last!)) || before.hasSuffix("\n")
+        }
         if start { shift = .once } else if shift == .once, !before.isEmpty, !before.hasSuffix(" ") { shift = .off }
+    }
+
+    // MARK: Suggestions and autocorrect
+
+    /// The sentence ends in . ! or ?: then the chip may take the whole bar.
+    var sentenceEnded: Bool { sentenceInfo.finished }
+
+    /// The word right before the cursor (letters and apostrophes).
+    private var currentWord: String {
+        String((host?.contextBeforeInput ?? "").reversed().prefix { $0.isLetter || $0 == "'" || $0 == "’" }.reversed())
+    }
+
+    private func refreshSuggestions() {
+        guard let host, host.suggestionsAllowed, flow == nil else { suggestions = []; return }
+        speller.language = AppleSuggestionEngine.checkerLanguage(host.inputLanguage)
+        let word = currentWord
+        let before = host.contextBeforeInput ?? ""
+        if word.isEmpty {
+            var items: [Suggestion] = []
+            if let c = lastCorrection, before.hasSuffix(c.corrected + c.tail) {
+                items.append(Suggestion(text: c.original, kind: .revert))
+            } else {
+                lastCorrection = nil
+            }
+            // After a space: Pip's next-word guesses ("see you " -> soon, tomorrow, later), English only.
+            items += speller.nextWords(after: before).map { Suggestion(text: $0, kind: .word) }
+            suggestions = Array(items.prefix(3))
+            return
+        }
+        suggestions = speller.suggestions(for: word, taps: tapsForWord(word))
+    }
+
+    /// On space or punctuation: swap a misspelled word for the checker's best guess, when the field allows it.
+    private func autocorrectWord(tail: String) {
+        lastCorrection = nil
+        guard let host, host.autocorrectAllowed else { return }
+        speller.language = AppleSuggestionEngine.checkerLanguage(host.inputLanguage)
+        let word = currentWord
+        guard let fix = speller.correction(for: word, taps: tapsForWord(word)), fix != word else { return }
+        for _ in 0..<word.count { host.deleteBackward() }
+        host.insert(fix)
+        lastCorrection = (word, fix, tail)
+        lingoLog.notice("LINGO autocorrect \(word, privacy: .private) -> \(fix, privacy: .private)")
+    }
+
+    /// The taps behind `word`, when every letter came from a decoded tap.
+    private func tapsForWord(_ word: String) -> [[TouchDecoder.Candidate]]? {
+        guard let t = wordTaps, t.count == word.count else { return nil }
+        return t
+    }
+
+    /// Two quick spaces after a word: ". " and a capital next, as on Apple's keyboard.
+    private func doubleSpacePeriod() -> Bool {
+        guard let host, host.autocorrectAllowed, Date().timeIntervalSince(lastSpace) < 1 else { return false }
+        let before = host.contextBeforeInput ?? ""
+        guard before.hasSuffix(" "), let prev = before.dropLast().last, prev.isLetter || prev.isNumber else { return false }
+        host.deleteBackward()
+        host.insert(". ")
+        lastCorrection = nil
+        return true
+    }
+
+    /// A tap on the bar: the word goes in with a space; the quoted typed word and a revert are kept from then on.
+    func tapSuggestion(_ s: Suggestion) {
+        guard let host else { return }
+        host.playClick()
+        switch s.kind {
+        case .revert:
+            guard let c = lastCorrection, (host.contextBeforeInput ?? "").hasSuffix(c.corrected + c.tail) else { return }
+            for _ in 0..<(c.corrected + c.tail).count { host.deleteBackward() }
+            host.insert(c.original + c.tail)
+            speller.kept.insert(c.original.lowercased())
+            lastCorrection = nil
+        case .typed, .word:
+            let word = currentWord
+            for _ in 0..<word.count { host.deleteBackward() }
+            host.insert(s.text + " ")
+            speller.learn(host.contextBeforeInput ?? "")
+            wordTaps = []
+            if s.kind == .typed { speller.kept.insert(s.text.lowercased()) }
+            lastCorrection = nil
+            lastSpace = .distantPast
+        }
+        textChanged()
     }
 }
 

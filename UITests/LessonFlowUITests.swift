@@ -107,6 +107,70 @@ final class LessonFlowUITests: XCTestCase {
         }
     }
 
+    /// Apple-keyboard basics in our keyboard: suggestions for a partial word, autocorrect on space, the chip after
+    /// the pause, and suggestions back on the next keystroke.
+    func testSuggestionsAndAutocorrect() throws {
+        enableKeyboardInSettings()
+        let (app, field) = launchTryIt(forceNoAI: true)
+        let ours = el(app, "k.0.q")
+        let globe = app.buttons["Next keyboard"]
+        for _ in 0..<10 where !ours.waitForExistence(timeout: 2) {
+            if app.buttons["Continue"].exists && app.staticTexts["Quickly Change Keyboards"].exists { app.buttons["Continue"].tap(); continue }
+            if globe.exists { globe.tap() }
+        }
+        typeKeys(app, "I wil be ther tomo")
+        let middle = el(app, "suggest.1")
+        XCTAssertTrue(middle.waitForExistence(timeout: 3), "no suggestion bar while typing")
+        let labels = (0..<3).map { el(app, "suggest.\($0)") }.filter(\.exists).map(\.label)
+        print("LINGO suggestions for 'tomo': \(labels.joined(separator: " | "))")
+        shot("suggest-1-partial-word")
+        typeKeys(app, "row ")
+        let text = (field.value as? String ?? "").trimmingCharacters(in: .whitespaces)
+        print("LINGO field after autocorrect: \(text)")
+        XCTAssertEqual(text, "I will be there tomorrow")
+        shot("suggest-2-autocorrected")
+        XCTAssertTrue(el(app, "chip.teach").waitForExistence(timeout: 8), "no chip after the pause")
+        shot("suggest-3-chip")
+        // The next keystroke brings suggestions back. (XCUITest taps slowly, so the pause rule may show the chip
+        // again for the new sentence; mid-word it shares the bar and never hides the suggestions.)
+        typeKeys(app, "a")
+        XCTAssertTrue(el(app, "suggest.1").waitForExistence(timeout: 3), "suggestions did not come back after a keystroke")
+        Thread.sleep(forTimeInterval: 0.6)
+        shot("suggest-4-back-to-suggestions")
+    }
+
+    /// Pip's tap adjust: taps on key edges give the letter the word needs ("tge" taps give "The"), a sentence typed
+    /// with deliberate edge taps comes out right, and "see you " offers next-word guesses.
+    func testTapAdjust() throws {
+        enableKeyboardInSettings()
+        let (app, field) = launchTryIt(forceNoAI: true)
+        switchToFrizi(app, field)
+        /// A tap at a key's edge: dx 0 is its left edge, 1 its right edge.
+        func edge(_ key: String, _ dx: CGFloat) { el(app, key).coordinate(withNormalizedOffset: CGVector(dx: dx, dy: 0.5)).tap() }
+        // "the" aimed at, but the middle tap lands on g's right edge.
+        edge("k.0.t", 0.5); edge("k.1.g", 0.95); edge("k.0.e", 0.5)
+        let first = field.value as? String ?? ""
+        print("LINGO edge taps t, g-right-edge, e -> \(first)")
+        XCTAssertEqual(first, "The")
+        shot("tap-1-tge-is-the")
+        // "then see you ": the last e of "see" lands on w's right edge, the u of "you" on i's left edge.
+        typeKeys(app, "n s"); edge("k.0.e", 0.5); edge("k.0.w", 0.95)
+        typeKeys(app, " yo"); edge("k.0.i", 0.05); typeKeys(app, " ")
+        let sentence = field.value as? String ?? ""
+        print("LINGO edge-tapped sentence -> \(sentence)")
+        XCTAssertEqual(sentence, "Then see you ")
+        let slots = (0..<3).map { el(app, "suggest.\($0)") }
+        XCTAssertTrue(slots[0].waitForExistence(timeout: 3), "no next-word guesses")
+        let guesses = slots.filter(\.exists).map(\.label)
+        print("LINGO next words after 'see you': \(guesses.joined(separator: " | "))")
+        XCTAssertTrue(guesses.contains("tomorrow"), "no 'tomorrow' after 'see you'")
+        shot("tap-2-next-words")
+        slots.first { $0.label == "tomorrow" }?.tap()
+        XCTAssertEqual(field.value as? String, "Then see you tomorrow ")
+        Thread.sleep(forTimeInterval: 0.6)
+        shot("tap-3-picked-next-word")
+    }
+
     func testMascotSheet() throws {
         let app = XCUIApplication()
         app.launchArguments = ["-mascotSheet"]

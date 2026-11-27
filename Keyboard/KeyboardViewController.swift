@@ -26,6 +26,10 @@ final class KeyboardViewController: UIInputViewController, TextHost {
         model.cloudLesson = { try await FirebaseLesson.generate($0, onDevice: false) }
         model.onDeviceLesson = { try await FirebaseLesson.generate($0, onDevice: true) }
         model.worthLesson = { try await FirebaseLesson.worthLesson($0) }
+        // Contact names and the owner's text replacements, loaded once for the keyboard's life.
+        requestSupplementaryLexicon { [weak self] lexicon in
+            self?.model.speller.setLexicon(lexicon.entries.map { ($0.userInput, $0.documentText) })
+        }
         let hosting = UIHostingController(rootView: KeyboardView(model: model))
         hosting.view.translatesAutoresizingMaskIntoConstraints = false
         hosting.view.backgroundColor = .clear
@@ -100,6 +104,18 @@ final class KeyboardViewController: UIInputViewController, TextHost {
             && !(p.textContentType.map { blockedContent.contains($0) } ?? false)
     }
     var returnIsSend: Bool { textDocumentProxy.returnKeyType == .send }
+    var suggestionsAllowed: Bool {
+        let p = textDocumentProxy
+        if p.isSecureTextEntry == true || p.autocorrectionType == .no { return false }
+        let blocked: [UIKeyboardType] = [.numberPad, .phonePad, .decimalPad, .asciiCapableNumberPad, .namePhonePad, .emailAddress, .URL]
+        let blockedContent: [UITextContentType] = [.oneTimeCode, .password, .newPassword, .creditCardNumber, .emailAddress, .URL, .username]
+        return !blocked.contains(p.keyboardType ?? .default) && !(p.textContentType.map { blockedContent.contains($0) } ?? false)
+    }
+    var autocorrectAllowed: Bool {
+        suggestionsAllowed && textDocumentProxy.spellCheckingType != .no && textDocumentProxy.keyboardType != .webSearch
+    }
+    var autocapitalization: UITextAutocapitalizationType { textDocumentProxy.autocapitalizationType ?? .sentences }
+    var inputLanguage: String? { textInputMode?.primaryLanguage ?? primaryLanguage }
     func insert(_ text: String) { textDocumentProxy.insertText(text) }
     func deleteBackward() { textDocumentProxy.deleteBackward() }
     func nextKeyboard() { advanceToNextInputMode() }

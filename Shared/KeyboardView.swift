@@ -40,9 +40,20 @@ struct KeyboardView: View {
     }
 
     @ViewBuilder private var chipBar: some View {
+        // One bar: suggestions while typing; after a pause the chip shares it, and once the sentence ends in
+        // . ! or ? the chip takes it. The next keystroke hides the chip again, so suggestions come back.
         HStack {
-            if model.chipVisible { chip.transition(.opacity) }
+            if model.chipVisible, !model.sentenceEnded, !model.suggestions.isEmpty {
+                // Until the sentence ends in . ! or ?, the chip never hides the suggestions: they share the bar.
+                SuggestionBar(items: model.suggestions, dark: model.isDark, tap: model.tapSuggestion, slotCount: 2)
+                chip.transition(.opacity)
+            } else if model.chipVisible {
+                chip.transition(.opacity)
+            } else if !model.suggestions.isEmpty {
+                SuggestionBar(items: model.suggestions, dark: model.isDark, tap: model.tapSuggestion).transition(.opacity)
+            }
         }
+        .padding(.horizontal, 4)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .animation(Theme.Motion.squash, value: model.chipVisible)
     }
