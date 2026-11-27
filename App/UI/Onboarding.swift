@@ -120,6 +120,10 @@ struct WelcomeScreen: View {
             GeometryReader { geo in
                 let w = geo.size.width, h = geo.size.height
                 let kx = w / 393, ky = h / 540, ks = min(kx, ky)
+                // The hills' lowest edge (150 in the design scene) stays above the scene's bottom, so the white front
+                // hill always meets the white text block (N1: on SE the lavender hill was cut by the text block).
+                let ground = min(420 * ky, h - 150 * ks - 2)
+                let feet = ground + 86 * ks
                 ZStack(alignment: .topLeading) {
                     LinearGradient(stops: [.init(color: Color(hex: 0x16207A), location: 0), .init(color: Color(hex: 0x2C3BD6), location: 0.48),
                                            .init(color: Color(hex: 0x7A73FF), location: 0.82), .init(color: Color(hex: 0xB9A8FF), location: 1)],
@@ -135,17 +139,17 @@ struct WelcomeScreen: View {
                     ForEach(Array(flakes.enumerated()), id: \.offset) { _, f in
                         Circle().fill(.white.opacity(f.3)).frame(width: f.2, height: f.2).position(x: f.0 * kx, y: f.1 * ky)
                     }
-                    Hill().fill(Color(hex: 0xDCE4FF)).frame(width: w, height: h).offset(y: 420 * ky)
-                    HillFront().fill(.white).frame(width: w, height: h).offset(y: 420 * ky)
-                    Ellipse().fill(Color(hex: 0xDCE3FB)).frame(width: 160 * ks, height: 14 * ks).position(x: w / 2, y: 506 * ky)
+                    Hill(ys: ks).fill(Color(hex: 0xDCE4FF)).frame(width: w, height: h).offset(y: ground)
+                    HillFront(ys: ks).fill(.white).frame(width: w, height: h).offset(y: ground)
+                    Ellipse().fill(Color(hex: 0xDCE3FB)).frame(width: 160 * ks, height: 14 * ks).position(x: w / 2, y: feet)
                     TildeView(mood: .cheer, cut: .ns, size: 250 * ks)
-                        .position(x: w / 2, y: 506 * ky - 125 * ks)
+                        .position(x: w / 2, y: feet - 125 * ks)
                     Text("Hi!").font(FZ.font(22, .heavy)).foregroundStyle(Color(hex: 0x141218))
                         .padding(.vertical, 8).padding(.horizontal, 14)
                         .background(Color.white, in: UnevenRoundedRectangle(topLeadingRadius: 22, bottomLeadingRadius: 6, bottomTrailingRadius: 22, topTrailingRadius: 22, style: .continuous))
                         .shadow(color: Color(hex: 0x0A145A).opacity(0.3), radius: 10, y: 8)
                         .fixedSize()
-                        .position(x: w / 2 + 125 * ks, y: 506 * ky - 235 * ks)
+                        .position(x: w / 2 + 125 * ks, y: feet - 235 * ks)
                         .accessibilityIdentifier("welcome.hola")
                     Wordmark(size: 34, color: .white)
                         .frame(width: w)
@@ -163,6 +167,7 @@ struct WelcomeScreen: View {
             }
             .padding(.horizontal, 28)
             .padding(.bottom, 16)
+            .frame(maxWidth: .infinity)
             .background(Color.white)
             VStack(spacing: 4) {
                 PillButton(title: "Get started", action: next)
@@ -193,24 +198,26 @@ struct WelcomeScreen: View {
 }
 
 private struct Hill: Shape {
+    var ys: CGFloat = 1
     func path(in r: CGRect) -> Path {
         let s = r.width / 393
         var p = Path()
-        p.move(to: CGPoint(x: -20 * s, y: 120))
-        p.addCurve(to: CGPoint(x: 230 * s, y: 44), control1: CGPoint(x: 70 * s, y: 40), control2: CGPoint(x: 170 * s, y: 20))
-        p.addCurve(to: CGPoint(x: 420 * s, y: 30), control1: CGPoint(x: 300 * s, y: 70), control2: CGPoint(x: 340 * s, y: 60))
+        p.move(to: CGPoint(x: -20 * s, y: 120 * ys))
+        p.addCurve(to: CGPoint(x: 230 * s, y: 44 * ys), control1: CGPoint(x: 70 * s, y: 40 * ys), control2: CGPoint(x: 170 * s, y: 20 * ys))
+        p.addCurve(to: CGPoint(x: 420 * s, y: 30 * ys), control1: CGPoint(x: 300 * s, y: 70 * ys), control2: CGPoint(x: 340 * s, y: 60 * ys))
         p.addLine(to: CGPoint(x: 420 * s, y: 900)); p.addLine(to: CGPoint(x: -20 * s, y: 900)); p.closeSubpath()
         return p
     }
 }
 
 private struct HillFront: Shape {
+    var ys: CGFloat = 1
     func path(in r: CGRect) -> Path {
         let s = r.width / 393
         var p = Path()
-        p.move(to: CGPoint(x: -20 * s, y: 150))
-        p.addCurve(to: CGPoint(x: 200 * s, y: 84), control1: CGPoint(x: 40 * s, y: 100), control2: CGPoint(x: 120 * s, y: 84))
-        p.addCurve(to: CGPoint(x: 420 * s, y: 96), control1: CGPoint(x: 280 * s, y: 86), control2: CGPoint(x: 330 * s, y: 120))
+        p.move(to: CGPoint(x: -20 * s, y: 150 * ys))
+        p.addCurve(to: CGPoint(x: 200 * s, y: 84 * ys), control1: CGPoint(x: 40 * s, y: 100 * ys), control2: CGPoint(x: 120 * s, y: 84 * ys))
+        p.addCurve(to: CGPoint(x: 420 * s, y: 96 * ys), control1: CGPoint(x: 280 * s, y: 86 * ys), control2: CGPoint(x: 330 * s, y: 120 * ys))
         p.addLine(to: CGPoint(x: 420 * s, y: 900)); p.addLine(to: CGPoint(x: -20 * s, y: 900)); p.closeSubpath()
         return p
     }
@@ -278,7 +285,8 @@ struct LevelScreen: View {
     @EnvironmentObject var app: AppState
     var body: some View {
         StepScaffold {
-            AskHeader(mood: .think, reaction: "Be honest. I won't tell.", title: "How much \(app.language.name) do you know?")
+            AskHeader(mood: .think, reaction: "Be honest. I won't tell.", title: "How much \(app.language.name) do you know?",
+                      broken: "How much \(app.language.name) do you\nknow?")
             VStack(spacing: 10) {
                 ForEach(Level.allCases) { l in
                     ChoiceRow(title: l.title, selected: app.level == l) {
@@ -388,11 +396,11 @@ struct NudgeRow: View {
         HStack(spacing: 14) {
             IconBox(name: "bell", variant: "tang", bg: FZ.C.tangerineTint, box: 40, icon: 22)
             VStack(alignment: .leading, spacing: 2) {
-                Text(title).font(FZ.T.bodyBold).foregroundStyle(FZ.C.ink).monospacedDigit()
+                OneLineText(text: title, font: FZ.T.bodyBold, smaller: FZ.font(15, .bold), smallest: FZ.font(14, .bold)).monospacedDigit()
                 if let subtitle { Text(subtitle).font(FZ.T.caption).foregroundStyle(FZ.C.ink3) }
             }
-            Spacer()
-            Text(action).font(FZ.font(17, .bold)).foregroundStyle(FZ.C.cobalt)
+            Spacer(minLength: 4)
+            Text(action).font(FZ.font(17, .bold)).foregroundStyle(FZ.C.cobalt).fixedSize()
         }
         .padding(.horizontal, 14).padding(.vertical, 12)
         .background(FZ.C.frost, in: RoundedRectangle(cornerRadius: 22, style: .continuous))
@@ -423,7 +431,9 @@ struct PlanLoadingScreen: View {
                 ForEach(Array(rows.enumerated()), id: \.offset) { i, r in
                     HStack(spacing: 14) {
                         IconBox(name: r.0, box: 34, icon: 22, radius: 10)
-                        OneLineText(text: r.1, font: FZ.T.bodyBold, smaller: FZ.font(15, .bold))
+                        // One size for every row (15 on narrow phones), one line each (#19).
+                        Text(r.1).font(UIScreen.main.bounds.width < 390 ? FZ.font(15, .bold) : FZ.T.bodyBold).foregroundStyle(FZ.C.ink)
+                            .lineLimit(1).minimumScaleFactor(0.8)
                         Spacer(minLength: 4)
                         ZStack {
                             if i < done { Tick(size: 28).transition(.scale(scale: 0.6).combined(with: .opacity)) }
@@ -588,7 +598,7 @@ struct NotificationsScreen: View {
     var body: some View {
         StepScaffold {
             AskHeader(mood: .idle, reaction: "I'll be gentle.", title: "Want a nudge when it's time to practise?")
-            LockScreenPreview(time: app.nudgeLabel, first: app.nudgeCopy, second: app.words.count > 1 ? "New word: \(app.words[1].es) means “\(app.words[1].en)”." : nil)
+            LockScreenPreview(time: app.nudgeLabel, first: app.nudgeCopy, second: app.words.count > 1 && UIScreen.main.bounds.height >= 700 ? "New word: \(app.words[1].es) means “\(app.words[1].en)”." : nil)
             NudgeRow(title: "Every day at \(app.nudgeLabel)", action: "Change").padding(.top, 14)
         } cta: {
             PillButton(title: "Turn on nudges") { Task { await app.turnOnNudges(); next() } }
@@ -606,16 +616,18 @@ struct LockScreenPreview: View {
 
     var body: some View {
         let parts = time.split(separator: " ")
+        // Short phones (SE): a smaller clock and less padding, so the nudge row clears the buttons (N6).
+        let k = min(1, FZ.heightScale / 0.92)
         VStack(spacing: 0) {
             Text(Date.now, format: .dateTime.weekday(.wide).day().month(.wide)).font(FZ.font(17, .bold)).foregroundStyle(.white.opacity(0.85))
-                .padding(.top, 22)
-            Text(String(parts.first ?? "8:30")).font(FZ.font(70, .regular)).foregroundStyle(.white).monospacedDigit()
+                .padding(.top, 22 * k)
+            Text(String(parts.first ?? "8:30")).font(FZ.font(70 * k, .regular)).foregroundStyle(.white).monospacedDigit()
             VStack(spacing: 10) {
                 notif(first, "now", opacity: 1)
                 if let second { notif(second, "1h ago", opacity: 0.85).scaleEffect(0.96) }
             }
             .padding(.horizontal, 14)
-            .padding(.bottom, 44)
+            .padding(.bottom, 44 * k * k)
         }
         .frame(maxWidth: .infinity)
         .background(LinearGradient(colors: [Color(hex: 0x16207A), Color(hex: 0x2C3BD6), Color(hex: 0x7A73FF)], startPoint: .top, endPoint: .bottom),

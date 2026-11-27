@@ -24,6 +24,12 @@ struct QuizFlow: View {
 
     private var q: QuizQuestion { questions[index] }
     private var answer: String { picked.map { q.keys[$0] }.joined(separator: " ") }
+    private var prompt: String { q.isBuild ? q.english : q.target }
+    /// A long sentence (CJK counts double): the card gets the full width, and the tray is pinned above Check while
+    /// the prompt scrolls, so the keys never fall below the fold (#45).
+    private var long: Bool { prompt.unicodeScalars.reduce(0) { $0 + ($1.value >= 0x2E80 ? 2 : 1) } > 32 }
+    /// Long sentence on a short phone (SE): no Tilde above the card, and compact tiles.
+    private var tight: Bool { long && UIScreen.main.bounds.height < 760 }
 
     var body: some View {
         Group {
@@ -67,13 +73,13 @@ struct QuizFlow: View {
                     else if let s = q.source { SourceBadge(source: s) }
                 }
                 .padding(.top, 18)
-                // A long sentence (CJK counts double) gets the full width: Tilde shrinks and sits above the card.
-                let prompt = q.isBuild ? q.english : q.target
-                let long = prompt.unicodeScalars.reduce(0) { $0 + ($1.value >= 0x2E80 ? 2 : 1) } > 32
+                // A long sentence gets the full width: Tilde shrinks and sits above the card.
                 let layout = long ? AnyLayout(VStackLayout(alignment: .leading, spacing: 2)) : AnyLayout(HStackLayout(alignment: .top, spacing: 4))
                 layout {
-                    TildeView(mood: grade.map { $0.correct ? .cheer : .sulk } ?? .think, cut: .full, size: long ? 72 : 112, droop: grade?.correct == false)
-                        .padding(.top, long ? 0 : 30).padding(.leading, long ? 4 : -10)
+                    if !tight {
+                        TildeView(mood: grade.map { $0.correct ? .cheer : .sulk } ?? .think, cut: .full, size: long ? 72 : 112, droop: grade?.correct == false)
+                            .padding(.top, long ? 0 : 30).padding(.leading, long ? 4 : -10)
+                    }
                     VStack(alignment: .leading, spacing: 8) {
                         Text(prompt).font(FZ.font(17, .heavy)).foregroundStyle(FZ.C.ink)
                             .lineSpacing(6)
@@ -92,7 +98,7 @@ struct QuizFlow: View {
                 Text("Your answer").font(FZ.font(14, .bold)).foregroundStyle(FZ.C.ink3).padding(.leading, 4).padding(.top, 2)
                 answerBox.padding(.top, 8)
                 // Under the grade sheet the tray fades out, so no half-hidden keys peek over the wave.
-                tray.padding(.top, 18).opacity(grade == nil ? 1 : 0)
+                if !long { tray.padding(.top, 18).opacity(grade == nil ? 1 : 0) }
                 HStack(spacing: 8) {
                     Image("art.tilde-glyph").resizable().scaledToFit().frame(width: 26)
                     Text("Stuck?").font(FZ.T.caption).foregroundStyle(FZ.C.ink3)
@@ -103,6 +109,7 @@ struct QuizFlow: View {
                 // After grading the hint is moot, and on a right answer Tilde rises over this row.
                 .opacity(grade == nil ? 1 : 0)
             } cta: {
+                if long { tray.padding(.bottom, 6).opacity(grade == nil ? 1 : 0) }
                 Button(grading ? "Checking…" : "Check") { check() }
                     .buttonStyle(PillButtonStyle(kind: picked.isEmpty ? .off : .primary))
                     .disabled(picked.isEmpty || grading)
@@ -135,12 +142,12 @@ struct QuizFlow: View {
             FlowLayout(spacing: 10) {
                 ForEach(Array(picked.enumerated()), id: \.offset) { pos, k in
                     Button { if grade == nil { _ = withAnimation(.spring(response: 0.3, dampingFraction: 0.7)) { picked.remove(at: pos) } } } label: {
-                        KeyTile(word: q.keys[k], state: .on)
+                        KeyTile(word: q.keys[k], state: .on, compact: tight)
                     }
                     .buttonStyle(SquashStyle())
                     .transition(.scale(scale: 0.6).combined(with: .opacity))
                 }
-                RoundedRectangle(cornerRadius: 1.5).fill(FZ.C.cobalt).frame(width: 3, height: 28).frame(height: 52)
+                RoundedRectangle(cornerRadius: 1.5).fill(FZ.C.cobalt).frame(width: 3, height: 28).frame(height: tight ? 40 : 52)
             }
             Text("Tap keys below to add words").font(FZ.T.caption).foregroundStyle(FZ.C.ink3.opacity(0.7))
         }
@@ -171,12 +178,12 @@ struct QuizFlow: View {
                 Button {
                     guard !used, grade == nil else { return }
                     _ = withAnimation(.spring(response: 0.3, dampingFraction: 0.7)) { picked.append(i) }
-                } label: { KeyTile(word: q.keys[i], state: used ? .used : .normal) }
+                } label: { KeyTile(word: q.keys[i], state: used ? .used : .normal, compact: tight) }
                     .buttonStyle(SquashStyle())
                     .accessibilityIdentifier("key.\(q.keys[i])")
             }
         }
-        .padding(.vertical, 14).padding(.horizontal, 10)
+        .padding(.vertical, tight ? 10 : 14).padding(.horizontal, 10)
         .frame(maxWidth: .infinity)
         .background(FZ.C.tray, in: RoundedRectangle(cornerRadius: 24, style: .continuous))
     }
@@ -334,6 +341,10 @@ struct StreakScreen: View {
     private let letters: [(String, CGFloat, CGFloat, Color)] = [("é", 205, 20, Color(hex: 0x4EB8FF)), ("ñ", 55, 90, FZ.C.cobalt), ("¡", 340, 80, FZ.C.tangerine),
                                                                 ("á", 330, 200, FZ.C.tangerine), ("¿", 70, 220, Color(hex: 0x7A6CF0))]
 
+    /// Snow dots: x, y in the same 393 x 300 box, and size.
+    private let snow: [(CGFloat, CGFloat, CGFloat)] = [(44, 34, 8), (152, 18, 5), (232, 4, 6), (333, 24, 7), (92, 124, 5),
+                                                       (302, 114, 5), (27, 226, 6), (364, 216, 8), (72, 292, 5), (342, 292, 4)]
+
     var body: some View {
         let k = FZ.heightScale
         let tildeSize = 220 * k
@@ -342,6 +353,14 @@ struct StreakScreen: View {
                 // Tilde and the drifting letters share one box, so the letters stay around him on every width.
                 ZStack {
                     GeometryReader { g in
+                        // Snow dots and the spark strokes by Tilde's feet (#57), as in the design.
+                        ForEach(Array(snow.enumerated()), id: \.offset) { _, d in
+                            Circle().fill(Color(hex: 0xC9D7FF)).frame(width: d.2, height: d.2)
+                                .position(x: g.size.width * d.0 / 393, y: g.size.height * d.1 / 300)
+                        }
+                        StreakSparks(scale: tildeSize / 220)
+                            .stroke(Color(hex: 0x9DBBFF), style: StrokeStyle(lineWidth: 3.5, lineCap: .round))
+                            .opacity(tildeIn ? 1 : 0)
                         ForEach(Array(letters.enumerated()), id: \.offset) { i, l in
                             Text(l.0).font(FZ.font(28, .heavy)).foregroundStyle(l.3)
                                 .position(x: g.size.width * l.1 / 393, y: g.size.height * l.2 / 300)
@@ -509,5 +528,19 @@ struct QuizWaiting: View {
                 .padding(.horizontal, FZ.gutter).frame(height: 44)
         }
         .background(Color.white.ignoresSafeArea())
+    }
+}
+
+/// Two short spark strokes on each side of Tilde's feet: a diagonal one and a flat one, mirrored.
+private struct StreakSparks: Shape {
+    var scale: CGFloat = 1
+    func path(in r: CGRect) -> Path {
+        Path { p in
+            for side in [-1.0, 1.0] as [CGFloat] {
+                func pt(_ dx: CGFloat, _ dy: CGFloat) -> CGPoint { CGPoint(x: r.midX + side * dx * scale, y: r.maxY + dy * scale) }
+                p.move(to: pt(94, -62)); p.addLine(to: pt(82, -50))
+                p.move(to: pt(100, -36)); p.addLine(to: pt(86, -36))
+            }
+        }
     }
 }

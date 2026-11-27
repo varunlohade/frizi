@@ -21,8 +21,10 @@ struct LessonPanel: View {
                     .id(flow.card)
                     .transition(.asymmetric(insertion: .move(edge: .trailing).combined(with: .opacity),
                                             removal: .move(edge: .leading).combined(with: .opacity)))
+                } else if flow.failed {
+                    FailedCard(close: close)
                 } else {
-                    ThinkingView(failed: flow.failed)
+                    ThinkingView(failed: false)
                 }
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -47,6 +49,7 @@ struct LessonPanel: View {
             .buttonStyle(.plain)
             .accessibilityLabel("Close lesson")
             .accessibilityIdentifier("lesson.close")
+            if flow.failed { Spacer() } else {
             GeometryReader { g in
                 let style = StrokeStyle(lineWidth: 5, lineCap: .round)
                 ZStack(alignment: .leading) {
@@ -59,6 +62,7 @@ struct LessonPanel: View {
             .animation(Theme.Motion.bar, value: flow.card)
             Text("\(flow.card + 1)/3").font(Theme.Font.rounded(14)).foregroundStyle(Theme.Color.ink2).monospacedDigit()
                 .accessibilityIdentifier("lesson.progress")
+            }
             if let l = flow.lesson { LessonSourceBadge(source: l.source) }
         }
         .padding(.horizontal, 14)
@@ -293,6 +297,34 @@ struct ResultBar: View {
         .background(Theme.Color.rightBar, in: UnevenRoundedRectangle(topLeadingRadius: 24, topTrailingRadius: 24, style: .continuous))
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("result.bar")
+    }
+}
+
+/// The lesson could not be made (N8): one compact card in the middle, not a big empty panel.
+struct FailedCard: View {
+    let close: () -> Void
+    var body: some View {
+        VStack(spacing: 14) {
+            HStack(spacing: 14) {
+                Mascot(mood: .sulk, size: 52)
+                VStack(alignment: .leading, spacing: 3) {
+                    Text("Couldn't make this lesson").font(Theme.Font.rounded(17, .heavy)).foregroundStyle(Theme.Color.ink)
+                    Text("Close, then tap the chip to try again.").font(Theme.Font.rounded(14, .medium)).foregroundStyle(Theme.Color.ink2)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+                Spacer(minLength: 0)
+            }
+            Button(action: close) {
+                Text("Close").font(Theme.Font.rounded(16, .heavy)).foregroundStyle(.white)
+                    .frame(maxWidth: .infinity).frame(height: 44).background(Theme.Color.chili, in: Capsule())
+            }
+            .buttonStyle(.plain)
+            .accessibilityIdentifier("lesson.failed.close")
+        }
+        .padding(16)
+        .background(Theme.Color.card, in: RoundedRectangle(cornerRadius: 22, style: .continuous))
+        .accessibilityElement(children: .contain)
+        .accessibilityIdentifier("lesson.thinking")
     }
 }
 

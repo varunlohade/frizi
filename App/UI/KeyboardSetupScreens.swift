@@ -9,7 +9,7 @@ struct SetupHeader: View {
         VStack(alignment: .leading, spacing: 6) {
             Text("Keyboard setup, step \(step) of 3").font(FZ.font(14, .heavy)).foregroundStyle(FZ.C.cobalt)
             Text(title).fzTitle()
-            OneLineText(text: subtitle, font: FZ.T.body, smaller: FZ.font(15, .medium), color: FZ.C.ink2)
+            OneLineText(text: subtitle, font: FZ.T.body, smaller: FZ.font(15, .medium), color: FZ.C.ink2, smallest: FZ.font(13.5, .medium))
         }
         .padding(.top, 26)
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -43,8 +43,8 @@ struct KeyboardAddScreen: View {
                         RoundedRectangle(cornerRadius: 7, style: .continuous).fill(s.2 ? Color(hex: 0x2F7CF6) : Color(hex: 0x8E8E93))
                             .frame(width: 30, height: 30)
                             .overlay(Image(systemName: s.1 == "gear" ? "gearshape.fill" : s.1 == "plus" ? "plus" : "keyboard").font(FZ.sfFont(15, .bold)).foregroundStyle(.white))
-                        Text(s.0).font(FZ.T.bodyBold).foregroundStyle(FZ.C.ink)
-                        Spacer()
+                        Text(s.0).font(FZ.T.bodyBold).foregroundStyle(FZ.C.ink).lineLimit(1).minimumScaleFactor(0.85)
+                        Spacer(minLength: 4)
                         FZIcon(name: "chev", size: 20)
                     }
                     .frame(minHeight: 52)
@@ -93,10 +93,11 @@ struct KeyboardStripPreview: View {
                     .offset(y: up ? 0 : 20).opacity(up ? 1 : 0)
                     .animation(.spring(response: 0.52, dampingFraction: 0.62).delay(0.1), value: up)
                 HStack(spacing: 8) {
-                    Text("¿Nos vemos?").font(FZ.font(17, .heavy)).foregroundStyle(FZ.C.ink)
-                    Text("See you?").font(FZ.T.caption).foregroundStyle(FZ.C.ink3)
+                    Text("¿Nos vemos?").font(FZ.font(17, .heavy)).foregroundStyle(FZ.C.ink).lineLimit(1).fixedSize()
+                    // The gloss gives way first; the chip always shows its whole label (N2).
+                    Text("See you?").font(FZ.T.caption).foregroundStyle(FZ.C.ink3).lineLimit(1).layoutPriority(-1)
                     Spacer(minLength: 0)
-                    Text("Teach me this").font(FZ.T.captionHeavy).foregroundStyle(.white)
+                    Text("Teach me this").font(FZ.T.captionHeavy).foregroundStyle(.white).lineLimit(1).fixedSize()
                         .padding(.horizontal, 12).frame(height: 30).background { FurFill(shape: Capsule()) }
                 }
                 .padding(.leading, 12).padding(.trailing, 4)
@@ -160,7 +161,7 @@ struct KeyboardFullAccessScreen: View {
             VStack(alignment: .leading, spacing: 14) {
                 HStack(spacing: 14) {
                     IconBox(name: "shield", box: 44, icon: 24, radius: 14)
-                    OneLineText(text: "Your typing stays on your phone", font: FZ.font(17, .heavy), smaller: FZ.font(15, .heavy)).layoutPriority(1)
+                    OneLineText(text: "Your typing stays on your phone", font: FZ.font(17, .heavy), smaller: FZ.font(15, .heavy), smallest: FZ.font(14, .heavy)).layoutPriority(1)
                 }
                 check("Lessons are made on your phone", label: InfoLabel(text: "on-device"))
                 check("Passwords and card fields are skipped", label: nil)
@@ -189,7 +190,7 @@ struct KeyboardFullAccessScreen: View {
     private func check(_ text: String, label: InfoLabel?) -> some View {
         HStack(spacing: 10) {
             Tick(size: 22)
-            Text(text).font(FZ.T.caption).foregroundStyle(FZ.C.ink2).fixedSize(horizontal: false, vertical: true)
+            OneLineText(text: text, font: FZ.T.caption, smaller: FZ.font(13, .semibold), color: FZ.C.ink2, smallest: FZ.font(12.5, .semibold))
             Spacer(minLength: 4)
             if let label { label }
         }

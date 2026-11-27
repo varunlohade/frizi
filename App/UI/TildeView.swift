@@ -53,6 +53,8 @@ struct AskHeader: View {
     var mood: TildeView.Mood = .idle
     let reaction: String
     let title: String
+    /// The title with a hand-placed line break, used when both lines fit (the design's break, not iOS's balanced one).
+    var broken: String? = nil
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
             HStack(alignment: .bottom, spacing: 2) {
@@ -60,8 +62,11 @@ struct AskHeader: View {
                 TildeBubble(text: reaction, font: FZ.T.caption).padding(.bottom, 18)
             }
             .padding(.top, 10)
-            Text(title).fzTitle().fixedSize(horizontal: false, vertical: true)
-                .padding(.top, 6).padding(.bottom, 20)
+            ViewThatFits(in: .horizontal) {
+                if let broken { Text(broken).fzTitle().fixedSize() }
+                Text(title).fzTitle().fixedSize(horizontal: false, vertical: true)
+            }
+            .padding(.top, 6).padding(.bottom, 20)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
     }

@@ -331,13 +331,15 @@ struct KeyTile: View {
     let word: String
     var state: KeyState = .normal
     var height: CGFloat = 52
+    /// Smaller tiles for a long sentence on a short phone, so the prompt and answer keep room above the tray.
+    var compact = false
     var body: some View {
         let shape = RoundedRectangle(cornerRadius: 11, style: .continuous)
         Text(word)
-            .font(FZ.font(17, .semibold))
+            .font(FZ.font(compact ? 16 : 17, .semibold))
             .foregroundStyle(state == .on ? .white : state == .used ? .clear : FZ.C.ink)
-            .padding(.horizontal, 18)
-            .frame(minHeight: height)
+            .padding(.horizontal, compact ? 13 : 18)
+            .frame(minHeight: compact ? 40 : height)
             .background {
                 switch state {
                 case .normal: shape.fill(.white).background(shape.fill(FZ.C.keyShadow).offset(y: 1.5))
@@ -380,7 +382,9 @@ struct InfoLabel: View {
             Image(systemName: icon).font(FZ.sfFont(11, .semibold))
             Text(text).font(FZ.T.micro)
         }
-        .foregroundStyle(FZ.C.ink3)
+        .foregroundStyle(FZ.C.iceInk)
+        .padding(.horizontal, 8).padding(.vertical, 3)
+        .background(FZ.C.ice, in: Capsule())
         .fixedSize()
     }
 }
@@ -463,7 +467,7 @@ struct Wordmark: View {
                         .stroke(LinearGradient(colors: [Color(hex: 0x4ED8FF), FZ.C.lilac], startPoint: .leading, endPoint: .trailing),
                                 style: StrokeStyle(lineWidth: size * 0.056, lineCap: .round))
                         .frame(width: size * 0.3, height: size * 0.105)
-                        .offset(x: -size * 0.03, y: size * 0.14)
+                        .offset(x: -size * 0.03, y: size * 0.24)
                 }
         }
         .font(.system(size: size, weight: .black, design: .rounded))
@@ -515,10 +519,13 @@ struct OneLineText: View {
     let font: Font
     let smaller: Font
     var color: Color = FZ.C.ink
+    /// A last one-line size for narrow phones (SE) before the text wraps.
+    var smallest: Font? = nil
     var body: some View {
         ViewThatFits(in: .horizontal) {
             Text(text).font(font).lineLimit(1).fixedSize()
             Text(text).font(smaller).lineLimit(1).fixedSize()
+            if let smallest { Text(text).font(smallest).lineLimit(1).fixedSize() }
             Text(text).font(font).fixedSize(horizontal: false, vertical: true)
         }
         .foregroundStyle(color)

@@ -53,7 +53,7 @@ struct HomeScreen: View {
     /// Today's plan from the Tutor agent; planned once a day when there are saved words.
     @State private var plan: DailyPlan?
     @State private var learning = false
-    @State private var learned: String?
+    @State private var learned: LearnToast.Content?
 
     /// The prompt bar: the Tutor agent saves the key word of the typed line (saveWord tool).
     private func learn() {
@@ -61,11 +61,19 @@ struct HomeScreen: View {
         guard !line.isEmpty, !learning else { return }
         learning = true
         Task {
+            let before = Set(app.words.map(\.es))
             let a = await TutorAgent.learn(line, language: app.language)
             learning = false
-            learned = a?.text ?? "Tilde couldn't do that right now. Try again in a moment."
             if a != nil { typed = "" }
             app.reloadDeck()
+            // The toast names the word that really reached the deck, not the model's claim.
+            let new = app.words.first { !before.contains($0.es) }
+            let said = a.flatMap { LearnToast.line($0.text) }
+            withAnimation(.spring(response: 0.4, dampingFraction: 0.8)) {
+                learned = a == nil ? .init(title: "Tilde couldn't do that right now", detail: "Try again in a moment.", ok: false)
+                    : new.map { .init(title: "Saved \($0.es)", meaning: $0.en, detail: said, ok: true) }
+                    ?? .init(title: "Nothing new saved", detail: said, ok: false)
+            }
         }
     }
 
@@ -110,8 +118,11 @@ struct HomeScreen: View {
         // The prompt bar is a bottom inset, so the deck row scrolls clear of it on every phone.
         .safeAreaInset(edge: .bottom, spacing: 0) {
             VStack(spacing: 6) {
-                if let learned { Text(learned).font(FZ.T.caption).foregroundStyle(FZ.C.ink2).lineLimit(2).padding(.horizontal, 24)
-                    .accessibilityIdentifier("home.learned") }
+                if let learned {
+                    LearnToast(content: learned) { withAnimation { self.learned = nil } }
+                        .transition(.move(edge: .bottom).combined(with: .opacity))
+                        .accessibilityIdentifier("home.learned")
+                }
                 GlassPromptBar(text: $typed, busy: learning, send: learn)
             }
             .padding(.horizontal, 16).padding(.top, 10).padding(.bottom, 4)
@@ -455,7 +466,10 @@ struct ProgressScreen: View {
                             legend(FZ.C.cobalt, ["Today", "This week", "This month"][range]); legend(Color(hex: 0xC3D3FF), ["Past days", "Past weeks", "Past months"][range])
                             if goal > 0 {
                                 HStack(spacing: 6) {
-                                    Rectangle().fill(FZ.C.tangerine).frame(width: 14, height: 2.5)
+                                    // Dashed, like the goal line in the chart (#65).
+                                    Path { p in p.move(to: CGPoint(x: 0, y: 1.25)); p.addLine(to: CGPoint(x: 18, y: 1.25)) }
+                                        .stroke(FZ.C.tangerine, style: StrokeStyle(lineWidth: 2.5, dash: [5, 3]))
+                                        .frame(width: 18, height: 2.5)
                                     Text(range == 0 ? "Daily goal 20 XP" : "Weekly goal 140 XP")
                                 }
                             }
@@ -711,5 +725,40 @@ struct EmptyDeck: View {
         .padding(16)
         .frame(maxWidth: .infinity, alignment: .leading)
         .background(FZ.C.frost, in: RoundedRectangle(cornerRadius: 22, style: .continuous))
+    }
+}
+
+/// The answer to "Type anything to learn it" (N7): a small card with a tick and the saved word, not a raw model line.
+struct LearnToast: View {
+    struct Content: Equatable {
+        let title: String
+        var meaning: String? = nil
+        let detail: String?
+        let ok: Bool
+    }
+    let content: Content
+    let close: () -> Void
+
+    /// The model's line without the " · saved: …" tail (the title already names the word).
+    static func line(_ text: String) -> String? {
+        let first = text.components(separatedBy: " · saved:").first ?? text
+        let t = first.trimmingCharacters(in: .whitespacesAndNewlines)
+        return t.isEmpty ? nil : t
+    }
+
+    var body: some View {
+        HStack(alignment: .top, spacing: 12) {
+            if content.ok { Tick(size: 26) } else { IconBox(name: "chat", variant: "grey", bg: FZ.C.track, box: 26, icon: 16, radius: 13) }
+            VStack(alignment: .leading, spacing: 2) {
+                Text(content.title).font(FZ.T.bodyHeavy).foregroundStyle(content.ok ? FZ.C.iceInk : FZ.C.ink).lineLimit(1).minimumScaleFactor(0.8)
+                if let m = content.meaning { Text(m).font(FZ.T.captionHeavy).foregroundStyle(FZ.C.iceInk.opacity(0.8)).lineLimit(1) }
+                if let d = content.detail { Text(d).font(FZ.T.caption).foregroundStyle(FZ.C.ink2).lineLimit(2) }
+            }
+            Spacer(minLength: 0)
+            Button(action: close) { Image(systemName: "xmark").font(FZ.sfFont(13, .bold)).foregroundStyle(FZ.C.ink3).frame(width: 28, height: 28) }
+                .accessibilityLabel("Close")
+        }
+        .padding(.leading, 14).padding(.trailing, 6).padding(.vertical, 10)
+        .background(content.ok ? FZ.C.ice : FZ.C.frost, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
     }
 }
