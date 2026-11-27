@@ -1,4 +1,5 @@
 import Combine
+import FoundationModels
 import SwiftUI
 import UIKit
 
@@ -20,12 +21,13 @@ final class KeyboardViewController: UIInputViewController, TextHost {
 
     override func viewDidLoad() {
         super.viewDidLoad()
-        lingoLog.notice("LINGO keyboard viewDidLoad available=\(LessonGenerator.isAvailable, privacy: .public) memMB=\(physFootprintMB(), privacy: .public)")
+        lingoLog.notice("LINGO keyboard viewDidLoad available=\(LessonGenerator.isAvailable, privacy: .public) availability=\(String(describing: SystemLanguageModel.default.availability), privacy: .public) directFM=\(SharedFlags.debugKeyboardDirectFM, privacy: .public) memMB=\(physFootprintMB(), privacy: .public)")
         model.host = self
         model.hasFullAccess = { [weak self] in self?.hasFullAccess ?? false }
         model.cloudLesson = { try await FirebaseLesson.generate($0, onDevice: false) }
-        model.onDeviceLesson = { try await FirebaseLesson.generate($0, onDevice: true) }
-        model.worthLesson = { try await FirebaseLesson.worthLesson($0) }
+        // Debug "-fzKeyboardDirectFM 1": nil makes the model use LessonGenerator (FoundationModels directly).
+        model.onDeviceLesson = SharedFlags.debugKeyboardDirectFM ? nil : { try await FirebaseLesson.generate($0, onDevice: true) }
+        model.worthLesson = SharedFlags.debugKeyboardDirectFM ? nil : { try await FirebaseLesson.worthLesson($0) }
         // Contact names and the owner's text replacements, loaded once for the keyboard's life.
         requestSupplementaryLexicon { [weak self] lexicon in
             self?.model.speller.setLexicon(lexicon.entries.map { ($0.userInput, $0.documentText) })

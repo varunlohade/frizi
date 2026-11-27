@@ -1,0 +1,11 @@
+2026-11-27 16:21:11.768 Df LingoKeyboard[92369:8d2794] [com.hybridlingo:lesson] LINGO keyboard viewDidLoad available=true availability=available directFM=true memMB=18.500000
+2026-11-27 16:21:44.249 Df LingoKeyboard[92369:8d2794] [com.hybridlingo:lesson] LINGO worth=yes source=rules (no on-device model)
+2026-11-27 16:21:44.364 Df LingoKeyboard[92369:8d2858] [com.hybridlingo:lesson] LINGO translation en->es status=unsupported, using FM
+2026-11-27 16:21:56.677 Df LingoKeyboard[92369:8d2794] [com.hybridlingo:lesson] LINGO worth=yes source=rules (no on-device model)
+2026-11-27 16:21:56.773 Df LingoKeyboard[92369:8d29a0] [com.hybridlingo:lesson] LINGO translation en->es status=unsupported, using FM
+2026-11-27 16:21:58.747 Df LingoKeyboard[92369:8d2794] [com.hybridlingo:lesson] LINGO lesson engine=fm translateMs=1236 fmMs=814 totalMs=2057 memBeforeMB=57.800000 memAfterMB=58.900000 es=Estoy allí mañana key=mañana gloss=tomorrow symbol=sunrise
+# Firebase SystemLanguageModel run (same sim, before the flag):
+2026-11-27 16:18:51.952 Df LingoKeyboard[92264:8cfd37] [com.hybridlingo:lesson] LINGO keyboard viewDidLoad available=true availability=available directFM=false memMB=18.600000
+2026-11-27 16:19:23.985 Df LingoKeyboard[92264:8cfd37] [com.hybridlingo:lesson] LINGO worth=yes source=rules (on-device took over 3 s)
+2026-11-27 16:19:24.097 Df LingoKeyboard[92264:8cfe3d] [com.hybridlingo:lesson] LINGO worth=yes source=rules (on-device failed: CancellationError())
+2026-11-27 16:19:36.984 Df LingoKeyboard[92264:8cfd37] [com.hybridlingo:lesson] LINGO worth=no source=on-device model=apple-foundation-models-system-language-model ms=1041

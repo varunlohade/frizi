@@ -54,6 +54,18 @@ enum SharedFlags {
         set { defaults?.set(newValue, forKey: "fz.debugFailCloud") }
     }
 
+    /// Debug only: the keyboard makes on-device lessons with FoundationModels directly, not Firebase's SystemLanguageModel.
+    static var debugKeyboardDirectFM: Bool {
+        get {
+            #if DEBUG
+            defaults?.bool(forKey: "fz.debugKeyboardDirectFM") ?? false
+            #else
+            false
+            #endif
+        }
+        set { defaults?.set(newValue, forKey: "fz.debugKeyboardDirectFM") }
+    }
+
     /// Debug only: the app's App Check debug token, so the keyboard uses the one registered in the console.
     static var appCheckDebugToken: String? {
         get { defaults?.string(forKey: "fz.appCheckDebugToken") }
