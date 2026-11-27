@@ -24,8 +24,9 @@ enum VoiceClips {
 
 /// Speaks a target-language word or line. A cached Gemini clip first, else the best installed Apple voice (offline).
 /// Tap = normal, a second tap on the same text within 2 s or a long press = slow.
-/// Audio session: `.ambient` + `.spokenAudio` in the app and the keyboard. It mixes with music and the silent switch
-/// mutes it (owner's decision in D). Tests set `SharedFlags.muteSpeech`: the plan is logged and shown, never played.
+/// Audio session: `.playback` + `.spokenAudio` + `.duckOthers` in the app and the keyboard. A tap is a user request
+/// (like Duolingo), so it plays even with the silent switch on; music ducks while the word plays, then comes back.
+/// Tests set `SharedFlags.muteSpeech`: the plan is logged and shown, never played.
 @MainActor
 final class Speaker: NSObject, ObservableObject, AVSpeechSynthesizerDelegate, AVAudioPlayerDelegate {
     static let shared = Speaker()
@@ -113,7 +114,7 @@ final class Speaker: NSObject, ObservableObject, AVSpeechSynthesizerDelegate, AV
         // Setting the category plays nothing, so the muted test runs still prove the session works (also in the keyboard).
         var session = "ok"
         do {
-            try AVAudioSession.sharedInstance().setCategory(.ambient, mode: .spokenAudio)
+            try AVAudioSession.sharedInstance().setCategory(.playback, mode: .spokenAudio, options: [.duckOthers])
             if !SharedFlags.muteSpeech { try AVAudioSession.sharedInstance().setActive(true) }
         } catch { session = "error \(error.localizedDescription)" }
         // Loading and preparing a clip is silent too: "ready" proves it decodes where it will play.
@@ -139,7 +140,7 @@ final class Speaker: NSObject, ObservableObject, AVSpeechSynthesizerDelegate, AV
     }
 
     nonisolated func speechSynthesizer(_ s: AVSpeechSynthesizer, didFinish u: AVSpeechUtterance) {
-        Task { @MainActor in self.speakingText = nil }
+        Task { @MainActor in self.finished() }
     }
 
     nonisolated func speechSynthesizer(_ s: AVSpeechSynthesizer, didCancel u: AVSpeechUtterance) {
@@ -147,7 +148,13 @@ final class Speaker: NSObject, ObservableObject, AVSpeechSynthesizerDelegate, AV
     }
 
     nonisolated func audioPlayerDidFinishPlaying(_ p: AVAudioPlayer, successfully: Bool) {
-        Task { @MainActor in self.speakingText = nil }
+        Task { @MainActor in self.finished() }
+    }
+
+    /// Ends the duck, so the other app's music comes back to full volume.
+    private func finished() {
+        speakingText = nil
+        try? AVAudioSession.sharedInstance().setActive(false, options: .notifyOthersOnDeactivation)
     }
 }
 

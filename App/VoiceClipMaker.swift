@@ -1,4 +1,5 @@
 import FirebaseAILogic
+import AVFoundation
 import Foundation
 
 /// Gemini TTS (Firebase AI Logic, Gemini Developer API free tier): one clip per saved word, made once and kept in the
@@ -54,14 +55,16 @@ enum VoiceClipMaker {
     }
 
     #if DEBUG
-    /// -clipProbe: one clip each for es, ja and zh (3 free-tier calls), then the plans a tap would use.
+    /// -clipProbe: one clip each for es, ko, zh and ja (4 free-tier calls), then the duration (read, not played)
+    /// and the plan a tap would use.
     static func probe() async {
-        for (text, code) in [("mañana", "es"), ("明日", "ja"), ("公园", "zh")] {
+        for (text, code) in [("mañana", "es"), ("내일", "ko"), ("公园", "zh"), ("明日", "ja")] {
             let lang = Language(code: code)
             do {
                 let url = try await make(text, lang)
                 let size = (try? FileManager.default.attributesOfItem(atPath: url.path)[.size] as? Int) ?? 0
-                print("FRIZI_CLIP ok \(code) \(url.lastPathComponent) bytes=\(size) plan=\(Speaker.plan(text, lang, slow: false).label)")
+                let seconds = (try? AVAudioPlayer(contentsOf: url))?.duration ?? -1
+                print("FRIZI_CLIP ok \(code) \(url.lastPathComponent) bytes=\(size) seconds=\(String(format: "%.2f", seconds)) plan=\(Speaker.plan(text, lang, slow: false).label)")
             } catch {
                 print("FRIZI_CLIP fail \(code) \(error)")
             }

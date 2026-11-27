@@ -275,6 +275,7 @@ struct GradeSheet: View {
                         FZIcon(name: "gem", size: 20)
                         Text("+5").font(FZ.T.bodyHeavy).foregroundStyle(FZ.C.cobalt).monospacedDigit()
                     }
+                    .fixedSize()
                     .accessibilityIdentifier("grade.xp")
                 }
             }
