@@ -127,7 +127,7 @@ xcodebuild -exportArchive -archivePath "$ARCHIVE" -exportPath "$WORK/export" \
   -exportOptionsPlist "$WORK/ExportOptions.plist" "${AUTH[@]}" >"$WORK/export.log" 2>&1 \
   || { unlock; tail -30 "$WORK/export.log"; die "export"; }
 unlock
-IPA="$WORK/export/HybridLingo.ipa"
+IPA="$(ls "$WORK"/export/*.ipa 2>/dev/null | head -1)"
 [[ -f "$IPA" ]] || die "no ipa at $IPA"
 
 fi
