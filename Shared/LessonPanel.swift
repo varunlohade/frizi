@@ -55,12 +55,12 @@ struct LessonPanel: View {
                 ZStack(alignment: .leading) {
                     KeyboardWave().stroke(Theme.Color.slot, style: style)
                     KeyboardWave().stroke(LinearGradient(colors: [Theme.Color.chili, Color(hex: 0x4EB8FF)], startPoint: .leading, endPoint: .trailing), style: style)
-                        .mask(alignment: .leading) { Rectangle().frame(width: max(14, g.size.width * CGFloat(flow.card + 1) / 3)) }
+                        .mask(alignment: .leading) { Rectangle().frame(width: max(14, g.size.width * CGFloat(flow.card + 1) / (flow.lesson?.lineChecked == false ? 1 : 3))) }
                 }
             }
             .frame(height: 14)
             .animation(Theme.Motion.bar, value: flow.card)
-            Text("\(flow.card + 1)/3").font(Theme.Font.rounded(14)).foregroundStyle(Theme.Color.ink2).monospacedDigit()
+            Text("\(flow.card + 1)/\(flow.lesson?.lineChecked == false ? 1 : 3)").font(Theme.Font.rounded(14)).foregroundStyle(Theme.Color.ink2).monospacedDigit()
                 .accessibilityIdentifier("lesson.progress")
             }
             if let l = flow.lesson { LessonSourceBadge(source: l.source) }
@@ -88,7 +88,7 @@ struct LessonPanel: View {
                         SpeakButton(text: l.answer, language: l.language, size: 26)
                     }
                     WrapLayout(spacing: 6) {
-                        ForEach(Array(l.blanked.enumerated()), id: \.offset) { _, w in
+                        ForEach(Array((l.lineChecked ? l.blanked : [nil]).enumerated()), id: \.offset) { _, w in
                             if let w {
                                 Text(w).font(Theme.Font.rounded(19)).foregroundStyle(Theme.Color.ink).padding(.vertical, 6)
                             } else if flow.picked != nil {

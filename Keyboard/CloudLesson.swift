@@ -2,6 +2,7 @@ import FirebaseAILogic
 import FirebaseAppCheck
 import FirebaseCore
 import Foundation
+import FoundationModels
 
 /// Route 1 through Firebase AI Logic, both ways:
 /// - on-device: FirebaseAI.SystemLanguageModel only (Apple Intelligence), may prefetch while typing;
@@ -40,7 +41,7 @@ enum FirebaseLesson {
     private static var configured = false
 
     /// Firebase starts only on the first cloud tap, so keyboards on Apple Intelligence phones never load it.
-    private static func configure() throws {
+    static func configure() throws {
         guard !configured else { return }
         guard Bundle.main.path(forResource: "GoogleService-Info", ofType: "plist") != nil else { throw CloudLessonError.notConfigured }
         #if DEBUG
@@ -119,6 +120,25 @@ enum FirebaseLesson {
     }
 
     enum CloudLessonError: Error { case notConfigured, unreadable, debugForcedFailure }
+}
+
+/// The keyboard's first on-device engine: Apple Intelligence through Firebase AI Logic's SystemLanguageModel.
+/// Throws if the reply did not come from the on-device model.
+struct FirebaseOnDeviceAsker: OnDeviceAsker {
+    let engine = "firebase-ondevice"
+    func ask<T: Generable>(_ instructions: String, _ prompt: String, _ type: T.Type) async throws -> T {
+        #if DEBUG
+        if SharedFlags.debugFailFirebaseOnDevice { throw FirebaseLesson.CloudLessonError.debugForcedFailure }
+        #endif
+        let ai = try await MainActor.run { () throws -> FirebaseAI in
+            try FirebaseLesson.configure()
+            return FirebaseAI.firebaseAI(backend: .googleAI())
+        }
+        let session = ai.generativeModelSession(model: FirebaseAI.SystemLanguageModel.default, instructions: instructions)
+        let r = try await session.respond(to: prompt, generating: T.self, options: FoundationModels.GenerationOptions(temperature: 0))
+        guard r.rawResponse.modelVersion.hasPrefix("apple-foundation-models") else { throw FirebaseLesson.CloudLessonError.notConfigured }
+        return r.content
+    }
 }
 
 #if !DEBUG

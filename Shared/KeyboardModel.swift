@@ -241,7 +241,7 @@ final class KeyboardModel: ObservableObject {
     /// Set once an on-device lesson fails or times out in this keyboard process: from then on the keyboard
     /// behaves like a phone without Apple Intelligence and uses the cloud path (tap-only, consent, Full Access).
     static var onDeviceFailed = false
-    static let onDeviceTimeout: Duration = .seconds(12)
+    static let onDeviceTimeout: Duration = .seconds(20)
 
     private var onDeviceUsable: Bool { isAvailable() && !Self.onDeviceFailed }
 
@@ -326,6 +326,17 @@ final class KeyboardModel: ObservableObject {
     }
 
     private func lessonArrived(_ l: Lesson) {
+        // The line failed the tense guard: the cloud only if the owner already tapped and the cloud rules allow it;
+        // else the word card alone.
+        if !l.lineChecked {
+            let tapped = flow.map { $0.english == l.english && $0.lesson == nil } ?? false
+            if tapped, case .tapToTeach = cloudState(l.english) {
+                lingoLog.notice("LINGO tense guard failed twice; tapped and consented, asking the cloud")
+                startCloud(l.english)
+                return
+            }
+            lingoLog.notice("LINGO tense guard failed twice; word card only")
+        }
         lesson = .ready(l)
         if let f = flow, f.lesson == nil, f.english == l.english { f.lesson = l }
     }
@@ -339,6 +350,11 @@ final class KeyboardModel: ObservableObject {
         case .unavailable, .none, .needsFullAccess, .needsConsent: return
         case .failed: if cloud { startCloud(s) } else { prefetch(s); return }
         case .tapToTeach: startCloud(s)
+        case .ready(let l) where l.english == s && !l.lineChecked:
+            if case .tapToTeach = cloudState(s) {
+                lingoLog.notice("LINGO tense guard failed twice; tap with consent, asking the cloud")
+                startCloud(s)
+            }
         default: break
         }
         let f = LessonFlow(english: s, tailLength: tailLength)
@@ -671,6 +687,8 @@ final class LessonFlow: ObservableObject, Identifiable {
     }
 
     func next() {
+        // Word card only (the line failed the tense guard): the lesson ends after card a.
+        if lesson?.lineChecked == false { result = nil; onFinish(nil); return }
         withAnimation(Theme.Motion.bar) { result = nil }
         withAnimation(Theme.Motion.panel) { card += 1 }
         mood = card == 2 ? .dance : .idle

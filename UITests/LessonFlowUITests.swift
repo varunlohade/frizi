@@ -77,10 +77,10 @@ final class LessonFlowUITests: XCTestCase {
     }
 
     /// Launches the app on the Try-it screen with the cloud test flags.
-    private func launchTryIt(forceNoAI: Bool, failCloud: Bool = false, language: String = "es") -> (XCUIApplication, XCUIElement) {
+    private func launchTryIt(forceNoAI: Bool, failCloud: Bool = false, language: String = "es", extra: [String] = []) -> (XCUIApplication, XCUIElement) {
         let app = XCUIApplication()
         app.launchArguments = ["-fzScreen", "10", "-fzForceNoAI", forceNoAI ? "1" : "0", "-fzCloudConsent", "1", "-fzEmptyTry",
-                               "-fzFailCloud", failCloud ? "1" : "0", "-fzChipsPerHour", "unlimited", "-fzLanguage", language, "-fzMuteSpeech", "1"]
+                               "-fzFailCloud", failCloud ? "1" : "0", "-fzChipsPerHour", "unlimited", "-fzLanguage", language, "-fzMuteSpeech", "1"] + extra
         if let t = ProcessInfo.processInfo.environment["AppCheckDebugToken"] { app.launchEnvironment["AppCheckDebugToken"] = t }
         app.launch()
         let field = el(app, "tryit.field")
@@ -186,6 +186,23 @@ final class LessonFlowUITests: XCTestCase {
         enableKeyboardInSettings()
         let (app, field) = launchTryIt(forceNoAI: false)
         runLesson(app, field, prefix: "device-", source: nil)
+    }
+
+    /// Default keyboard (no debug flag): Spanish, Korean and Japanese lessons made on the phone, badge "on-device".
+    func testOnDeviceDefault() throws {
+        enableKeyboardInSettings()
+        for code in ["es", "ko", "ja"] {
+            let (app, field) = launchTryIt(forceNoAI: false, language: code)
+            runLesson(app, field, prefix: "ondevice-\(code)-", source: "ondevice")
+            app.terminate()
+        }
+    }
+
+    /// Firebase's on-device engine fails (debug flag): FoundationModels directly makes the lesson, still "on-device".
+    func testOnDeviceFallback() throws {
+        enableKeyboardInSettings()
+        let (app, field) = launchTryIt(forceNoAI: false, extra: ["-fzFailFirebaseOnDevice", "1"])
+        runLesson(app, field, prefix: "fallback-es-", source: "ondevice")
     }
 
     /// Spanish, Korean, Chinese and Japanese: the same sentence, a cloud lesson each, with tiles and readings.
@@ -516,8 +533,8 @@ final class LessonFlowUITests: XCTestCase {
         print("LINGO field value: \(value) | spanish: \(line)")
         XCTAssertTrue(value.hasSuffix(line), "field \(value) does not end with \(line)")
         XCTAssertFalse(value.contains("tomorrow"))
-        if el(app, "lesson.badge.ondevice").exists || source == "ondevice" {
-            XCTAssertTrue(value.lowercased().contains("estaré"), "expected the Spanish future, got \(value)")
+        if (el(app, "lesson.badge.ondevice").exists || source == "ondevice") && line.range(of: "^[A-Za-zÁÉÍÓÚáéíóúñÑ¿¡ ,.!?]+$", options: .regularExpression) != nil {
+            XCTAssertTrue(value.lowercased().range(of: "estar[ée]|voy a estar", options: .regularExpression) != nil, "expected the Spanish future, got \(value)")
         }
         Thread.sleep(forTimeInterval: 1.5)
     }

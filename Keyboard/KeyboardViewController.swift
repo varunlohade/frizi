@@ -25,8 +25,10 @@ final class KeyboardViewController: UIInputViewController, TextHost {
         model.host = self
         model.hasFullAccess = { [weak self] in self?.hasFullAccess ?? false }
         model.cloudLesson = { try await FirebaseLesson.generate($0, onDevice: false) }
-        // Debug "-fzKeyboardDirectFM 1": nil makes the model use LessonGenerator (FoundationModels directly).
-        model.onDeviceLesson = SharedFlags.debugKeyboardDirectFM ? nil : { try await FirebaseLesson.generate($0, onDevice: true) }
+        // On-device chain: Firebase's SystemLanguageModel, then FoundationModels directly; the cloud comes after (tap-only).
+        // Debug "-fzKeyboardDirectFM 1" forces FoundationModels directly.
+        let engines: [OnDeviceAsker] = SharedFlags.debugKeyboardDirectFM ? [DirectFMAsker()] : [FirebaseOnDeviceAsker(), DirectFMAsker()]
+        model.onDeviceLesson = { try await OnDeviceLesson.chain($0, engines, timeout: .seconds(9)) }
         model.worthLesson = SharedFlags.debugKeyboardDirectFM ? nil : { try await FirebaseLesson.worthLesson($0) }
         // Contact names and the owner's text replacements, loaded once for the keyboard's life.
         requestSupplementaryLexicon { [weak self] lexicon in

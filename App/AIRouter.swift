@@ -324,6 +324,13 @@ enum GuardProbe {
                 print("FRIZI_GUARD_PROBE tools failed: \(error)")
             }
             print("FRIZI_GUARD_PROBE spelling \"Te llamaré maíana\" bad=\(OutputGuard.misspelled("Te llamaré maíana", Language(code: "es")))")
+            for (en, line, code) in [("I'll be there tomorrow", "Estoy allí mañana", "es"), ("I'll be there tomorrow", "Estaré allí mañana", "es"),
+                                     ("I'm going to call you", "Voy a llamarte", "es"), ("I'll be there", "거기 있어요", "ko"),
+                                     ("I'll be there", "거기 있을게요", "ko"), ("I'll be there tomorrow", "내일 거기 있어요", "ko"),
+                                     ("I'll be there", "我在那里", "zh"), ("I'll be there tomorrow", "我明天在那里", "zh"),
+                                     ("I'll be there", "そこにいました", "ja"), ("I'll be there", "そこにいます", "ja"), ("I was there", "Estoy allí", "es")] {
+                print("FRIZI_GUARD_PROBE tense \"\(en)\" -> \"\(line)\" problem=\(OutputGuard.tenseProblem(english: en, line: line, Language(code: code)) ?? "none")")
+            }
             print("FRIZI_GUARD_PROBE spelling ko \"내일 call 할게요\" bad=\(OutputGuard.misspelled("내일 call 할게요", Language(code: "ko")))")
         }
     }
