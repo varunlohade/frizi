@@ -1,0 +1,28 @@
+2026-11-27 17:10:21.999738 LINGO keyboard viewDidLoad available=true availability=available directFM=false memMB=18.700000
+2026-11-27 17:10:30.746360 LINGO words loaded=true count=60000 memBeforeMB=47.800000 memMB=55.800000
+2026-11-27 17:10:48.119263 LINGO worth=yes source=rules (on-device took over 3 s)
+2026-11-27 17:10:48.386545 LINGO worth=yes source=rules (on-device failed: CancellationError())
+2026-11-27 17:11:01.691415 LINGO worth=yes source=on-device model=apple-foundation-models-system-language-model ms=1680
+2026-11-27 17:11:04.985097 LINGO lesson engine=firebase-ondevice source=on-device tense=future person=I guard=ok classifyMs=1043 translateMs=628 totalMs=3290 memBeforeMB=58.400000 memMB=60.000000 lang=es verb=estaré line=Estaré allí mañana key=mañana gloss=tomorrow checked=true
+2026-11-27 17:11:19.730003 LINGO speak voice=es-ES slow=false muted=true
+2026-11-27 17:11:20.646631 LINGO speak voice=es-ES slow=true muted=true
+2026-11-27 17:11:22.666749 LINGO saved word lang=es word=mañana
+2026-11-27 17:11:22.666849 LINGO closeLesson
+2026-11-27 17:11:28.409019 LINGO keyboard viewDidLoad available=true availability=available directFM=false memMB=62.000000
+2026-11-27 17:12:00.902491 LINGO worth=yes source=rules (on-device took over 3 s)
+2026-11-27 17:12:01.030657 LINGO worth=yes source=rules (on-device failed: CancellationError())
+2026-11-27 17:12:13.584397 LINGO worth=yes source=on-device model=apple-foundation-models-system-language-model ms=901
+2026-11-27 17:12:16.953639 LINGO lesson engine=firebase-ondevice source=on-device tense=future person=I guard=ok classifyMs=1014 translateMs=539 totalMs=3362 memBeforeMB=63.400000 memMB=64.000000 lang=ko verb=있을게요 line=내일 있을게요 key=있을게요 gloss=I'll be checked=true
+2026-11-27 17:12:30.929874 LINGO speak voice=ko-KR slow=false muted=true
+2026-11-27 17:12:31.896924 LINGO speak voice=ko-KR slow=true muted=true
+2026-11-27 17:12:33.948839 LINGO saved word lang=ko word=있을게요
+2026-11-27 17:12:33.948937 LINGO closeLesson
+2026-11-27 17:12:40.363782 LINGO keyboard viewDidLoad available=true availability=available directFM=false memMB=64.400000
+2026-11-27 17:13:12.819105 LINGO worth=yes source=rules (on-device took over 3 s)
+2026-11-27 17:13:12.960296 LINGO worth=yes source=rules (on-device failed: CancellationError())
+2026-11-27 17:13:25.460828 LINGO worth=yes source=on-device model=apple-foundation-models-system-language-model ms=921
+2026-11-27 17:13:28.408802 LINGO lesson engine=firebase-ondevice source=on-device tense=future person=I guard=ok classifyMs=981 translateMs=641 totalMs=2941 memBeforeMB=65.900000 memMB=66.600000 lang=ja verb=来る line=明日はそこにいるつもりです key=いる gloss=I'll be checked=true
+2026-11-27 17:13:48.213401 LINGO speak voice=ja-JP slow=false muted=true
+2026-11-27 17:13:49.146741 LINGO speak voice=ja-JP slow=true muted=true
+2026-11-27 17:13:51.148270 LINGO saved word lang=ja word=いる
+2026-11-27 17:13:51.148349 LINGO closeLesson

@@ -1,0 +1,11 @@
+2026-11-27 17:14:43.604290 LINGO keyboard viewDidLoad available=true availability=available directFM=false memMB=18.600000
+2026-11-27 17:14:57.820155 LINGO words loaded=true count=60000 memBeforeMB=48.000000 memMB=55.500000
+2026-11-27 17:15:15.168836 LINGO worth=yes source=rules (on-device took over 3 s)
+2026-11-27 17:15:15.325923 LINGO worth=yes source=rules (on-device failed: CancellationError())
+2026-11-27 17:15:27.870442 LINGO worth=yes source=on-device model=apple-foundation-models-system-language-model ms=919
+2026-11-27 17:15:27.888187 LINGO on-device engine=firebase-ondevice failed after 0 ms: debugForcedFailure; next engine
+2026-11-27 17:15:31.126052 LINGO lesson engine=fm-direct source=on-device tense=future person=I guard=ok classifyMs=1033 translateMs=599 totalMs=3237 memBeforeMB=58.200000 memMB=59.500000 lang=es verb=estaré line=Estaré allí mañana key=mañana gloss=tomorrow checked=true
+2026-11-27 17:15:46.013272 LINGO speak voice=es-ES slow=false muted=true
+2026-11-27 17:15:46.946777 LINGO speak voice=es-ES slow=true muted=true
+2026-11-27 17:15:48.933319 LINGO saved word lang=es word=mañana
+2026-11-27 17:15:48.933422 LINGO closeLesson
