@@ -282,6 +282,34 @@ final class LessonFlowUITests: XCTestCase {
         runLesson(app, field, prefix: "cloud-", source: "cloud")
     }
 
+    /// Keyboard memory across fresh keyboards, no network: type, tap the chip (forced cloud failure), close, quit.
+    /// The keyboard logs "LINGO keyboard appear memMB=…" for each one.
+    func testKeyboardSessionsMemory() throws {
+        enableKeyboardInSettings()
+        for (i, line) in ["I'll be there tomorrow ", "We need more coffee ", "My dog loves the park ", "I am going home now ", "She reads a book tonight ", "See you at the cafe "].enumerated() {
+            let (app, field) = launchTryIt(forceNoAI: true, failCloud: true)
+            switchToFrizi(app, field)
+            typeKeys(app, line)
+            let chip = el(app, "chip.teach")
+            XCTAssertTrue(chip.waitForExistence(timeout: 15), "no chip in run \(i)")
+            chip.tap()
+            XCTAssertTrue(el(app, "lesson.failed.close").waitForExistence(timeout: 10), "no failed card in run \(i)")
+            el(app, "lesson.failed.close").tap()
+            Thread.sleep(forTimeInterval: 1)
+            app.terminate()
+        }
+    }
+
+    /// One cloud lesson each in Korean, Chinese and Japanese on the word-first cards.
+    func testCloudLessonAsian() throws {
+        enableKeyboardInSettings()
+        for lang in ["ko", "zh", "ja"] {
+            let (app, field) = launchTryIt(forceNoAI: true, language: lang)
+            runLesson(app, field, prefix: "cloud-\(lang)-", source: "cloud")
+            app.terminate()
+        }
+    }
+
     /// Cloud path speed, five fresh keyboards: tap the chip, then the panel, the first card and the whole lesson.
     /// The app writes the exact "LINGO timing tap→…" lines; this test drives the taps and saves the frames.
     func testCloudTiming() throws {

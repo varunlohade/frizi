@@ -12,6 +12,9 @@ final class KeyboardViewController: UIInputViewController, TextHost {
     private let model = KeyboardModel()
     private var heightConstraint: NSLayoutConstraint?
     private var bag: AnyCancellable?
+    /// The SwiftUI view, so deinit can take it out: iOS keeps the old input view, and with it the whole view graph
+    /// and model, after each keyboard closes (about 2 MB per session).
+    private var hostingView: UIView?
 
     override func loadView() {
         let v = ClickInputView(frame: .zero, inputViewStyle: .keyboard)
@@ -53,6 +56,7 @@ final class KeyboardViewController: UIInputViewController, TextHost {
             height,
         ])
         hosting.didMove(toParent: self)
+        hostingView = hosting.view
         heightConstraint = height
         // The lesson needs more room than the keys. @Published sends before the change, so read the new value.
         bag = model.$flow.map { $0 != nil }.removeDuplicates().sink { [weak self] open in
@@ -76,6 +80,12 @@ final class KeyboardViewController: UIInputViewController, TextHost {
         registerForTraitChanges([UITraitUserInterfaceStyle.self]) { (vc: KeyboardViewController, _) in vc.updateAppearance() }
     }
 
+    deinit {
+        let v = hostingView
+        DispatchQueue.main.async { v?.removeFromSuperview() }
+        lingoLog.notice("LINGO keyboard deinit memMB=\(physFootprintMB(), privacy: .public)")
+    }
+
     override func viewDidLayoutSubviews() {
         super.viewDidLayoutSubviews()
         let w = view.bounds.width - view.safeAreaInsets.left - view.safeAreaInsets.right
@@ -89,6 +99,7 @@ final class KeyboardViewController: UIInputViewController, TextHost {
         super.viewWillAppear(animated)
         updateAppearance()
         model.textChanged()
+        lingoLog.notice("LINGO keyboard appear memMB=\(physFootprintMB(), privacy: .public)")
         // Cloud-path phone, Full Access and consent on: start Firebase and App Check now (no text is sent).
         if !LessonGenerator.isAvailable, hasFullAccess, SharedFlags.cloudConsent { FirebaseLesson.warmUp() }
     }

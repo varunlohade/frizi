@@ -424,7 +424,7 @@ final class KeyboardModel: ObservableObject {
         if case .ready(let l) = lesson, l.english == s, !askCloud { f.lesson = l }
         if case .failed(let t) = lesson, t == s, !askCloud { f.failReason = failReason; f.failed = true }
         if case .generating(let t) = lesson, t != s { prefetch(s) }
-        f.onFinish = { [weak self] spanish in self?.finish(f, spanish: spanish) }
+        f.onFinish = { [weak self, weak f] spanish in if let f { self?.finish(f, spanish: spanish) } }
         withAnimation(Theme.Motion.panel) { flow = f }
         if askCloud { startCloud(s) }
     }
@@ -447,10 +447,13 @@ final class KeyboardModel: ObservableObject {
     private func finish(_ f: LessonFlow, spanish: String?) {
         // The taught word goes into the deck (App Group), and the lesson counts toward today's time.
         if let l = f.lesson {
-            DeckStore.add(SavedWord(es: l.answer, en: l.gloss.isEmpty ? l.english : l.gloss, picture: nil, strength: 1, savedAt: Date(),
-                                    lang: l.language.code, reading: l.answerReading))
+            // Every key word the lesson taught goes into the deck.
+            for k in l.keyWords {
+                DeckStore.add(SavedWord(es: k.word, en: k.gloss.isEmpty ? l.english : k.gloss, picture: nil, strength: 1, savedAt: Date(),
+                                        lang: l.language.code, reading: k.reading))
+            }
             ProgressStore.append(ProgressEvent(kind: .lessonDone, date: Date(), word: l.answer, xp: 5, seconds: 60))
-            lingoLog.notice("LINGO saved word lang=\(l.language.code, privacy: .public) word=\(l.answer, privacy: .public)")
+            lingoLog.notice("LINGO saved words lang=\(l.language.code, privacy: .public) words=\(l.keyWords.map(\.word).joined(separator: ","), privacy: .public)")
         }
         if let spanish, let host {
             for _ in 0..<f.tailLength { host.deleteBackward() }
