@@ -29,6 +29,20 @@
             buildForAnalyzing = "NO">
             <BuildableReference
                BuildableIdentifier = "primary"
+               BlueprintIdentifier = "1C4D72EDD44E2308D7A0A623"
+               BuildableName = "HybridLingoTests.xctest"
+               BlueprintName = "HybridLingoTests"
+               ReferencedContainer = "container:HybridLingo.xcodeproj">
+            </BuildableReference>
+         </BuildActionEntry>
+         <BuildActionEntry
+            buildForTesting = "YES"
+            buildForRunning = "NO"
+            buildForProfiling = "NO"
+            buildForArchiving = "NO"
+            buildForAnalyzing = "NO">
+            <BuildableReference
+               BuildableIdentifier = "primary"
                BlueprintIdentifier = "D900530A2A2AA1F84382A1B2"
                BuildableName = "HybridLingoUITests.xctest"
                BlueprintName = "HybridLingoUITests"
@@ -53,6 +67,17 @@
          </BuildableReference>
       </MacroExpansion>
       <Testables>
+         <TestableReference
+            skipped = "NO"
+            parallelizable = "NO">
+            <BuildableReference
+               BuildableIdentifier = "primary"
+               BlueprintIdentifier = "1C4D72EDD44E2308D7A0A623"
+               BuildableName = "HybridLingoTests.xctest"
+               BlueprintName = "HybridLingoTests"
+               ReferencedContainer = "container:HybridLingo.xcodeproj">
+            </BuildableReference>
+         </TestableReference>
          <TestableReference
             skipped = "NO"
             parallelizable = "NO">
