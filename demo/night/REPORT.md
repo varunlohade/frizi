@@ -35,3 +35,8 @@ Written from the final-pass developer's report (sections B and H). Full details,
 - Fixed: ✕ closes the lesson on the first tap; "worth a lesson?" decided on-device only (rules fallback on phones without Apple Intelligence; never the cloud); first deck card visible on SE/standard; praise title in each language (ko/zh/ja shown); request pacing (12/min + retry) so normal use avoids 429; real daily nudge with the Tutor's text; Home "type anything" saves words; large text stacks Profile rows; Dynamic Type updates live; setup-screen wraps fixed; correct answer shows check disc, real XP (+5) and saved word.
 - Keyboard memory: ~14–18 MB at start, ~50 MB after a cloud lesson (Firebase is loaded only on first use; kept for the on-device route per the owner's rule).
 - Still open: Pro Max keyboard-lesson re-run (XCTest stopped delivering taps on this Mac — test-tool problem, earlier Pro Max lesson runs passed); a long Chinese quiz sentence sits under Tilde.
+
+## Final fixes (a3b20dc, 38e7dbf)
+- Long quiz sentences (zh/ja): Tilde shrinks and sits above a full-width card; no overlap on SE or Pro Max (demo/night/fix2/).
+- Pro Max keyboard lesson (es) re-run passes after a simulator restart (demo/night/fix2/promax-test/). First-run "keyboard not shown" on a fresh simulator is a known test-tool flake.
+- Remaining items need the owner's real iPhone: real Google sign-in, and on-device AI on an Apple Intelligence phone.
