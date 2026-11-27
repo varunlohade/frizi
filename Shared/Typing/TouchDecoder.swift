@@ -100,7 +100,7 @@ enum TouchDecoder {
         let typedScore = letters.indices.reduce(0) { $0 + touchLog($1, letters[$1]) }
         var best: (word: String, score: Double)?
         func consider(_ word: String, _ touch: Double) {
-            guard let f = model.logFreq[word] else { return }
+            guard let f = model.logFreq(word) else { return }
             let s = touch - typedScore + Double(f)
             if best == nil || s > best!.score { best = (word, s) }
         }

@@ -188,6 +188,29 @@ final class LessonFlowUITests: XCTestCase {
         runLesson(app, field, prefix: "device-", source: nil)
     }
 
+    /// Keyboard memory marks for an outside sampler (phys_footprint): idle, after a lesson with audio (speak taps,
+    /// muted), then after 3 more sentences. Each mark holds still for 8 s.
+    func testKeyboardMemory() throws {
+        enableKeyboardInSettings()
+        // FZ_EXTRA: extra launch arguments for a comparison run, e.g. "-fzKeyboardDirectFM 1".
+        let extra = ProcessInfo.processInfo.environment["FZ_EXTRA"].map { $0.split(separator: " ").map(String.init) } ?? []
+        let (app, field) = launchTryIt(forceNoAI: false, extra: extra)
+        switchToFrizi(app, field)
+        let mark: (String) -> Void = { name in
+            Thread.sleep(forTimeInterval: 3)
+            print("LINGO mem-mark \(name) at \(Int(Date().timeIntervalSince1970))")
+            Thread.sleep(forTimeInterval: 8)
+        }
+        mark("idle")
+        runLesson(app, field, prefix: nil, source: nil)
+        mark("lesson")
+        for line in ["  I need coffee now  ", "See you at the station  ", "The meeting is late  "] {
+            typeKeys(app, line)
+            Thread.sleep(forTimeInterval: 2.5)
+        }
+        mark("typed3")
+    }
+
     /// Default keyboard (no debug flag): Spanish, Korean and Japanese lessons made on the phone, badge "on-device".
     func testOnDeviceDefault() throws {
         enableKeyboardInSettings()

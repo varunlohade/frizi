@@ -35,14 +35,10 @@ final class Speaker: NSObject, ObservableObject, AVSpeechSynthesizerDelegate, AV
     /// The last request, e.g. "clip ja-1a2b….wav normal" or "voice com.apple.voice.premium.ko-KR.Yuna slow", for tests and the log.
     @Published private(set) var lastRequest = ""
 
-    private let synth = AVSpeechSynthesizer()
+    /// Made on a tap and dropped when it finishes, so the keyboard does not keep the speech engine in memory.
+    private var synth: AVSpeechSynthesizer?
     private var player: AVAudioPlayer?
     private var lastTap: (text: String, at: Date)?
-
-    override init() {
-        super.init()
-        synth.delegate = self
-    }
 
     static func voiceLanguage(_ lang: Language) -> String {
         switch lang.code { case "ko": "ko-KR"; case "zh": "zh-CN"; case "ja": "ja-JP"; default: SharedFlags.spanishAccent }
@@ -122,8 +118,10 @@ final class Speaker: NSObject, ObservableObject, AVSpeechSynthesizerDelegate, AV
         if case .clip(let url, _) = plan { clip = (try? AVAudioPlayer(contentsOf: url))?.prepareToPlay() == true ? "ready" : "unreadable" }
         lingoLog.notice("LINGO speak \(plan.label, privacy: .public) session=\(session, privacy: .public) clip=\(clip, privacy: .public) muted=\(SharedFlags.muteSpeech, privacy: .public)")
         guard !SharedFlags.muteSpeech else { return }
-        synth.stopSpeaking(at: .immediate)
+        synth?.stopSpeaking(at: .immediate)
         player?.stop()
+        synth = nil
+        player = nil
         speakingText = text
         if case .clip(let url, let r) = plan, let p = try? AVAudioPlayer(contentsOf: url) {
             p.delegate = self
@@ -136,7 +134,10 @@ final class Speaker: NSObject, ObservableObject, AVSpeechSynthesizerDelegate, AV
         let u = AVSpeechUtterance(string: text)
         u.voice = Self.bestVoice(lang).flatMap { AVSpeechSynthesisVoice(identifier: $0.id) } ?? AVSpeechSynthesisVoice(language: Self.voiceLanguage(lang))
         u.rate = Self.rate(lang, slow: slow)
-        synth.speak(u)
+        let s = AVSpeechSynthesizer()
+        s.delegate = self
+        synth = s
+        s.speak(u)
     }
 
     nonisolated func speechSynthesizer(_ s: AVSpeechSynthesizer, didFinish u: AVSpeechUtterance) {
@@ -151,9 +152,11 @@ final class Speaker: NSObject, ObservableObject, AVSpeechSynthesizerDelegate, AV
         Task { @MainActor in self.finished() }
     }
 
-    /// Ends the duck, so the other app's music comes back to full volume.
+    /// Ends the duck, so the other app's music comes back to full volume, and frees the player and the speech engine.
     private func finished() {
         speakingText = nil
+        player = nil
+        synth = nil
         try? AVAudioSession.sharedInstance().setActive(false, options: .notifyOthersOnDeactivation)
     }
 }
