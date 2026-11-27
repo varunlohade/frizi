@@ -423,8 +423,8 @@ struct PlanLoadingScreen: View {
                 ForEach(Array(rows.enumerated()), id: \.offset) { i, r in
                     HStack(spacing: 14) {
                         IconBox(name: r.0, box: 34, icon: 22, radius: 10)
-                        Text(r.1).font(FZ.T.bodyBold).foregroundStyle(FZ.C.ink).fixedSize(horizontal: false, vertical: true)
-                        Spacer()
+                        OneLineText(text: r.1, font: FZ.T.bodyBold, smaller: FZ.font(15, .bold))
+                        Spacer(minLength: 4)
                         ZStack {
                             if i < done { Tick(size: 28).transition(.scale(scale: 0.6).combined(with: .opacity)) }
                             else if i == done { Spinner() }

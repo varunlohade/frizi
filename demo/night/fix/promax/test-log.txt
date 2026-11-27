@@ -1,0 +1,49 @@
+=== LessonFlowUITests/testLanguages
+/Users/varun/hybrid-lingo/UITests/LessonFlowUITests.swift:35: error: -[HybridLingoUITests.LessonFlowUITests testLanguages] : Failed to determine hittability of "KEYBOARDS" Cell: Activation point invalid and no suggested hit points based on element fr
+Test Case '-[HybridLingoUITests.LessonFlowUITests testLanguages]' failed (13.790 seconds).
+=== FinalPassUITests/testQuizEachLanguage
+/Users/varun/hybrid-lingo/UITests/FinalPassUITests.swift:43: error: -[HybridLingoUITests.FinalPassUITests testQuizEachLanguage] : XCTAssertTrue failed - es: no quiz
+/Users/varun/hybrid-lingo/UITests/FinalPassUITests.swift:48: error: -[HybridLingoUITests.FinalPassUITests testQuizEachLanguage] : XCTAssertTrue failed - es: no grade
+/Users/varun/hybrid-lingo/UITests/FinalPassUITests.swift:43: error: -[HybridLingoUITests.FinalPassUITests testQuizEachLanguage] : XCTAssertTrue failed - ko: no quiz
+/Users/varun/hybrid-lingo/UITests/FinalPassUITests.swift:48: error: -[HybridLingoUITests.FinalPassUITests testQuizEachLanguage] : XCTAssertTrue failed - ko: no grade
+/Users/varun/hybrid-lingo/UITests/FinalPassUITests.swift:43: error: -[HybridLingoUITests.FinalPassUITests testQuizEachLanguage] : XCTAssertTrue failed - zh: no quiz
+/Users/varun/hybrid-lingo/UITests/FinalPassUITests.swift:48: error: -[HybridLingoUITests.FinalPassUITests testQuizEachLanguage] : XCTAssertTrue failed - zh: no grade
+/Users/varun/hybrid-lingo/UITests/FinalPassUITests.swift:43: error: -[HybridLingoUITests.FinalPassUITests testQuizEachLanguage] : XCTAssertTrue failed - ja: no quiz
+/Users/varun/hybrid-lingo/UITests/FinalPassUITests.swift:48: error: -[HybridLingoUITests.FinalPassUITests testQuizEachLanguage] : XCTAssertTrue failed - ja: no grade
+Test Case '-[HybridLingoUITests.FinalPassUITests testQuizEachLanguage]' failed (5485.769 seconds).
+=== FinalPassUITests/testHomeLearn
+LINGO learned: Necesito café antes de la reunión · saved: el café
+Test Case '-[HybridLingoUITests.FinalPassUITests testHomeLearn]' passed (753.536 seconds).
+=== FinalPassUITests/testScreens
+Test Case '-[HybridLingoUITests.FinalPassUITests testScreens]' passed (99.029 seconds).
+=== FinalPassUITests/testLargeType
+Test Case '-[HybridLingoUITests.FinalPassUITests testLargeType]' passed (49.987 seconds).
+=== live Dynamic Type (simctl ui content_size while the app runs)
+com.hybridlingo.app: 66491
+--- rerun (the earlier run idled for hours: Mac idle; testHomeLearn alone now 12 s)
+=== LessonFlowUITests/testLanguages
+LINGO chipToCardMs=4218
+LINGO lesson badge ondevice=false cloud=true
+LINGO field value: Mañana estaré allí | spanish: Mañana estaré allí
+/Users/varun/hybrid-lingo/UITests/LessonFlowUITests.swift:104: error: -[HybridLingoUITests.LessonFlowUITests testLanguages] : Failed to tap Any (First Match): Timed out while synthesizing event.
+Test Case '-[HybridLingoUITests.LessonFlowUITests testLanguages]' failed (2076.043 seconds).
+=== FinalPassUITests/testQuizEachLanguage
+--- that simulator timed out synthesizing taps (XCTest infra); fresh Pro Max simulator:
+=== LessonFlowUITests/testLanguages
+/Users/varun/hybrid-lingo/UITests/LessonFlowUITests.swift:262: error: -[HybridLingoUITests.LessonFlowUITests testLanguages] : Failed to tap "Next keyboard" Button: Timed out while synthesizing event.
+Test Case '-[HybridLingoUITests.LessonFlowUITests testLanguages]' failed (296.412 seconds).
+=== FinalPassUITests/testQuizEachLanguage
+/Users/varun/hybrid-lingo/UITests/FinalPassUITests.swift:43: error: -[HybridLingoUITests.FinalPassUITests testQuizEachLanguage] : XCTAssertTrue failed - es: no quiz
+/Users/varun/hybrid-lingo/UITests/FinalPassUITests.swift:48: error: -[HybridLingoUITests.FinalPassUITests testQuizEachLanguage] : XCTAssertTrue failed - es: no grade
+/Users/varun/hybrid-lingo/UITests/FinalPassUITests.swift:43: error: -[HybridLingoUITests.FinalPassUITests testQuizEachLanguage] : XCTAssertTrue failed - ko: no quiz
+/Users/varun/hybrid-lingo/UITests/FinalPassUITests.swift:48: error: -[HybridLingoUITests.FinalPassUITests testQuizEachLanguage] : XCTAssertTrue failed - ko: no grade
+/Users/varun/hybrid-lingo/UITests/FinalPassUITests.swift:43: error: -[HybridLingoUITests.FinalPassUITests testQuizEachLanguage] : XCTAssertTrue failed - zh: no quiz
+/Users/varun/hybrid-lingo/UITests/FinalPassUITests.swift:48: error: -[HybridLingoUITests.FinalPassUITests testQuizEachLanguage] : XCTAssertTrue failed - zh: no grade
+/Users/varun/hybrid-lingo/UITests/FinalPassUITests.swift:43: error: -[HybridLingoUITests.FinalPassUITests testQuizEachLanguage] : XCTAssertTrue failed - ja: no quiz
+/Users/varun/hybrid-lingo/UITests/FinalPassUITests.swift:48: error: -[HybridLingoUITests.FinalPassUITests testQuizEachLanguage] : XCTAssertTrue failed - ja: no grade
+Test Case '-[HybridLingoUITests.FinalPassUITests testQuizEachLanguage]' failed (5619.477 seconds).
+DONE
+--- praise proof without XCTest: deck.json fixture (1 word each in ko/zh/ja), real quiz + cloud grading via simctl launch -fzAutoCheck
+praise-ko.png
+praise-zh.png
+praise-ja.png

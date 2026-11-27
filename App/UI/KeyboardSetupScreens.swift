@@ -9,7 +9,7 @@ struct SetupHeader: View {
         VStack(alignment: .leading, spacing: 6) {
             Text("Keyboard setup, step \(step) of 3").font(FZ.font(14, .heavy)).foregroundStyle(FZ.C.cobalt)
             Text(title).fzTitle()
-            Text(subtitle).font(FZ.T.body).foregroundStyle(FZ.C.ink2).fixedSize(horizontal: false, vertical: true)
+            OneLineText(text: subtitle, font: FZ.T.body, smaller: FZ.font(15, .medium), color: FZ.C.ink2)
         }
         .padding(.top, 26)
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -160,7 +160,7 @@ struct KeyboardFullAccessScreen: View {
             VStack(alignment: .leading, spacing: 14) {
                 HStack(spacing: 14) {
                     IconBox(name: "shield", box: 44, icon: 24, radius: 14)
-                    Text("Your typing stays on your phone").font(FZ.font(17, .heavy)).foregroundStyle(FZ.C.ink).fixedSize(horizontal: false, vertical: true).layoutPriority(1)
+                    OneLineText(text: "Your typing stays on your phone", font: FZ.font(17, .heavy), smaller: FZ.font(15, .heavy)).layoutPriority(1)
                 }
                 check("Lessons are made on your phone", label: InfoLabel(text: "on-device"))
                 check("Passwords and card fields are skipped", label: nil)

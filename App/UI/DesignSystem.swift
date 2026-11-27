@@ -507,3 +507,27 @@ struct SectionLabel: View {
             .frame(maxWidth: .infinity, alignment: .leading).padding(.horizontal, 4)
     }
 }
+
+/// Text that stays on one line when it can: its own size, then one step smaller, and only then wraps.
+/// SF Pro Rounded is a little wider than the design render, so lines that fit there broke early here.
+struct OneLineText: View {
+    let text: String
+    let font: Font
+    let smaller: Font
+    var color: Color = FZ.C.ink
+    var body: some View {
+        ViewThatFits(in: .horizontal) {
+            Text(text).font(font).lineLimit(1).fixedSize()
+            Text(text).font(smaller).lineLimit(1).fixedSize()
+            Text(text).font(font).fixedSize(horizontal: false, vertical: true)
+        }
+        .foregroundStyle(color)
+    }
+}
+
+/// Rebuilds its content when the text size changes, so every `FZ.font` is measured again (live Dynamic Type).
+struct LiveTypeRoot<Content: View>: View {
+    @Environment(\.dynamicTypeSize) private var size
+    @ViewBuilder let content: () -> Content
+    var body: some View { content().id(size) }
+}

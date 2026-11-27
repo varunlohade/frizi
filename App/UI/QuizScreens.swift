@@ -106,7 +106,8 @@ struct QuizFlow: View {
             }
             if let g = grade {
                 GradeSheet(grade: g, expected: q.isBuild ? q.target : q.english, deckCount: app.deck.count, last: index + 1 == questions.count,
-                           tutorNote: tutorNote, explaining: explaining, language: Language(code: q.lang), next: advance)
+                           tutorNote: tutorNote, explaining: explaining, language: Language(code: q.lang),
+                           saved: app.deck.first { $0.es == q.word }, next: advance)
                     .transition(.move(edge: .bottom))
             }
         }
@@ -215,6 +216,8 @@ struct GradeSheet: View {
     var tutorNote: AIAnswer? = nil
     var explaining = false
     var language = Language(code: "es")
+    /// The deck word this question practised; shown on a right answer, as in the design.
+    var saved: SavedWord? = nil
     let next: () -> Void
     @State private var risen = false
     @State private var puff = 0
@@ -224,12 +227,43 @@ struct GradeSheet: View {
         let ink = grade.correct ? FZ.C.cobaltDeep : FZ.C.coral
         VStack(alignment: .leading, spacing: 10) {
             HStack(spacing: 10) {
+                if grade.correct {
+                    Image(systemName: "checkmark").font(FZ.sfFont(15, .black)).foregroundStyle(.white)
+                        .frame(width: 30, height: 30).background(FZ.C.cobalt, in: Circle())
+                        .accessibilityIdentifier("grade.check")
+                }
                 Text(grade.correct ? language.praise : "Not quite").font(FZ.T.title).foregroundStyle(ink)
                 SourceBadge(source: grade.source)
                 Spacer()
+                if grade.correct {
+                    // The XP this answer really added (5 per right answer in the event log).
+                    HStack(spacing: 4) {
+                        FZIcon(name: "gem", size: 20)
+                        Text("+5").font(FZ.T.bodyHeavy).foregroundStyle(FZ.C.cobalt).monospacedDigit()
+                    }
+                    .accessibilityIdentifier("grade.xp")
+                }
             }
             if !grade.correct {
                 Text(expected).font(FZ.T.bodyBold).foregroundStyle(FZ.C.ink)
+            } else if let w = saved {
+                HStack(spacing: 12) {
+                    Group {
+                        if let p = w.picture { Image("word.\(p)").resizable().scaledToFit().padding(6) }
+                        else { Image(systemName: LessonPictures.symbol(gloss: w.en, pick: "")).font(.system(size: 22, weight: .semibold)).foregroundStyle(FZ.C.cobalt) }
+                    }
+                    .frame(width: 44, height: 44).background(FZ.C.ice, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+                    VStack(alignment: .leading, spacing: 0) {
+                        Text(w.es).font(FZ.T.bodyHeavy).foregroundStyle(FZ.C.ink).lineLimit(1)
+                        Text(w.en).font(FZ.T.caption).foregroundStyle(FZ.C.ink3).lineLimit(1)
+                    }
+                    Spacer(minLength: 4)
+                    Text("In your deck").font(FZ.T.micro).foregroundStyle(FZ.C.iceInk)
+                        .padding(.horizontal, 10).frame(height: 26).background(FZ.C.ice, in: Capsule()).fixedSize()
+                }
+                .padding(10)
+                .background(.white, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+                .accessibilityIdentifier("grade.saved")
             }
             Text(grade.why).font(FZ.T.body).foregroundStyle(FZ.C.ink2).fixedSize(horizontal: false, vertical: true)
                 .accessibilityIdentifier("grade.why")

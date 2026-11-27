@@ -28,6 +28,7 @@ struct HybridLingoApp: App {
 
     var body: some Scene {
         WindowGroup {
+            LiveTypeRoot {
             Group {
                 if ProcessInfo.processInfo.arguments.contains("-mascotSheet") {
                     MascotSheetScreen()
@@ -38,6 +39,7 @@ struct HybridLingoApp: App {
                 } else {
                     OnboardingFlow()
                 }
+            }
             }
             .environmentObject(app)
             .environmentObject(account)
