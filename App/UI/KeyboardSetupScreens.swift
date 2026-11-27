@@ -37,7 +37,7 @@ struct KeyboardAddScreen: View {
     private var rowHeight: CGFloat { UIScreen.main.bounds.height < 700 ? 40 : 52 }
     var body: some View {
         StepScaffold {
-            SetupHeader(step: 1, title: "Add the keyboard", subtitle: "It turns what you type into tiny Spanish lessons.")
+            SetupHeader(step: 1, title: "Add the keyboard", subtitle: "It turns what you type into tiny \(Language.current.name) lessons.")
             VStack(alignment: .leading, spacing: 0) {
                 ForEach(Array(steps.enumerated()), id: \.offset) { i, s in
                     HStack(spacing: 16) {
