@@ -39,7 +39,7 @@ enum FirebaseLesson {
         "gloss" is what the word means IN THIS SENTENCE, in English, with person and tense (for "estaré" in "I'll be \
         there": "I'll be"), not the dictionary form. \
         "reading": pinyin for Chinese, hiragana for Japanese, romanization for Korean, empty for Spanish. \
-        "picture": the picture key that fits the word best. \
+        "picture": the key from this list that fits the word best: \(LessonPictures.keys.joined(separator: ", ")). \
         "wrong": two short English meanings that sound plausible but are wrong for this word. \
         "decoys": three \(lang.name) words that do not fit the sentence, for word tiles.
         """
@@ -48,7 +48,7 @@ enum FirebaseLesson {
     static var cloudSchema: Schema {
         let word = Schema.object(properties: [
             "word": .string(), "gloss": .string(), "reading": .string(),
-            "picture": .enumeration(values: LessonPictures.keys), "wrong": .array(items: .string(), minItems: 2, maxItems: 2),
+            "picture": .string(), "wrong": .array(items: .string(), minItems: 2, maxItems: 2),
         ], propertyOrdering: ["word", "gloss", "reading", "picture", "wrong"])
         return .object(properties: [
             "translation": .string(), "words": .array(items: word, minItems: 1, maxItems: 3),
