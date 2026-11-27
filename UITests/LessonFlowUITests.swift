@@ -282,6 +282,34 @@ final class LessonFlowUITests: XCTestCase {
         runLesson(app, field, prefix: "cloud-", source: "cloud")
     }
 
+    /// Cloud path speed, five fresh keyboards: tap the chip, then the panel, the first card and the whole lesson.
+    /// The app writes the exact "LINGO timing tap→…" lines; this test drives the taps and saves the frames.
+    func testCloudTiming() throws {
+        enableKeyboardInSettings()
+        let lines = ["I'll be there tomorrow ", "We need more coffee ", "My dog loves the park ", "I am going home now ", "She reads a book tonight "]
+        let firstCard = ProcessInfo.processInfo.environment["FIRST_CARD_ID"] ?? "card.word"
+        for (i, line) in lines.enumerated() {
+            // Run 0 also makes the Gemini voice clips (muted, never played), to time them.
+            let (app, field) = launchTryIt(forceNoAI: true, extra: i == 0 ? ["-fzMakeClips"] : [])
+            switchToFrizi(app, field)
+            typeKeys(app, line)
+            let chip = el(app, "chip.teach")
+            XCTAssertTrue(chip.waitForExistence(timeout: 15), "no chip for \(line)")
+            Thread.sleep(forTimeInterval: 1.5)
+            chip.tap()
+            let tapAt = Date()
+            XCTAssertTrue(el(app, "lesson.close").waitForExistence(timeout: 5), "no panel")
+            print("LINGO run \(i) testPanelMs=\(Int(Date().timeIntervalSince(tapAt) * 1000))")
+            shot("timing-\(i)-a-panel")
+            XCTAssertTrue(el(app, firstCard).waitForExistence(timeout: 30), "no first card")
+            print("LINGO run \(i) testCardMs=\(Int(Date().timeIntervalSince(tapAt) * 1000))")
+            Thread.sleep(forTimeInterval: 0.8)
+            shot("timing-\(i)-b-card")
+            if i == 0 { Thread.sleep(forTimeInterval: 8) }
+            app.terminate()
+        }
+    }
+
     /// "Continue with Google" opens Google's sign-in page. The test stops there and never types credentials.
     func testGoogleSheetOpens() throws {
         let app = XCUIApplication()
@@ -549,32 +577,40 @@ final class LessonFlowUITests: XCTestCase {
         if !chip.isHittable { print("LINGO tree: \(app.debugDescription)") }
         chip.tap()
 
-        // Card a: picture + fill the blank. A wrong pick first, then the right one.
-        XCTAssertTrue(el(app, "card.picture").waitForExistence(timeout: 90), "no picture card")
+        // Word cards: one per key word. On the first, a wrong pick first, then the right one.
+        XCTAssertTrue(el(app, "card.word").waitForExistence(timeout: 90), "no word card")
         print("LINGO chipToCardMs=\(Int(Date().timeIntervalSince(chipAt) * 1000))")
         Thread.sleep(forTimeInterval: 0.8)
         if let source { XCTAssertTrue(el(app, "lesson.badge.\(source)").exists, "badge is not \(source)") }
         print("LINGO lesson badge ondevice=\(el(app, "lesson.badge.ondevice").exists) cloud=\(el(app, "lesson.badge.cloud").exists)")
-        shot("2-picture-card")
+        shot("2-word-card")
         print("LINGO card tree: \(app.debugDescription)")
-        let wrong = app.descendants(matching: .any).matching(NSPredicate(format: "identifier BEGINSWITH 'option.wrong'")).firstMatch
-        XCTAssertTrue(wrong.exists, "no wrong option")
-        wrong.tap()
-        Thread.sleep(forTimeInterval: 1.0)
-        XCTAssertFalse(el(app, "result.continue").exists, "a wrong pick showed the result bar")
-        el(app, "option.right").tap()
         let next = el(app, "result.continue")
-        XCTAssertTrue(next.waitForExistence(timeout: 5), "no result bar after the right pick")
-        Thread.sleep(forTimeInterval: 0.7)
-        shot("4-result")
-        // ¡Bien! speaks the lesson word: a cached clip when the app made one (muted: planned and loaded, never played).
-        let wordSpeak = app.descendants(matching: .any).matching(NSPredicate(format: "identifier == 'speak'")).element(boundBy: 0)
-        if wordSpeak.exists {
-            wordSpeak.tap()
-            Thread.sleep(forTimeInterval: 0.5)
-            print("LINGO word speak label=\(wordSpeak.label) value=\(wordSpeak.value as? String ?? "")")
+        var cardNo = 0
+        while el(app, "card.word").exists && cardNo < 3 {
+            if cardNo == 0 {
+                let wrong = app.descendants(matching: .any).matching(NSPredicate(format: "identifier BEGINSWITH 'option.wrong'")).firstMatch
+                XCTAssertTrue(wrong.exists, "no wrong option")
+                wrong.tap()
+                Thread.sleep(forTimeInterval: 1.0)
+                XCTAssertFalse(next.exists, "a wrong pick showed the result bar")
+            }
+            el(app, "option.right").tap()
+            XCTAssertTrue(next.waitForExistence(timeout: 5), "no result bar after the right pick")
+            Thread.sleep(forTimeInterval: 0.7)
+            shot("4-result-\(cardNo)")
+            // ¡Bien! speaks the word: a cached clip if one is ready (muted: planned and loaded, never played).
+            let wordSpeak = app.descendants(matching: .any).matching(NSPredicate(format: "identifier == 'speak'")).element(boundBy: 0)
+            if wordSpeak.exists {
+                wordSpeak.tap()
+                Thread.sleep(forTimeInterval: 0.5)
+                print("LINGO word speak label=\(wordSpeak.label) value=\(wordSpeak.value as? String ?? "")")
+            }
+            next.tap()
+            Thread.sleep(forTimeInterval: 0.8)
+            cardNo += 1
+            if el(app, "card.word").exists { shot("2-word-card-\(cardNo)") }
         }
-        next.tap()
 
         // Card b: tiles in order.
         XCTAssertTrue(el(app, "tile.0").waitForExistence(timeout: 5), "no tiles")

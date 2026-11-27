@@ -91,6 +91,8 @@ final class KeyboardModel: ObservableObject {
     var onDeviceLesson: ((String) async throws -> Lesson)?
     /// On-device "worth a lesson?" decision (Apple Intelligence only, never the network). Nil: the rules decide.
     var worthLesson: ((String) async throws -> Bool)?
+    /// Set by the keyboard extension: Gemini voice clips for a lesson the owner tapped (cloud path, consent given).
+    var makeClips: ((Lesson) -> Void)?
     var hasFullAccess: () -> Bool = { false }
     var cloudConsent: () -> Bool = { SharedFlags.cloudConsent }
     /// Set by the keyboard extension: opens a frizi:// link in the app (consent or Full Access help).
@@ -381,14 +383,23 @@ final class KeyboardModel: ObservableObject {
             lingoLog.notice("LINGO tense guard failed twice; word card only")
         }
         lesson = .ready(l)
-        if let f = flow, f.lesson == nil, f.english == l.english { f.lesson = l }
+        if let f = flow, f.lesson == nil, f.english == l.english { f.lesson = l; f.mark("full") }
+        // Voice clips only for a tapped cloud lesson, under the same rules as the lesson itself.
+        if l.source == .cloud, !onDeviceUsable, hasFullAccess(), cloudConsent() { makeClips?(l) }
     }
 
     // MARK: Lesson panel
 
+    /// The chip fires on touch-down. A lesson already open (or loading in the open panel) ignores more taps.
     func tapChip() {
+        guard flow == nil else {
+            lingoLog.notice("LINGO chip: extra tap ignored, lesson already open")
+            return
+        }
         let s = sentence
         let cloud = !onDeviceUsable
+        lingoLog.notice("LINGO chip down")
+        var askCloud = false
         switch lesson {
         case .unavailable, .none: return
         case .needsFullAccess:
@@ -399,21 +410,23 @@ final class KeyboardModel: ObservableObject {
             lingoLog.notice("LINGO chip: opening the app for cloud consent")
             openApp?(URL(string: "frizi://consent")!)
             return
-        case .failed: if cloud { startCloud(s) } else { prefetch(s); return }
-        case .tapToTeach: startCloud(s)
+        case .failed: if cloud { askCloud = true } else { prefetch(s); return }
+        case .tapToTeach: askCloud = true
         case .ready(let l) where l.english == s && !l.lineChecked:
             if case .tapToTeach = cloudState(s) {
                 lingoLog.notice("LINGO tense guard failed twice; tap with consent, asking the cloud")
-                startCloud(s)
+                askCloud = true
             }
         default: break
         }
+        // The panel opens first (Tilde thinks over skeleton cards); the network call starts after.
         let f = LessonFlow(english: s, tailLength: tailLength)
-        if case .ready(let l) = lesson, l.english == s { f.lesson = l }
-        if case .failed(let t) = lesson, t == s { f.failReason = failReason; f.failed = true }
+        if case .ready(let l) = lesson, l.english == s, !askCloud { f.lesson = l }
+        if case .failed(let t) = lesson, t == s, !askCloud { f.failReason = failReason; f.failed = true }
         if case .generating(let t) = lesson, t != s { prefetch(s) }
         f.onFinish = { [weak self] spanish in self?.finish(f, spanish: spanish) }
         withAnimation(Theme.Motion.panel) { flow = f }
+        if askCloud { startCloud(s) }
     }
 
     func closeLesson() {
@@ -687,6 +700,15 @@ final class LessonFlow: ObservableObject, Identifiable {
     @Published var sparkles = 0
     var onFinish: (String?) -> Void = { _ in }
     private let haptic = UINotificationFeedbackGenerator()
+    /// The chip touch that opened this lesson, for the tap→panel / tap→card timing lines.
+    let tappedAt = Date()
+    private var logged: Set<String> = []
+
+    /// One timing line per mark: "panel" (Tilde thinks), "card" (first card), "full" (whole lesson).
+    func mark(_ what: String) {
+        guard logged.insert(what).inserted else { return }
+        lingoLog.notice("LINGO timing tap→\(what, privacy: .public) ms=\(Int(Date().timeIntervalSince(self.tappedAt) * 1000), privacy: .public)")
+    }
 
     init(english: String, tailLength: Int) {
         self.english = english
@@ -694,11 +716,20 @@ final class LessonFlow: ObservableObject, Identifiable {
         haptic.prepare()
     }
 
+    /// Word cards first (one per key word), then the tiles, then the final card.
+    var wordCards: Int { lesson?.keyWords.count ?? 1 }
+    var totalCards: Int { lesson?.lineChecked == false ? wordCards : wordCards + 2 }
+    var keyWord: Lesson.KeyWord? { lesson.flatMap { card < $0.keyWords.count ? $0.keyWords[card] : nil } }
+    /// The word the result bar speaks: the card's key word, or the whole line after the tiles.
+    var resultWord: String? { keyWord?.word ?? lesson?.spanish }
+
     func pick(_ option: String) {
-        guard let l = lesson, picked == nil else { return }
-        if option == l.answer {
+        guard let l = lesson, let k = keyWord, picked == nil else { return }
+        // A target-language option speaks as it is tapped, like Duolingo.
+        if !k.asksMeaning { Speaker.shared.tap(option, l.language) }
+        if option == k.answer {
             withAnimation(Theme.Motion.fly) { picked = option }
-            right(l.pictureTip)
+            right(k.tip)
         } else {
             wrongPicks.insert(option)
             wrong()
@@ -707,6 +738,7 @@ final class LessonFlow: ObservableObject, Identifiable {
 
     func tapTile(_ id: Int) {
         guard let l = lesson, result == nil else { return }
+        if !placed.contains(id), let t = l.tiles.first(where: { $0.id == id }) { Speaker.shared.tap(Lesson.strip(t.word), l.language) }
         withAnimation(Theme.Motion.fly) {
             if let i = placed.firstIndex(of: id) { placed.remove(at: i) } else if placed.count < l.words.count { placed.append(id) }
         }
@@ -741,10 +773,12 @@ final class LessonFlow: ObservableObject, Identifiable {
     }
 
     func next() {
-        // Word card only (the line failed the tense guard): the lesson ends after card a.
-        if lesson?.lineChecked == false { result = nil; onFinish(nil); return }
+        // Word cards only (the line failed the tense guard): the lesson ends after the last word card.
+        if lesson?.lineChecked == false, card + 1 >= wordCards { result = nil; onFinish(nil); return }
         withAnimation(Theme.Motion.bar) { result = nil }
+        picked = nil
+        wrongPicks = []
         withAnimation(Theme.Motion.panel) { card += 1 }
-        mood = card == 2 ? .dance : .idle
+        mood = card == totalCards - 1 ? .dance : .idle
     }
 }

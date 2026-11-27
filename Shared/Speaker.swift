@@ -1,5 +1,6 @@
 import AVFoundation
 import CryptoKit
+import FirebaseAILogic
 import SwiftUI
 
 /// Saved-word clips (Gemini TTS through Firebase, made once by the app) in the App Group, so the keyboard plays them too.
@@ -19,6 +20,33 @@ enum VoiceClips {
     static func cached(_ text: String, _ lang: Language) -> URL? {
         let u = url(text, lang)
         return FileManager.default.fileExists(atPath: u.path) ? u : nil
+    }
+
+    static let modelName = "gemini-3.8-flash-lite-tts"
+
+    /// One Gemini TTS clip (Firebase AI Logic, free tier), saved as WAV at `url(text, lang)`. Firebase must be configured.
+    @MainActor static func synthesize(_ text: String, _ lang: Language) async throws -> URL {
+        let config = GenerationConfig(responseModalities: [.audio],
+                                      speechConfig: SpeechConfig(voiceName: "Kore", languageCode: Speaker.voiceLanguage(lang)))
+        let model = FirebaseAI.firebaseAI(backend: .googleAI()).generativeModel(modelName: modelName, generationConfig: config)
+        let response = try await model.generateContent(text)
+        guard let part = response.inlineDataParts.first else { throw ClipError.noAudio }
+        let wav = part.data.prefix(4) == Data("RIFF".utf8) ? part.data : wavHeader(pcmBytes: part.data.count) + part.data
+        try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        let u = url(text, lang)
+        try wav.write(to: u, options: .atomic)
+        return u
+    }
+
+    enum ClipError: Error { case noAudio }
+
+    /// 16-bit mono PCM at 24 kHz (the streaming format) wrapped as WAV.
+    private static func wavHeader(pcmBytes n: Int) -> Data {
+        func le<T: FixedWidthInteger>(_ v: T) -> Data { withUnsafeBytes(of: v.littleEndian) { Data($0) } }
+        let rate: UInt32 = 24_000
+        var d = Data("RIFF".utf8) + le(UInt32(36 + n)) + Data("WAVEfmt ".utf8)
+        d += le(UInt32(16)) + le(UInt16(1)) + le(UInt16(1)) + le(rate) + le(rate * 2) + le(UInt16(2)) + le(UInt16(16))
+        return d + Data("data".utf8) + le(UInt32(n))
     }
 }
 

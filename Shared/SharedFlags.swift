@@ -94,6 +94,18 @@ enum SharedFlags {
         set { defaults?.set(newValue, forKey: "fz.debugFailFirebaseOnDevice") }
     }
 
+    /// Debug only: muted test runs still make Gemini voice clips (off by default, to keep the free quota).
+    static var debugMakeClips: Bool {
+        get {
+            #if DEBUG
+            defaults?.bool(forKey: "fz.debugMakeClips") ?? false
+            #else
+            false
+            #endif
+        }
+        set { defaults?.set(newValue, forKey: "fz.debugMakeClips") }
+    }
+
     /// Debug only: the app's App Check debug token, so the keyboard uses the one registered in the console.
     static var appCheckDebugToken: String? {
         get { defaults?.string(forKey: "fz.appCheckDebugToken") }

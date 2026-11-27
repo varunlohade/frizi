@@ -26,6 +26,7 @@ final class KeyboardViewController: UIInputViewController, TextHost {
         model.hasFullAccess = { [weak self] in self?.hasFullAccess ?? false }
         model.openApp = { [weak self] in self?.openApp($0) }
         model.cloudLesson = { try await FirebaseLesson.generate($0, onDevice: false) }
+        model.makeClips = { FirebaseLesson.makeClips(for: $0) }
         // On-device chain: Firebase's SystemLanguageModel, then FoundationModels directly; the cloud comes after (tap-only).
         // Debug "-fzKeyboardDirectFM 1" forces FoundationModels directly.
         let engines: [OnDeviceAsker] = SharedFlags.debugKeyboardDirectFM ? [DirectFMAsker()] : [FirebaseOnDeviceAsker(), DirectFMAsker()]
@@ -88,6 +89,8 @@ final class KeyboardViewController: UIInputViewController, TextHost {
         super.viewWillAppear(animated)
         updateAppearance()
         model.textChanged()
+        // Cloud-path phone, Full Access and consent on: start Firebase and App Check now (no text is sent).
+        if !LessonGenerator.isAvailable, hasFullAccess, SharedFlags.cloudConsent { FirebaseLesson.warmUp() }
     }
 
     override func textDidChange(_ textInput: UITextInput?) {

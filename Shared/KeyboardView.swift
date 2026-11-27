@@ -90,9 +90,10 @@ struct KeyboardView: View {
                 }
             }
         }
-        .padding(.leading, 4).padding(.trailing, 6).frame(height: 42)
-        .contentShape(Capsule())
-        .onTapGesture(perform: model.tapChip)
+        // The whole chip left of the ✕ is the target, 44 pt tall (the full bar). It fires on touch-down, not on lift.
+        .padding(.leading, 4).padding(.trailing, 8).frame(height: Theme.SystemKeyboard.barHeight)
+        .contentShape(Rectangle())
+        .gesture(LongPressGesture(minimumDuration: 0, maximumDistance: 40).onEnded { _ in model.tapChip() })
         .accessibilityElement(children: .ignore)
         .accessibilityAction { model.tapChip() }
         .accessibilityLabel(failed ? "\(title). \(model.failReason)" : title)
@@ -102,11 +103,12 @@ struct KeyboardView: View {
         .modifier(ChipDismiss(quiet: quiet, dismiss: model.dismissChip))
         .background {
             if quiet {
-                Capsule().fill(ice)
+                Capsule().fill(ice).padding(.vertical, 1)
             } else {
                 Capsule().fill(LinearGradient(colors: [Color(hex: 0x3563F5), cobalt, Color(hex: 0x2850E3)], startPoint: .top, endPoint: .bottom))
                     .overlay(Capsule().fill(EllipticalGradient(colors: [Color(hex: 0x63E1FF), Color(hex: 0x63E1FF).opacity(0)], center: UnitPoint(x: 0.5, y: -0.2), startRadiusFraction: 0, endRadiusFraction: 0.62)))
                     .shadow(color: Color(hex: 0x1C2F9C).opacity(0.45), radius: 0, y: 3)
+                    .padding(.top, 1).padding(.bottom, 3)
             }
         }
     }
@@ -117,18 +119,17 @@ private struct ChipDismiss: ViewModifier {
     let quiet: Bool
     let dismiss: () -> Void
     func body(content: Content) -> some View {
-        HStack(spacing: 2) {
+        HStack(spacing: 0) {
             content
             Button(action: dismiss) {
                 Image(systemName: "xmark").font(.system(size: 12, weight: .bold))
                     .foregroundStyle(quiet ? Color(hex: 0x1F45C9) : .white.opacity(0.9))
-                    .frame(width: 30, height: 30)
+                    .frame(width: 36, height: Theme.SystemKeyboard.barHeight)
                     .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
             .accessibilityLabel("Not now")
             .accessibilityIdentifier("chip.dismiss")
         }
-        .padding(.trailing, 6)
     }
 }

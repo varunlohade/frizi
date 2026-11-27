@@ -25,6 +25,7 @@ struct HybridLingoApp: App {
         }
         if let v = UserDefaults.standard.object(forKey: "fzChipsPerHour") as? String { SharedFlags.chipsPerHour = v == "unlimited" ? -1 : Int(v) ?? 6 }
         if let v = UserDefaults.standard.object(forKey: "fzMuteSpeech") as? String { SharedFlags.muteSpeech = v == "1" }
+        SharedFlags.debugMakeClips = ProcessInfo.processInfo.arguments.contains("-fzMakeClips")
         if let v = UserDefaults.standard.object(forKey: "fzLanguage") as? String { Language.current = Language(code: v) }
         if let v = UserDefaults.standard.object(forKey: "fzFailCloud") as? String { SharedFlags.debugFailCloud = v == "1" }
         if let v = UserDefaults.standard.object(forKey: "fzKeyboardDirectFM") as? String { SharedFlags.debugKeyboardDirectFM = v == "1" } else { SharedFlags.debugKeyboardDirectFM = false }

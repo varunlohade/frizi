@@ -1,4 +1,3 @@
-import FirebaseAILogic
 import AVFoundation
 import Foundation
 
@@ -6,7 +5,6 @@ import Foundation
 /// App Group (`VoiceClips`), so the app and the keyboard play it offline. Only the saved word is sent, never the sentence.
 @MainActor
 enum VoiceClipMaker {
-    static let modelName = "gemini-3.8-flash-lite-tts"
     private static var running = false
 
     /// Makes the missing clips, a few per launch (free-tier limits). Stops at the first error.
@@ -31,27 +29,7 @@ enum VoiceClipMaker {
     }
 
     static func make(_ text: String, _ lang: Language) async throws -> URL {
-        let config = GenerationConfig(responseModalities: [.audio],
-                                      speechConfig: SpeechConfig(voiceName: "Kore", languageCode: Speaker.voiceLanguage(lang)))
-        let model = FirebaseAI.firebaseAI(backend: .googleAI()).generativeModel(modelName: modelName, generationConfig: config)
-        let response = try await AIRouter.paced(cost: 1) { try await model.generateContent(text) }
-        guard let part = response.inlineDataParts.first else { throw ClipError.noAudio }
-        let wav = part.data.prefix(4) == Data("RIFF".utf8) ? part.data : wavHeader(pcmBytes: part.data.count) + part.data
-        try FileManager.default.createDirectory(at: VoiceClips.dir, withIntermediateDirectories: true)
-        let url = VoiceClips.url(text, lang)
-        try wav.write(to: url, options: .atomic)
-        return url
-    }
-
-    enum ClipError: Error { case noAudio }
-
-    /// 16-bit mono PCM at 24 kHz (the streaming format) wrapped as WAV.
-    private static func wavHeader(pcmBytes n: Int) -> Data {
-        func le<T: FixedWidthInteger>(_ v: T) -> Data { withUnsafeBytes(of: v.littleEndian) { Data($0) } }
-        let rate: UInt32 = 24_000
-        var d = Data("RIFF".utf8) + le(UInt32(36 + n)) + Data("WAVEfmt ".utf8)
-        d += le(UInt32(16)) + le(UInt16(1)) + le(UInt16(1)) + le(rate) + le(rate * 2) + le(UInt16(2)) + le(UInt16(16))
-        return d + Data("data".utf8) + le(UInt32(n))
+        try await AIRouter.paced(cost: 1) { try await VoiceClips.synthesize(text, lang) }
     }
 
     #if DEBUG

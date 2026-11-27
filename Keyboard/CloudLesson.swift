@@ -12,6 +12,7 @@ import FoundationModels
 enum FirebaseLesson {
     static let modelName = "gemini-3.5-flash-lite"
 
+    /// On-device prompt: one JSON reply, one key word (the small model does best with one).
     static func instructions(_ lang: Language) -> String {
         """
         You teach \(lang.name) to an English speaker. Translate the sentence into natural, casual \(lang.name), \
@@ -29,13 +30,47 @@ enum FirebaseLesson {
         """
     }
 
+    /// Cloud prompt: the whole lesson in one structured reply (the schema below holds the shape).
+    static func cloudInstructions(_ lang: Language) -> String {
+        """
+        You teach \(lang.name) to an English speaker. Translate the sentence into natural, casual \(lang.name). \
+        Then pick the 2 or 3 most useful words of your translation to teach, in sentence order (nouns, verbs, adverbs, \
+        time words; never articles or particles). Each "word" is copied exactly from "translation". \
+        "gloss" is what the word means IN THIS SENTENCE, in English, with person and tense (for "estaré" in "I'll be \
+        there": "I'll be"), not the dictionary form. \
+        "reading": pinyin for Chinese, hiragana for Japanese, romanization for Korean, empty for Spanish. \
+        "picture": the picture key that fits the word best. \
+        "wrong": two short English meanings that sound plausible but are wrong for this word. \
+        "decoys": three \(lang.name) words that do not fit the sentence, for word tiles.
+        """
+    }
+
+    static var cloudSchema: Schema {
+        let word = Schema.object(properties: [
+            "word": .string(), "gloss": .string(), "reading": .string(),
+            "picture": .enumeration(values: LessonPictures.keys), "wrong": .array(items: .string(), minItems: 2, maxItems: 2),
+        ], propertyOrdering: ["word", "gloss", "reading", "picture", "wrong"])
+        return .object(properties: [
+            "translation": .string(), "words": .array(items: word, minItems: 1, maxItems: 3),
+            "decoys": .array(items: .string(), minItems: 3, maxItems: 3),
+        ], propertyOrdering: ["translation", "words", "decoys"])
+    }
+
     private struct Reply: Decodable {
+        struct Word: Decodable {
+            let word: String
+            let gloss: String?
+            let reading: String?
+            let picture: String?
+            let wrong: [String]?
+        }
         let translation: String
         let word: String?
         let gloss: String?
         let reading: String?
         let picture: String?
         let decoys: [String]?
+        let words: [Word]?
     }
 
     private static var configured = false
@@ -52,6 +87,26 @@ enum FirebaseLesson {
         #endif
         if FirebaseApp.app() == nil { FirebaseApp.configure() }
         configured = true
+    }
+
+    private static var warming = false
+
+    /// Keyboard appeared on a cloud-path phone with Full Access and consent: start Firebase and fetch the App Check
+    /// token now, so the first tap only waits for Gemini. Sends no text: the token request carries only the device proof.
+    static func warmUp() {
+        guard !warming else { return }
+        warming = true
+        Task { @MainActor in
+            let t0 = Date()
+            do {
+                try configure()
+                _ = try await AppCheck.appCheck().token(forcingRefresh: false)
+                lingoLog.notice("LINGO warm-up ok ms=\(Int(Date().timeIntervalSince(t0) * 1000), privacy: .public)")
+            } catch {
+                warming = false
+                lingoLog.error("LINGO warm-up failed error=\(String(describing: error), privacy: .public)")
+            }
+        }
     }
 
     /// "Worth a lesson?" for a finished sentence. On-device only (Apple Intelligence through Firebase's
@@ -86,13 +141,36 @@ enum FirebaseLesson {
         let t0 = Date()
         let before = physFootprintMB()
         let ai = FirebaseAI.firebaseAI(backend: .googleAI())
-        let model: any LanguageModelProvider = onDevice ? FirebaseAI.SystemLanguageModel.default : ai.geminiModel(name: modelName)
         let lang = Language.current
         let note = strict ? " Check the spelling of every \(lang.name) word, and write only \(lang.name) in \"translation\" and \"word\"." : ""
-        let session = ai.generativeModelSession(model: model, instructions: instructions(lang) + note)
-        let response = try await session.respond(to: "Sentence: \(sentence)")
-        let version = response.rawResponse.modelVersion
-        var text = response.content.trimmingCharacters(in: .whitespacesAndNewlines)
+        let version: String
+        var text: String
+        if onDevice {
+            let session = ai.generativeModelSession(model: FirebaseAI.SystemLanguageModel.default, instructions: instructions(lang) + note)
+            let response = try await session.respond(to: "Sentence: \(sentence)")
+            version = response.rawResponse.modelVersion
+            text = response.content
+        } else {
+            // One structured Gemini call for the whole lesson, streamed; minimal thinking for speed.
+            let config = GenerationConfig(responseMIMEType: "application/json", responseSchema: cloudSchema,
+                                          thinkingConfig: ThinkingConfig(thinkingLevel: .minimal))
+            let model = ai.generativeModel(modelName: modelName, generationConfig: config,
+                                           systemInstruction: ModelContent(role: "system", parts: cloudInstructions(lang) + note))
+            var v = ""
+            var firstMs: Int?, lineMs: Int?
+            text = ""
+            for try await chunk in try model.generateContentStream("Sentence: \(sentence)") {
+                if firstMs == nil { firstMs = Int(Date().timeIntervalSince(t0) * 1000) }
+                text += chunk.text ?? ""
+                v = chunk.modelVersion
+                if lineMs == nil, text.range(of: #""translation"\s*:\s*"(?:[^"\\]|\\.)*""#, options: .regularExpression) != nil {
+                    lineMs = Int(Date().timeIntervalSince(t0) * 1000)
+                }
+            }
+            version = v
+            lingoLog.notice("LINGO cloud stream firstChunkMs=\(firstMs ?? -1, privacy: .public) translationMs=\(lineMs ?? -1, privacy: .public) doneMs=\(Int(Date().timeIntervalSince(t0) * 1000), privacy: .public)")
+        }
+        text = text.trimmingCharacters(in: .whitespacesAndNewlines)
         if text.hasPrefix("```") {
             text = text.split(separator: "\n").dropFirst().filter { !$0.hasPrefix("```") }.joined(separator: "\n")
         }
@@ -109,15 +187,50 @@ enum FirebaseLesson {
             if !strict, let again = try? await generate(sentence, onDevice: onDevice, strict: true),
                OutputGuard.misspelled(again.spanish, lang).count < bad.count { return again }
         }
-        let picked = reply.word.flatMap { w in words.firstIndex { $0.lowercased() == Lesson.strip(w).lowercased() } }
+        let keys = (reply.words ?? []).map { w in
+            Lesson.KeyInput(word: w.word, gloss: w.gloss ?? "", reading: w.reading, picture: w.picture, wrongMeanings: w.wrong ?? [])
+        }
+        let first = reply.word ?? reply.words?.first?.word
+        let picked = first.flatMap { w in words.firstIndex { $0.lowercased() == Lesson.strip(w).lowercased() } }
         let index = OutputGuard.safeIndex(words: words, preferred: picked, bad: bad)
         let source: LessonSource = version.hasPrefix("apple-foundation-models") ? .onDevice : .cloud
-        let reading = reply.reading.flatMap { $0.trimmingCharacters(in: .whitespaces).isEmpty ? nil : $0 }
+        let reading = (reply.reading ?? reply.words?.first?.reading).flatMap { $0.trimmingCharacters(in: .whitespaces).isEmpty ? nil : $0 }
         let same = index == picked
-        let lesson = Lesson(english: sentence, spanish: spanish, index: index, gloss: same ? reply.gloss : nil, picture: reply.picture, source: source,
-                            language: lang, wordReading: same ? reading : nil, decoys: reply.decoys ?? [])
-        lingoLog.notice("LINGO lesson engine=firebase-\(onDevice ? "ondevice" : "cloud", privacy: .public) model=\(version, privacy: .public) totalMs=\(Int(Date().timeIntervalSince(t0) * 1000), privacy: .public) memBeforeMB=\(before, privacy: .public) memMB=\(physFootprintMB(), privacy: .public) lang=\(lang.code, privacy: .public) line=\(spanish, privacy: .public) key=\(lesson.answer, privacy: .public) gloss=\(lesson.gloss, privacy: .public) symbol=\(lesson.symbol, privacy: .public)")
+        let badSet = Set(bad.map { $0.lowercased() })
+        let lesson = Lesson(english: sentence, spanish: spanish, index: index, gloss: same ? (reply.gloss ?? reply.words?.first?.gloss) : nil,
+                            picture: reply.picture ?? reply.words?.first?.picture, source: source, language: lang,
+                            wordReading: same ? reading : nil, decoys: reply.decoys ?? [],
+                            keys: keys.filter { !badSet.contains(Lesson.strip($0.word).lowercased()) })
+        lingoLog.notice("LINGO lesson engine=firebase-\(onDevice ? "ondevice" : "cloud", privacy: .public) model=\(version, privacy: .public) totalMs=\(Int(Date().timeIntervalSince(t0) * 1000), privacy: .public) memBeforeMB=\(before, privacy: .public) memMB=\(physFootprintMB(), privacy: .public) lang=\(lang.code, privacy: .public) line=\(spanish, privacy: .public) keys=\(lesson.keyWords.map(\.word).joined(separator: ","), privacy: .public) gloss=\(lesson.gloss, privacy: .public) symbol=\(lesson.symbol, privacy: .public)")
         return lesson
+    }
+
+    /// Gemini TTS for the key words and the line, all at once, into the App Group clip cache. Runs only after the
+    /// owner tapped for a cloud lesson; a tap before a clip is ready plays the Apple voice. Muted tests skip it.
+    static func makeClips(for l: Lesson) {
+        guard !SharedFlags.muteSpeech || SharedFlags.debugMakeClips else { return }
+        let lang = l.language
+        let texts = Array(Set(l.keyWords.map(\.word) + [l.spanish])).filter { VoiceClips.cached($0, lang) == nil }
+        guard !texts.isEmpty else { return }
+        let t0 = Date()
+        Task {
+            let made = await withTaskGroup(of: Bool.self) { g in
+                for text in texts {
+                    g.addTask {
+                        do {
+                            let u = try await VoiceClips.synthesize(text, lang)
+                            lingoLog.notice("LINGO clip ready \(u.lastPathComponent, privacy: .public) ms=\(Int(Date().timeIntervalSince(t0) * 1000), privacy: .public)")
+                            return true
+                        } catch {
+                            lingoLog.error("LINGO clip failed error=\(String(describing: error), privacy: .public)")
+                            return false
+                        }
+                    }
+                }
+                return await g.reduce(0) { $0 + ($1 ? 1 : 0) }
+            }
+            lingoLog.notice("LINGO clips done made=\(made, privacy: .public)/\(texts.count, privacy: .public) ms=\(Int(Date().timeIntervalSince(t0) * 1000), privacy: .public) memMB=\(physFootprintMB(), privacy: .public)")
+        }
     }
 
     /// Gets the App Check token first, so a DeviceCheck or App Check failure shows its own code. Without this the

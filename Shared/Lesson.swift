@@ -43,6 +43,29 @@ enum LessonPictures {
 struct Lesson: Equatable {
     struct Tile: Identifiable, Equatable { let id: Int; let word: String }
 
+    /// A key word as the model gave it.
+    struct KeyInput: Equatable {
+        let word: String
+        let gloss: String
+        let reading: String?
+        let picture: String?
+        /// Two wrong English meanings, for "pick the meaning".
+        let wrongMeanings: [String]
+    }
+
+    /// One word card: picture, the word with its reading, its meaning here, and a quick check.
+    struct KeyWord: Equatable {
+        let word: String
+        let gloss: String
+        let reading: String?
+        let symbol: String
+        /// True: "What does it mean?" with English options. False: "Which word means …?" with target-language options.
+        let asksMeaning: Bool
+        let options: [String]
+        let tip: String
+        var answer: String { asksMeaning ? gloss : word }
+    }
+
     let english: String
     /// The line in the target language (named `spanish` from build 1; any of the four languages).
     let spanish: String
@@ -64,6 +87,8 @@ struct Lesson: Equatable {
     let tiles: [Tile]
     let buildTip: String
     let finalTip: String
+    /// Cards 1…n: the sentence's key words one at a time (1 to 3), before the tiles.
+    let keyWords: [KeyWord]
     /// Where the lesson was made: on this phone, or Gemini in the cloud (non-AI phones, after a tap).
     var source: LessonSource = .onDevice
     /// False when the on-device line failed the tense guard twice: only the word card is shown, never the line.
@@ -74,7 +99,8 @@ struct Lesson: Equatable {
     static func words(_ line: String, _ language: Language = Language(code: "es")) -> [String] { language.tokens(line) }
 
     init(english: String, spanish: String, index: Int?, gloss: String?, picture: String?, source: LessonSource = .onDevice,
-         language: Language = Language(code: "es"), wordReading: String? = nil, decoys: [String] = [], lineChecked: Bool = true) {
+         language: Language = Language(code: "es"), wordReading: String? = nil, decoys: [String] = [], lineChecked: Bool = true,
+         keys: [KeyInput] = []) {
         self.english = english
         self.lineChecked = lineChecked
         self.spanish = spanish
@@ -100,13 +126,50 @@ struct Lesson: Equatable {
         let gloss = gloss?.trimmingCharacters(in: .whitespaces) ?? ""
         self.gloss = gloss
         answerReading = language.hasReading ? (wordReading ?? language.reading(answer)) : nil
-        // The line's reading word by word; the taught word uses the model's reading (明日 → あした, not あす).
-        let ar = answerReading
-        reading = language.hasReading ? words.map { $0 == answer ? (ar ?? language.reading($0) ?? $0) : (language.reading($0) ?? $0) }.joined(separator: " ") : nil
         // The picture is for the most picturable word of the sentence (the model's pick), never a generic person.
         symbol = LessonPictures.symbol(gloss: gloss, pick: picture ?? "")
         let shown = answerReading.map { "\(answer) (\($0))" } ?? answer.lowercased()
         pictureTip = gloss.isEmpty ? "\(shown) is the missing word." : "\(shown) means “\(gloss)”."
+        // Key words: the model's (cloud: 2-3), each copied from the line; else the one taught word (on-device).
+        var seen: Set<String> = []
+        var inputs: [KeyInput] = keys.compactMap { k in
+            let key = Self.strip(k.word).lowercased()
+            guard let w = words.first(where: { Self.strip($0).lowercased() == key }), seen.insert(key).inserted else { return nil }
+            let r = k.reading.flatMap { $0.trimmingCharacters(in: .whitespaces).isEmpty ? nil : $0 }
+            return KeyInput(word: Self.strip(w), gloss: k.gloss.trimmingCharacters(in: .whitespaces), reading: r, picture: k.picture,
+                            wrongMeanings: k.wrongMeanings)
+        }
+        inputs = Array(inputs.prefix(3))
+        if inputs.isEmpty {
+            inputs = [KeyInput(word: answer, gloss: gloss, reading: answerReading, picture: picture, wrongMeanings: [])]
+        }
+        let keyWordList = inputs.map(\.word)
+        let wordDecoys = language.code == "es" ? SpanishWords.decoys(3, kind: SpanishWords.kind(of: answer), avoid: words)
+            : decoys.filter { !words.contains($0) }
+        keyWords = inputs.enumerated().map { i, k in
+            let r = language.hasReading ? (k.reading ?? language.reading(k.word)) : nil
+            let meanings = k.wrongMeanings.filter { !$0.isEmpty && $0.lowercased() != k.gloss.lowercased() }
+            // Alternate the check: cards 1 and 3 ask the meaning, card 2 asks the word.
+            let asksMeaning = !k.gloss.isEmpty && meanings.count >= 2 && (i % 2 == 0 || inputs.count == 1)
+            let others: [String]
+            if asksMeaning {
+                others = Array(meanings.prefix(2))
+            } else {
+                // Other key words of this sentence first (real words to tell apart), then decoys.
+                let pool = keyWordList.filter { $0 != k.word } + wordDecoys.filter { !keyWordList.contains($0) }
+                others = Array(pool.prefix(2))
+            }
+            let shownWord = r.map { "\(k.word) (\($0))" } ?? k.word
+            let tip = k.gloss.isEmpty ? "\(shownWord) is in your sentence." : "\(shownWord) means “\(k.gloss)”."
+            return KeyWord(word: k.word, gloss: k.gloss, reading: r, symbol: LessonPictures.symbol(gloss: k.gloss, pick: k.picture ?? ""),
+                           asksMeaning: asksMeaning, options: ([asksMeaning ? k.gloss : k.word] + others).shuffled(), tip: tip)
+        }
+        // The line's reading word by word; key words use the model's reading (明日 → あした, not あす).
+        let known = Dictionary(keyWords.compactMap { k in k.reading.map { (k.word, $0) } }, uniquingKeysWith: { a, _ in a })
+        let ar = answerReading
+        reading = language.hasReading ? words.map { w in
+            known[Self.strip(w)] ?? (w == answer ? ar : nil) ?? language.reading(w) ?? w
+        }.joined(separator: " ") : nil
         let tileDecoys = language.code == "es" ? SpanishWords.decoys(2, kind: .function, avoid: words) : Array(decoys.filter { !words.contains($0) }.suffix(1))
         tiles = (words + tileDecoys).enumerated().map { Tile(id: $0.offset, word: $0.element) }.shuffled()
         buildTip = "\(words.count) \(language.name) words say it all."

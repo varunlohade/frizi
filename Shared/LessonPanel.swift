@@ -12,19 +12,22 @@ struct LessonPanel: View {
             ZStack {
                 if let l = flow.lesson {
                     Group {
-                        switch flow.card {
-                        case 0: pictureCard(l)
-                        case 1: buildCard(l)
-                        default: finalCard(l)
+                        if let k = flow.keyWord {
+                            wordCard(l, k)
+                        } else if flow.card == flow.wordCards {
+                            buildCard(l)
+                        } else {
+                            finalCard(l)
                         }
                     }
                     .id(flow.card)
+                    .onAppear { flow.mark("card") }
                     .transition(.asymmetric(insertion: .move(edge: .trailing).combined(with: .opacity),
                                             removal: .move(edge: .leading).combined(with: .opacity)))
                 } else if flow.failed {
                     FailedCard(reason: flow.failReason, close: close)
                 } else {
-                    ThinkingView(failed: false)
+                    ThinkingView(failed: false).onAppear { flow.mark("panel") }
                 }
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -32,7 +35,7 @@ struct LessonPanel: View {
         }
         .overlay(alignment: .bottom) {
             if case .right(let tip) = flow.result {
-                ResultBar(tip: tip, word: flow.lesson?.answer, language: flow.lesson?.language ?? Language(code: "es"), next: flow.next)
+                ResultBar(tip: tip, word: flow.resultWord, language: flow.lesson?.language ?? Language(code: "es"), next: flow.next)
                     .transition(.move(edge: .bottom))
             }
         }
@@ -54,12 +57,12 @@ struct LessonPanel: View {
                 ZStack(alignment: .leading) {
                     KeyboardWave().stroke(Theme.Color.slot, style: style)
                     KeyboardWave().stroke(LinearGradient(colors: [Theme.Color.chili, Color(hex: 0x4EB8FF)], startPoint: .leading, endPoint: .trailing), style: style)
-                        .mask(alignment: .leading) { Rectangle().frame(width: max(14, g.size.width * CGFloat(flow.card + 1) / (flow.lesson?.lineChecked == false ? 1 : 3))) }
+                        .mask(alignment: .leading) { Rectangle().frame(width: max(14, g.size.width * CGFloat(flow.card + 1) / CGFloat(max(1, flow.totalCards)))) }
                 }
             }
             .frame(height: 14)
             .animation(Theme.Motion.bar, value: flow.card)
-            Text("\(flow.card + 1)/\(flow.lesson?.lineChecked == false ? 1 : 3)").font(Theme.Font.rounded(14)).foregroundStyle(Theme.Color.ink2).monospacedDigit()
+            Text("\(flow.card + 1)/\(flow.lesson == nil ? 3 : flow.totalCards)").font(Theme.Font.rounded(14)).foregroundStyle(Theme.Color.ink2).monospacedDigit()
                 .accessibilityIdentifier("lesson.progress")
             }
             if let l = flow.lesson { LessonSourceBadge(source: l.source) }
@@ -69,58 +72,48 @@ struct LessonPanel: View {
         .padding(.top, 6)
     }
 
-    // MARK: Card a: picture + fill the blank
+    // MARK: Word cards: one key word at a time, with a quick check
 
-    private func pictureCard(_ l: Lesson) -> some View {
+    private func wordCard(_ l: Lesson, _ k: Lesson.KeyWord) -> some View {
         VStack(spacing: 10) {
-            Text("Pick the missing word").font(Theme.Font.rounded(15)).foregroundStyle(Theme.Color.ink2)
+            Text(k.asksMeaning ? "New word: what does it mean?" : k.gloss.isEmpty ? "New word: find it below" : "Which word is it?")
+                .font(Theme.Font.rounded(15)).foregroundStyle(Theme.Color.ink2)
                 .frame(maxWidth: .infinity, alignment: .leading)
             HStack(alignment: .center, spacing: 14) {
                 RoundedRectangle(cornerRadius: 22, style: .continuous).fill(Theme.Color.ice)
-                    .overlay { Image(systemName: l.symbol).font(.system(size: 42, weight: .semibold)).foregroundStyle(Theme.Color.chili) }
+                    .overlay { Image(systemName: k.symbol).font(.system(size: 42, weight: .semibold)).foregroundStyle(Theme.Color.chili) }
                     .overlay(alignment: .bottomTrailing) { Mascot(mood: flow.mood, size: 40).offset(x: 14, y: 12) }
                     .frame(width: 84, height: 84)
-                    .accessibilityIdentifier("card.picture")
-                VStack(alignment: .leading, spacing: 8) {
-                    HStack(spacing: 6) {
-                        Text("“\(l.english)”").font(Theme.Font.rounded(14, .medium)).foregroundStyle(Theme.Color.ink2)
-                        SpeakButton(text: l.answer, language: l.language, size: 26)
-                    }
-                    WrapLayout(spacing: 6) {
-                        ForEach(Array((l.lineChecked ? l.blanked : [nil]).enumerated()), id: \.offset) { _, w in
-                            if let w {
-                                Text(w).font(Theme.Font.rounded(19)).foregroundStyle(Theme.Color.ink).padding(.vertical, 6)
-                            } else if flow.picked != nil {
-                                TileView(word: l.answer, tone: .right).matchedGeometryEffect(id: "answer", in: ns)
-                            } else {
-                                KeyboardWave().stroke(Theme.Color.chili, style: StrokeStyle(lineWidth: 3, lineCap: .round))
-                                    .frame(width: 74, height: 38)
-                            }
+                    .accessibilityIdentifier("card.word")
+                VStack(alignment: .leading, spacing: 4) {
+                    if k.asksMeaning || flow.picked != nil || k.gloss.isEmpty {
+                        HStack(spacing: 8) {
+                            SpokenWord(text: k.word, language: l.language, font: Theme.Font.rounded(28, .heavy))
+                                .accessibilityIdentifier("card.word.text")
+                            SpeakButton(text: k.word, language: l.language, size: 30)
                         }
+                        if let r = k.reading { Text(r).font(Theme.Font.rounded(15, .semibold)).foregroundStyle(Theme.Color.iceInk) }
+                    } else {
+                        Text("“\(k.gloss)”").font(Theme.Font.rounded(24, .heavy)).foregroundStyle(Theme.Color.ink)
+                            .lineLimit(2).minimumScaleFactor(0.7)
                     }
-                    .overlay { SparkleBurst(trigger: flow.sparkles) }
+                    Text("in “\(l.english)”").font(Theme.Font.rounded(13, .medium)).foregroundStyle(Theme.Color.ink2).lineLimit(2)
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
+                .overlay { SparkleBurst(trigger: flow.sparkles) }
             }
-            HStack(spacing: 10) {
-                ForEach(Array(l.options.enumerated()), id: \.offset) { i, o in
+            WrapLayout(spacing: 10) {
+                ForEach(Array(k.options.enumerated()), id: \.offset) { i, o in
                     let wrong = flow.wrongPicks.contains(o)
-                    Group {
-                        if o == l.answer && flow.picked != nil {
-                            TileView(word: o, tone: .ghost)
-                        } else if o == l.answer {
-                            TileView(word: o, tone: .plain).matchedGeometryEffect(id: "answer", in: ns)
-                        } else {
-                            TileView(word: o, tone: wrong ? .wrong : .plain)
-                        }
-                    }
-                    .onTapGesture { flow.pick(o) }
-                    .accessibilityElement(children: .ignore)
-                    .accessibilityLabel(o)
-                    .accessibilityAddTraits(.isButton)
-                    .accessibilityIdentifier(TestID.option(o == l.answer, i))
+                    TileView(word: o, tone: flow.picked == o ? .right : wrong ? .wrong : .plain)
+                        .onTapGesture { flow.pick(o) }
+                        .accessibilityElement(children: .ignore)
+                        .accessibilityLabel(o)
+                        .accessibilityAddTraits(.isButton)
+                        .accessibilityIdentifier(TestID.option(o == k.answer, i))
                 }
             }
+            .frame(maxWidth: .infinity, alignment: .leading)
             .modifier(Shake(animatableData: CGFloat(flow.shakes)))
             Spacer(minLength: 0)
         }
@@ -185,8 +178,15 @@ struct LessonPanel: View {
         VStack(spacing: 10) {
             Mascot(mood: .dance, size: 52).padding(.top, 6)
             HStack(spacing: 8) {
-                Text(l.spanish).font(Theme.Font.rounded(22, .bold)).foregroundStyle(Theme.Color.ink)
-                    .multilineTextAlignment(.center).accessibilityIdentifier("final.spanish")
+                // Each word speaks on a tap; the speaker button says the whole line.
+                WrapLayout(spacing: l.language.code == "zh" || l.language.code == "ja" ? 2 : 6) {
+                    ForEach(Array(l.words.enumerated()), id: \.offset) { _, w in
+                        SpokenWord(text: w, language: l.language, font: Theme.Font.rounded(22, .bold))
+                    }
+                }
+                .accessibilityElement(children: .ignore)
+                .accessibilityLabel(l.spanish)
+                .accessibilityIdentifier("final.spanish")
                 SpeakButton(text: l.spanish, language: l.language)
             }
             if let r = l.reading { Text(r).font(Theme.Font.rounded(14, .semibold)).foregroundStyle(Theme.Color.iceInk).multilineTextAlignment(.center) }
@@ -232,6 +232,19 @@ enum TestID {
         #else
         "tile"
         #endif
+    }
+}
+
+/// A target-language word that speaks when tapped (a Gemini clip if one is ready, else the best Apple voice).
+struct SpokenWord: View {
+    let text: String
+    let language: Language
+    let font: Font
+
+    var body: some View {
+        Text(text).font(font).foregroundStyle(Theme.Color.ink)
+            .contentShape(Rectangle())
+            .onTapGesture { Speaker.shared.tap(Lesson.strip(text), language) }
     }
 }
 
