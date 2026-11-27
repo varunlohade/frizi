@@ -1,5 +1,6 @@
 import FirebaseAILogic
 import Foundation
+import FoundationModels
 
 /// Where an answer really came from. Set from the SDK's response, never from the route we asked for.
 enum InferenceSource: Equatable {
@@ -47,11 +48,20 @@ enum AIRouter {
 
     static func model(for route: AIRoute) -> any LanguageModelProvider {
         let device = FirebaseAI.SystemLanguageModel.default
-        guard route.allowsCloud else { return device }
+        guard route.allowsCloud, !forceOnDevice else { return device }
         let cloud = ai.geminiModel(name: cloudModelName)
         // Profile > "On-device first" off: the cloud answers first for routes 3, 4, 6 and 7 (on-device stays the fallback).
         let onDeviceFirst = UserDefaults.standard.object(forKey: "fz.onDeviceFirst") as? Bool ?? true
         return onDeviceFirst ? .hybridModel(primary: device, secondary: cloud) : .hybridModel(primary: cloud, secondary: device)
+    }
+
+    /// Debug launch argument "-forceOnDevice": every app route uses the on-device model only, with no cloud fallback.
+    static var forceOnDevice: Bool {
+        #if DEBUG
+        ProcessInfo.processInfo.arguments.contains("-forceOnDevice")
+        #else
+        false
+        #endif
     }
 
     static var onDeviceAvailable: Bool { FirebaseAI.SystemLanguageModel.default.isAvailable }
@@ -67,6 +77,7 @@ enum AIRouter {
     /// Cloud only, through Firebase. Route 5 primary and the debug probe.
     static func respondCloud(to prompt: String, instructions: String? = nil) async throws -> AIAnswer {
         guard FirebaseSetup.isConfigured else { throw RouterError.firebaseNotConfigured }
+        guard !forceOnDevice else { throw RouterError.cloudDisabled }
         let session = ai.generativeModelSession(model: ai.geminiModel(name: cloudModelName), instructions: instructions)
         let response = try await paced(cost: 1) { try await session.respond(to: prompt) }
         let version = response.rawResponse.modelVersion
@@ -84,6 +95,7 @@ enum AIRouter {
             return "HTTP \(code) \(msg.prefix(80))".trimmingCharacters(in: .whitespaces)
         }
         if case RouterError.firebaseNotConfigured = error { return "Firebase not configured" }
+        if case RouterError.cloudDisabled = error { return "cloud off (-forceOnDevice)" }
         return String(text.prefix(120))
     }
 
@@ -96,7 +108,7 @@ enum AIRouter {
         return AIAnswer(text: response.content, source: InferenceSource(modelVersion: version), modelVersion: version)
     }
 
-    enum RouterError: Error { case firebaseNotConfigured }
+    enum RouterError: Error { case firebaseNotConfigured, cloudDisabled }
 
     /// Client-side pacing for cloud calls: a request budget per minute (under Gemini's free-tier 15), and on a
     /// 429 a wait (the server's "retry in" time, else 4 s, 8 s) and up to two retries.
@@ -185,7 +197,8 @@ enum QuizGrader {
             let a = try await AIRouter.respondOnDevice(to: p, instructions: instructions)
             print("FRIZI_GRADE source=\(a.source) model=\(a.modelVersion) fallbackReason=\(reason) text=\(a.text)")
             var g = parse(a.text, source: a.source, fallback: basic(expected: expected, answer: answer))
-            g.fallbackReason = reason
+            // Forced on-device is not a fallback: the cloud was never asked.
+            g.fallbackReason = AIRouter.forceOnDevice ? nil : reason
             return g
         } catch {
             print("FRIZI_GRADE on-device failed: \(error)")
@@ -228,6 +241,29 @@ enum CloudProbe {
             }
             let g = await QuizGrader.grade(spanish: "¿Nos vemos mañana en la reunión?", expected: "See you tomorrow at the meeting", answer: "See you tomorrow at the table")
             print("FRIZI_ROUTE5_PROBE source=\(g.source) correct=\(g.correct) why=\(g.why) fallbackReason=\(g.fallbackReason ?? "-")")
+        }
+    }
+}
+
+/// Logged at every debug launch: Apple's on-device model state in the app process. "-onDeviceProbe" also runs
+/// one in-app translation through route 3 and one keyboard-style lesson (LessonGenerator), on-device.
+enum OnDeviceProbe {
+    @MainActor static func run() {
+        print("FRIZI_ONDEVICE availability=\(FoundationModels.SystemLanguageModel.default.availability) forceOnDevice=\(AIRouter.forceOnDevice)")
+        guard ProcessInfo.processInfo.arguments.contains("-onDeviceProbe") else { return }
+        Task {
+            do {
+                let a = try await AIRouter.respond(.deckExample, to: "Translate to Spanish, reply with the Spanish only: See you tomorrow at the meeting.")
+                print("FRIZI_ONDEVICE_PROBE route=deckExample source=\(a.source) model=\(a.modelVersion) text=\(a.text)")
+            } catch {
+                print("FRIZI_ONDEVICE_PROBE route=deckExample failed error=\(error)")
+            }
+            do {
+                let l = try await LessonGenerator.generate("I'll call you tomorrow")
+                print("FRIZI_ONDEVICE_PROBE lesson es=\(l.spanish) key=\(l.answer) source=\(l.source)")
+            } catch {
+                print("FRIZI_ONDEVICE_PROBE lesson failed error=\(error)")
+            }
         }
     }
 }

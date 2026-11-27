@@ -4,6 +4,8 @@ import XCTest
 /// Set TEST_RUNNER_SHOT_DIR to save the demo frames.
 final class LessonFlowUITests: XCTestCase {
     private let shotDir = ProcessInfo.processInfo.environment["SHOT_DIR"]
+    /// Called at each lesson step (chip, cards, final); the demo-video test writes a caption mark there.
+    private var onStep: ((String) -> Void)?
 
     override func setUp() { continueAfterFailure = false }
 
@@ -250,9 +252,115 @@ final class LessonFlowUITests: XCTestCase {
         runLesson(msgs, field, prefix: nil, source: nil)
     }
 
+    /// The 90-second demo: run with "xcrun simctl io recordVideo"; each step writes "<epoch> <caption>" to
+    /// SHOT_DIR/marks.txt, which the trim script uses to cut and caption the video.
+    func testDemoVideo() throws {
+        let marks = shotDir.map { URL(fileURLWithPath: $0).appendingPathComponent("marks.txt") }
+        func mark(_ caption: String) {
+            guard let marks else { return }
+            let line = "\(Date().timeIntervalSince1970) \(caption)\n"
+            if let h = try? FileHandle(forWritingTo: marks) { h.seekToEndOfFile(); h.write(Data(line.utf8)); try? h.close() }
+            else { try? line.write(to: marks, atomically: true, encoding: .utf8) }
+        }
+        enableKeyboardInSettings()
+        func launch(_ args: [String]) -> XCUIApplication {
+            let app = XCUIApplication()
+            app.launchArguments = args + ["-fzMuteSpeech", "1", "-fzLanguage", "es"]
+            if let t = ProcessInfo.processInfo.environment["AppCheckDebugToken"] { app.launchEnvironment["AppCheckDebugToken"] = t }
+            app.launch()
+            return app
+        }
+
+        // Onboarding, language pick, keyboard setup.
+        var app = launch(["-fzScreen", "1"])
+        Thread.sleep(forTimeInterval: 2)
+        mark("Onboarding")
+        Thread.sleep(forTimeInterval: 2)
+        app.buttons["Get started"].tap()
+        XCTAssertTrue(el(app, "lang.es").waitForExistence(timeout: 5))
+        mark("Pick a language")
+        Thread.sleep(forTimeInterval: 1)
+        el(app, "lang.es").tap()
+        Thread.sleep(forTimeInterval: 1.2)
+        // Level, goal, time; screen 06 animates without end (XCTest never sees it idle), so the plan is shown from 07.
+        for title in ["Continue", "Continue", "I'm committed"] { app.buttons[title].tap(); Thread.sleep(forTimeInterval: 1.2) }
+        app.terminate()
+        app = launch(["-fzScreen", "7"])
+        Thread.sleep(forTimeInterval: 2)
+        app.terminate()
+        app = launch(["-fzScreen", "8"])
+        mark("Keyboard setup")
+        Thread.sleep(forTimeInterval: 2.5)
+        app.terminate()
+        app = launch(["-fzScreen", "9"])
+        Thread.sleep(forTimeInterval: 2.5)
+        app.terminate()
+
+        // Try-it field with the Frizi keyboard: on-device fails in the keyboard here, so the cloud answers.
+        let captions = ["1-chip": "Type in any app: chip appears", "2-picture-card": "Keyboard lesson: Cloud fallback",
+                        "4-result": "¡Bien!", "5-final": "Send in Spanish"]
+        onStep = { if let c = captions[$0] { mark(c) } }
+        mark("Try it: type with the Frizi keyboard")
+        let (tryApp, field) = launchTryIt(forceNoAI: false)
+        runLesson(tryApp, field, prefix: nil, source: nil)
+        onStep = nil
+        tryApp.terminate()
+
+        // Home, quiz from the deck, graded on-device, streak.
+        app = launch(["-fzScreen", "14", "-forceOnDevice"])
+        let demo = el(app, "deck.trydemo")
+        if demo.waitForExistence(timeout: 3) { for _ in 0..<4 where !demo.isHittable { app.swipeUp() }; demo.tap(); app.swipeDown() }
+        XCTAssertTrue(el(app, "home.startquiz").waitForExistence(timeout: 10))
+        mark("Home")
+        Thread.sleep(forTimeInterval: 2.5)
+        el(app, "home.startquiz").tap()
+        let check = el(app, "quiz.check")
+        XCTAssertTrue(check.waitForExistence(timeout: 180), "no quiz")
+        mark("Quiz from your deck: On-device")
+        let keys = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'key.'"))
+        for i in 0..<5 {
+            if el(app, "streak.continue").exists { break }
+            guard check.waitForExistence(timeout: 60) else { break }
+            Thread.sleep(forTimeInterval: 1)
+            keys.element(boundBy: 0).tap()
+            Thread.sleep(forTimeInterval: 0.5)
+            check.tap()
+            let cont = el(app, "grade.continue")
+            XCTAssertTrue(cont.waitForExistence(timeout: 120), "no grade")
+            _ = el(app, "grade.tutor").waitForExistence(timeout: 60)
+            if i == 0 { mark("Graded On-device, with an explanation") }
+            Thread.sleep(forTimeInterval: 3)
+            // The grade sheet sometimes moves on by itself (HANDOFF known item); tap only when it is still there.
+            if cont.exists { cont.tap() }
+        }
+        XCTAssertTrue(el(app, "streak.continue").waitForExistence(timeout: 30), "no streak screen")
+        mark("Streak")
+        Thread.sleep(forTimeInterval: 3)
+        app.terminate()
+
+        // Tutor log.
+        app = launch(["-fzScreen", "21"])
+        XCTAssertTrue(el(app, "tutor.log").waitForExistence(timeout: 10))
+        mark("Tutor agent: every tool call, On-device")
+        Thread.sleep(forTimeInterval: 2.5)
+        app.swipeUp()
+        Thread.sleep(forTimeInterval: 2)
+        app.swipeUp()
+        Thread.sleep(forTimeInterval: 2)
+        app.terminate()
+
+        // A Korean keyboard lesson (cloud).
+        onStep = { if $0 == "2-picture-card" { mark("Korean lesson: Cloud") } else if $0 == "5-final" { mark("Send in Korean") } }
+        mark("Korean: type with the Frizi keyboard")
+        let (koApp, koField) = launchTryIt(forceNoAI: true, language: "ko")
+        runLesson(koApp, koField, prefix: nil, source: "cloud")
+        onStep = nil
+        mark("End")
+    }
+
     /// Switch to our keyboard, type the sentence, take the lesson, send in Spanish, check the field.
     private func runLesson(_ app: XCUIApplication, _ field: XCUIElement, prefix: String?, source: String?) {
-        let shot: (String) -> Void = { name in if let prefix { self.shot(prefix + name) } }
+        let shot: (String) -> Void = { name in self.onStep?(name); if let prefix { self.shot(prefix + name) } }
         let ours = el(app, "k.0.q")
         let globe = app.buttons["Next keyboard"]
         for i in 0..<10 where !ours.waitForExistence(timeout: 2) {

@@ -47,6 +47,7 @@
 		8721F771892719097136342D /* HybridLingoApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4347B776BCE3E620613E60E2 /* HybridLingoApp.swift */; };
 		890BC28C9435A71982BC3DA2 /* SpanishWords.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4C6B7CF5DAB7F547AD9994C7 /* SpanishWords.swift */; };
 		8993601BC306DD566062A175 /* QuizMaker.swift in Sources */ = {isa = PBXBuildFile; fileRef = BC4FB0CDD244E786D3888FDF /* QuizMaker.swift */; };
+		8A1F5EBB3BAC128CBF154707 /* OnDeviceProofUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A253CC7F200E92BBBBB714DF /* OnDeviceProofUITests.swift */; };
 		8A843FA884C9AED13736E9EE /* CloudSync.swift in Sources */ = {isa = PBXBuildFile; fileRef = E4177A76954881D495D7AC3A /* CloudSync.swift */; };
 		938ACAFAACA3120F5D5BBDB3 /* ProgressStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = C0ECC84F32FC8CD4C0C511DF /* ProgressStore.swift */; };
 		9DD070B771E29C0E5FDE6DAF /* QuizScreens.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3C75FD086BA5593850A9AE73 /* QuizScreens.swift */; };
@@ -127,6 +128,7 @@
 		77089D3F11FE3094A29422EE /* LessonPanel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LessonPanel.swift; sourceTree = "<group>"; };
 		A025746406DD4E475279B136 /* Theme.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Theme.swift; sourceTree = "<group>"; };
 		A17EDD198CDA0FF041CD47AE /* TutorAgentUITests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TutorAgentUITests.swift; sourceTree = "<group>"; };
+		A253CC7F200E92BBBBB714DF /* OnDeviceProofUITests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OnDeviceProofUITests.swift; sourceTree = "<group>"; };
 		A4B63B67787468FB8D26732A /* TutorAgent.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TutorAgent.swift; sourceTree = "<group>"; };
 		A9717C402C3796C1A63AEF89 /* Speaker.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Speaker.swift; sourceTree = "<group>"; };
 		AB9DDA31A7B21AE8D522FAE0 /* AppState.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppState.swift; sourceTree = "<group>"; };
@@ -189,6 +191,7 @@
 			children = (
 				4F2803EAAA9505A01A1E4A72 /* FinalPassUITests.swift */,
 				43FF2D18308790A6BB02FCC8 /* LessonFlowUITests.swift */,
+				A253CC7F200E92BBBBB714DF /* OnDeviceProofUITests.swift */,
 				A17EDD198CDA0FF041CD47AE /* TutorAgentUITests.swift */,
 			);
 			path = UITests;
@@ -459,6 +462,7 @@
 			files = (
 				0D4280B0FD04F71187B54037 /* FinalPassUITests.swift in Sources */,
 				21A144A5737A3691B96ED8F7 /* LessonFlowUITests.swift in Sources */,
+				8A1F5EBB3BAC128CBF154707 /* OnDeviceProofUITests.swift in Sources */,
 				15264164C238FDC0D300E83F /* TutorAgentUITests.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;

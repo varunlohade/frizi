@@ -1,0 +1,5 @@
+FRIZI_ONDEVICE availability=available forceOnDevice=true
+=== AttributeGraph: cycle detected through attribute 22648 ===
+FRIZI_ONDEVICE_PROBE route=deckExample source=onDevice model=apple-foundation-models-system-language-model text=¡Nos vemos mañana en la reunión!
+FRIZI_ONDEVICE_PROBE lesson es=Te llamaré maíana key=llamaré source=onDevice
+com.hybridlingo.app: 74901
