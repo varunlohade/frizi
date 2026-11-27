@@ -80,7 +80,7 @@ struct TutorLogScreen: View {
                 VStack(alignment: .leading, spacing: 2) {
                     HStack(spacing: 6) {
                         Text(e.date, format: .dateTime.hour().minute().second()).font(FZ.T.micro).foregroundStyle(FZ.C.ink3).monospacedDigit()
-                        Text(e.tool).font(FZ.font(14, .heavy)).foregroundStyle(e.tool == "failed" ? FZ.C.coral : FZ.C.cobalt)
+                        Text(e.tool).font(FZ.font(14, .heavy)).foregroundStyle(e.tool == "failed" || e.result.hasPrefix("rejected") ? FZ.C.coral : FZ.C.cobalt)
                     }
                     if !e.args.isEmpty {
                         Text(e.args).font(FZ.T.micro).foregroundStyle(FZ.C.ink2).lineLimit(3)

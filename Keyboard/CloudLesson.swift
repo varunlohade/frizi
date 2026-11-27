@@ -75,7 +75,8 @@ enum FirebaseLesson {
         return yes
     }
 
-    static func generate(_ sentence: String, onDevice: Bool) async throws -> Lesson {
+    /// `strict`: the one re-ask after a lesson line failed the spelling guard.
+    static func generate(_ sentence: String, onDevice: Bool, strict: Bool = false) async throws -> Lesson {
         #if DEBUG
         if !onDevice && SharedFlags.debugFailCloud { throw CloudLessonError.debugForcedFailure }
         #endif
@@ -85,7 +86,8 @@ enum FirebaseLesson {
         let ai = FirebaseAI.firebaseAI(backend: .googleAI())
         let model: any LanguageModelProvider = onDevice ? FirebaseAI.SystemLanguageModel.default : ai.geminiModel(name: modelName)
         let lang = Language.current
-        let session = ai.generativeModelSession(model: model, instructions: instructions(lang))
+        let note = strict ? " Check the spelling of every \(lang.name) word, and write only \(lang.name) in \"translation\" and \"word\"." : ""
+        let session = ai.generativeModelSession(model: model, instructions: instructions(lang) + note)
         let response = try await session.respond(to: "Sentence: \(sentence)")
         let version = response.rawResponse.modelVersion
         var text = response.content.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -99,11 +101,19 @@ enum FirebaseLesson {
         var spanish = reply.translation.trimmingCharacters(in: .whitespacesAndNewlines)
         if let last = sentence.last, !".!?".contains(last), spanish.hasSuffix(".") { spanish.removeLast() }
         let words = Lesson.words(spanish, lang)
-        let index = reply.word.flatMap { w in words.firstIndex { $0.lowercased() == Lesson.strip(w).lowercased() } }
+        let bad = OutputGuard.misspelled(spanish, lang)
+        if !bad.isEmpty {
+            lingoLog.notice("LINGO guard spelling lang=\(lang.code, privacy: .public) line=\(spanish, privacy: .public) bad=\(bad.joined(separator: ","), privacy: .public) strict=\(strict, privacy: .public)")
+            if !strict, let again = try? await generate(sentence, onDevice: onDevice, strict: true),
+               OutputGuard.misspelled(again.spanish, lang).count < bad.count { return again }
+        }
+        let picked = reply.word.flatMap { w in words.firstIndex { $0.lowercased() == Lesson.strip(w).lowercased() } }
+        let index = OutputGuard.safeIndex(words: words, preferred: picked, bad: bad)
         let source: LessonSource = version.hasPrefix("apple-foundation-models") ? .onDevice : .cloud
         let reading = reply.reading.flatMap { $0.trimmingCharacters(in: .whitespaces).isEmpty ? nil : $0 }
-        let lesson = Lesson(english: sentence, spanish: spanish, index: index, gloss: reply.gloss, picture: reply.picture, source: source,
-                            language: lang, wordReading: reading, decoys: reply.decoys ?? [])
+        let same = index == picked
+        let lesson = Lesson(english: sentence, spanish: spanish, index: index, gloss: same ? reply.gloss : nil, picture: reply.picture, source: source,
+                            language: lang, wordReading: same ? reading : nil, decoys: reply.decoys ?? [])
         lingoLog.notice("LINGO lesson engine=firebase-\(onDevice ? "ondevice" : "cloud", privacy: .public) model=\(version, privacy: .public) totalMs=\(Int(Date().timeIntervalSince(t0) * 1000), privacy: .public) memBeforeMB=\(before, privacy: .public) memMB=\(physFootprintMB(), privacy: .public) lang=\(lang.code, privacy: .public) line=\(spanish, privacy: .public) key=\(lesson.answer, privacy: .public) gloss=\(lesson.gloss, privacy: .public) symbol=\(lesson.symbol, privacy: .public)")
         return lesson
     }

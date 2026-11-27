@@ -61,7 +61,13 @@ enum QuizMaker {
         do {
             let a = try await AIRouter.respond(.quizQuestion, to: "Target language: \(lang.name)\nWord: \(w.es) (\(w.en))", instructions: instructions)
             if let r = decode(a.text), !r.sentence.isEmpty, !r.english.isEmpty {
-                target = r.sentence; english = r.english; source = a.source
+                // Guard: a sentence in the wrong language or with a misspelled word is not used; the saved word is.
+                let bad = OutputGuard.misspelled(r.sentence, lang)
+                if let why = OutputGuard.languageProblem(r.sentence, lang).map({ _ in "not \(lang.name)" }) ?? (bad.isEmpty ? nil : "misspelled: \(bad.joined(separator: ", "))") {
+                    print("FRIZI_GUARD quiz sentence rejected word=\(w.es) sentence=\(r.sentence) why=\(why); using the saved word")
+                } else {
+                    target = r.sentence; english = r.english; source = a.source
+                }
             }
             print("FRIZI_QUIZ_QUESTION source=\(a.source) model=\(a.modelVersion) word=\(w.es)")
         } catch {

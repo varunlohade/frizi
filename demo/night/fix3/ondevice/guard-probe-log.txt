@@ -1,0 +1,13 @@
+FRIZI_ONDEVICE availability=available forceOnDevice=true
+FRIZI_GRADE cloud failed, reason=cloud off (-forceOnDevice) error=cloudDisabled
+FRIZI_GRADE source=onDevice model=apple-foundation-models-system-language-model strict=false text=yes|Spanish uses "la" (the) before "película" (movie) and "es" (is) before "divertida" (fun).
+FRIZI_GUARD grade corrected source=onDevice verdict=yes->no because said yes, but the answer shares little with the expected one (similarity 0.33); answer=fun The expected=The movie is fun
+FRIZI_GUARD_PROBE grade answer="fun The" correct=false source=onDevice why=The answer is: The movie is fun
+FRIZI_GUARD tool rejected tool=saveWord args=coffee = beverage why="coffee" is not in the Spanish dictionary (coffee) retry=yes
+FRIZI_GUARD_PROBE saveWord(coffee) -> Rejected: "coffee" is not in the Spanish dictionary (coffee). Call saveWord again with the Spanish word, written in Spanish, and its English meaning.
+FRIZI_GUARD tool rejected tool=scheduleReview args=wordId=1 date=2026-11-27 why=wordId "1" is not in the deck retry=yes
+FRIZI_GUARD_PROBE scheduleReview(1) -> Rejected: wordId "1" is not in the deck. Use a wordId exactly as getDeck lists it: "leche", "el cine", "el pan", "el teléfono", "el libro", "la casa", "el agua", "el tren", "hasta mañana", "la reunión", "la mesa", "tarde".
+FRIZI_GUARD tool rejected tool=scheduleReview args=wordId=1 date=2026-11-27 why=wordId "1" is not in the deck retry=no
+FRIZI_GUARD_PROBE scheduleReview(1) again -> Rejected again: wordId "1" is not in the deck. Do not call scheduleReview again; go on without it.
+FRIZI_GUARD_PROBE spelling "Te llamaré maíana" bad=["maíana"]
+FRIZI_GUARD_PROBE spelling ko "내일 call 할게요" bad=["call"]

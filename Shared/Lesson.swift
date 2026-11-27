@@ -160,10 +160,13 @@ enum Translator {
     English: we will be at the beach on Sunday. Tense: future. Spanish: Estaremos en la playa el domingo.
     """
 
-    /// The Spanish line and which engine made it ("translation" or "fm").
-    static func spanish(_ english: String) async throws -> (String, String) {
+    static let strictNote = " Check the spelling of every Spanish word, with its accents and ñ."
+
+    /// The Spanish line and which engine made it ("translation" or "fm"). `strict`: the re-ask after a spelling
+    /// mistake, Foundation Models with a spelling reminder.
+    static func spanish(_ english: String, strict: Bool = false) async throws -> (String, String) {
         let status = await LanguageAvailability().status(from: en, to: es)
-        if status == .installed {
+        if status == .installed, !strict {
             do {
                 let session = TranslationSession(installedSource: en, target: es)
                 return (try await session.translate(english).targetText, "translation")
@@ -174,9 +177,9 @@ enum Translator {
         } else {
             lingoLog.notice("LINGO translation en->es status=\(String(describing: status), privacy: .public), using FM")
         }
-        let session = LanguageModelSession(instructions: fmInstructions)
+        let session = LanguageModelSession(instructions: fmInstructions + (strict ? strictNote : ""))
         let r = try await session.respond(to: "English: \(english)", generating: SpanishLine.self,
-                                          options: GenerationOptions(temperature: 0))
+                                          options: GenerationOptions(temperature: strict ? 0.3 : 0))
         return (r.content.spanish, "fm")
     }
 }
@@ -207,6 +210,14 @@ enum LessonGenerator {
         let t0 = Date()
         var (spanish, engine) = try await Translator.spanish(sentence)
         spanish = spanish.trimmingCharacters(in: .whitespacesAndNewlines)
+        // Spelling guard: a misspelled line is made once more with a spelling reminder; the better line wins.
+        var bad = OutputGuard.misspelled(spanish, Language(code: "es"))
+        if !bad.isEmpty, let again = try? await Translator.spanish(sentence, strict: true) {
+            let line = again.0.trimmingCharacters(in: .whitespacesAndNewlines)
+            let badAgain = OutputGuard.misspelled(line, Language(code: "es"))
+            lingoLog.notice("LINGO guard spelling line=\(spanish, privacy: .public) bad=\(bad.joined(separator: ","), privacy: .public) retry=\(line, privacy: .public) badAfter=\(badAgain.joined(separator: ","), privacy: .public)")
+            if badAgain.count < bad.count { (spanish, engine, bad) = (line, again.1, badAgain) }
+        }
         // The owner typed no end mark, so the line gets none either.
         if let last = sentence.last, !".!?".contains(last), spanish.hasSuffix(".") { spanish.removeLast() }
         let t1 = Date()
@@ -224,7 +235,9 @@ enum LessonGenerator {
             lingoLog.error("LINGO pick failed, using longest word: \(String(describing: error), privacy: .public)")
         }
         let t2 = Date()
-        let lesson = Lesson(english: sentence, spanish: spanish, pick: pick)
+        let index = OutputGuard.safeIndex(words: words, preferred: pick?.index, bad: bad)
+        let lesson = index == pick?.index ? Lesson(english: sentence, spanish: spanish, pick: pick)
+            : Lesson(english: sentence, spanish: spanish, index: index, gloss: nil, picture: pick?.picture)
         let ms = { (a: Date, b: Date) in Int(b.timeIntervalSince(a) * 1000) }
         lingoLog.notice("LINGO lesson engine=\(engine, privacy: .public) translateMs=\(ms(t0, t1), privacy: .public) fmMs=\(ms(t1, t2), privacy: .public) totalMs=\(ms(t0, Date()), privacy: .public) memBeforeMB=\(before, privacy: .public) memAfterMB=\(physFootprintMB(), privacy: .public) es=\(spanish, privacy: .public) key=\(lesson.answer, privacy: .public) gloss=\(pick?.gloss ?? "-", privacy: .public) symbol=\(lesson.symbol, privacy: .public)")
         return lesson

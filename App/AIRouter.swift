@@ -180,30 +180,66 @@ enum QuizGrader {
         return "\(language.name): \(spanish)\nExpected English: \(expected)\nLearner's answer: \(answer)"
     }
 
+    /// The stricter prompt for the one re-ask after a grade that disagrees with itself.
+    static let strictInstructions = instructions + """
+     Be strict: compare the learner's answer with the expected answer word by word. Say no if a word is missing, \
+    extra or in an order that changes the meaning. Your yes or no must agree with your sentence.
+    """
+
     /// Cloud first (route 5 hybrid). If that throws, on-device through Firebase. If that throws too, a plain string check.
+    /// Every model grade goes through `OutputGuard.checkGrade`: a sure contradiction is corrected in code; an unsure one
+    /// is asked again once with a stricter prompt, then the basic check decides.
     /// `english` set: a "build" exercise (English to target); `expected` is then the target tiles.
     static func grade(spanish: String, expected: String, answer: String, language: Language = Language(code: "es"), english: String? = nil) async -> Grade {
         let p = prompt(spanish: spanish, expected: expected, answer: answer, language: language, english: english)
+        let fallback = basic(expected: expected, answer: answer)
+        func ask(cloud: Bool, strict: Bool) async throws -> Grade {
+            let ins = strict ? strictInstructions : instructions
+            let a = cloud ? try await AIRouter.respondCloud(to: p, instructions: ins) : try await AIRouter.respondOnDevice(to: p, instructions: ins)
+            print("FRIZI_GRADE source=\(a.source) model=\(a.modelVersion) strict=\(strict) text=\(a.text)")
+            return parse(a.text, source: a.source, fallback: fallback)
+        }
+        /// The grade, corrected when code is sure; nil when unsure.
+        func guarded(_ g: Grade) -> Grade? {
+            switch OutputGuard.checkGrade(correct: g.correct, why: g.why, expected: expected, answer: answer, language: language, target: english != nil) {
+            case .ok:
+                return g
+            case let .corrected(correct, note):
+                print("FRIZI_GUARD grade corrected source=\(g.source) verdict=\(g.correct ? "yes" : "no")->\(correct ? "yes" : "no") because \(note); answer=\(answer) expected=\(expected)")
+                return Grade(correct: correct, why: correct ? "That matches the expected answer." : "The answer is: \(expected)",
+                             source: g.source, fallbackReason: g.fallbackReason)
+            case let .unsure(note):
+                print("FRIZI_GUARD grade unsure source=\(g.source) because \(note); asking again with a stricter prompt")
+                return nil
+            }
+        }
+        func checked(cloud: Bool, reason: String?) async throws -> Grade {
+            var g = try await ask(cloud: cloud, strict: false)
+            g.fallbackReason = reason
+            if let ok = guarded(g) { return ok }
+            if var again = try? await ask(cloud: cloud, strict: true) {
+                again.fallbackReason = reason
+                if let ok = guarded(again) { return ok }
+            }
+            print("FRIZI_GUARD grade still unsure after the re-ask; using the basic check")
+            var b = fallback
+            b.fallbackReason = reason
+            return b
+        }
         let reason: String
         do {
-            let a = try await AIRouter.respondCloud(to: p, instructions: instructions)
-            print("FRIZI_GRADE source=\(a.source) model=\(a.modelVersion) text=\(a.text)")
-            return parse(a.text, source: a.source, fallback: basic(expected: expected, answer: answer))
+            return try await checked(cloud: true, reason: nil)
         } catch {
             reason = AIRouter.reason(error)
             print("FRIZI_GRADE cloud failed, reason=\(reason) error=\(error)")
         }
         do {
-            let a = try await AIRouter.respondOnDevice(to: p, instructions: instructions)
-            print("FRIZI_GRADE source=\(a.source) model=\(a.modelVersion) fallbackReason=\(reason) text=\(a.text)")
-            var g = parse(a.text, source: a.source, fallback: basic(expected: expected, answer: answer))
             // Forced on-device is not a fallback: the cloud was never asked.
-            g.fallbackReason = AIRouter.forceOnDevice ? nil : reason
-            return g
+            return try await checked(cloud: false, reason: AIRouter.forceOnDevice ? nil : reason)
         } catch {
             print("FRIZI_GRADE on-device failed: \(error)")
         }
-        var g = basic(expected: expected, answer: answer)
+        var g = fallback
         g.fallbackReason = reason
         return g
     }
@@ -250,6 +286,7 @@ enum CloudProbe {
 enum OnDeviceProbe {
     @MainActor static func run() {
         print("FRIZI_ONDEVICE availability=\(FoundationModels.SystemLanguageModel.default.availability) forceOnDevice=\(AIRouter.forceOnDevice)")
+        if ProcessInfo.processInfo.arguments.contains("-guardProbe") { GuardProbe.run() }
         guard ProcessInfo.processInfo.arguments.contains("-onDeviceProbe") else { return }
         Task {
             do {
@@ -264,6 +301,28 @@ enum OnDeviceProbe {
             } catch {
                 print("FRIZI_ONDEVICE_PROBE lesson failed error=\(error)")
             }
+        }
+    }
+}
+/// Launch argument "-guardProbe": the bad on-device outputs from demo/night/ondevice/README.md, sent through the
+/// real grade path and the real Tutor tools, so the log shows each guard at work.
+enum GuardProbe {
+    @MainActor static func run() {
+        Task { @MainActor in
+            let g = await QuizGrader.grade(spanish: "La película es divertida", expected: "The movie is fun", answer: "fun The")
+            print("FRIZI_GUARD_PROBE grade answer=\"fun The\" correct=\(g.correct) source=\(g.source) why=\(g.why)")
+            TutorAgent.currentRun = "guard-probe"
+            do {
+                let save = try SaveWordTool.Arguments(GeneratedContent(properties: ["word": "coffee", "meaning": "beverage"]))
+                print("FRIZI_GUARD_PROBE saveWord(coffee) -> \(try await SaveWordTool(language: "es").call(arguments: save))")
+                let review = try ScheduleReviewTool.Arguments(GeneratedContent(properties: ["wordId": "1", "date": AppState.dayKey()]))
+                print("FRIZI_GUARD_PROBE scheduleReview(1) -> \(try await ScheduleReviewTool(language: "es").call(arguments: review))")
+                print("FRIZI_GUARD_PROBE scheduleReview(1) again -> \(try await ScheduleReviewTool(language: "es").call(arguments: review))")
+            } catch {
+                print("FRIZI_GUARD_PROBE tools failed: \(error)")
+            }
+            print("FRIZI_GUARD_PROBE spelling \"Te llamaré maíana\" bad=\(OutputGuard.misspelled("Te llamaré maíana", Language(code: "es")))")
+            print("FRIZI_GUARD_PROBE spelling ko \"내일 call 할게요\" bad=\(OutputGuard.misspelled("내일 call 할게요", Language(code: "ko")))")
         }
     }
 }

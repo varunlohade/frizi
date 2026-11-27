@@ -142,7 +142,7 @@ enum TutorAgent {
     /// Runs the planning agent once. The plan itself is saved by the `setDailyPlan` tool.
     @discardableResult
     static func planToday(language: Language) async throws -> AIAnswer {
-        let tools: [any FoundationModels.Tool] = [GetDeckTool(language: language.code), GetRecentMistakesTool(language: language.code), ScheduleReviewTool(),
+        let tools: [any FoundationModels.Tool] = [GetDeckTool(language: language.code), GetRecentMistakesTool(language: language.code), ScheduleReviewTool(language: language.code),
                                                    PickNextLessonTool(language: language.code), SetDailyPlanTool(language: language.code),
                                                    SaveWordTool(language: language.code)]
         let prompt = "Plan today's practice in \(language.name). Today is \(AppState.dayKey())."
@@ -177,7 +177,7 @@ enum TutorAgent {
 
     /// After a wrong answer: the agent looks the mistake up, schedules the word for tomorrow and explains it.
     static func explain(word: String, target: String, expected: String, given: String, language: Language, build: Bool) async -> AIAnswer? {
-        let tools: [any FoundationModels.Tool] = [ExplainMistakeTool(), ScheduleReviewTool(), GetDeckTool(language: language.code)]
+        let tools: [any FoundationModels.Tool] = [ExplainMistakeTool(language: language.code), ScheduleReviewTool(language: language.code), GetDeckTool(language: language.code)]
         let prompt = """
         Direction: \(build ? "English to \(language.name)" : "\(language.name) to English"). Answer language: \(build ? language.name : "English").
         Today is \(AppState.dayKey()).
@@ -204,6 +204,27 @@ enum TutorAgent {
     nonisolated static func log(_ tool: String, _ args: String, _ result: String) async -> String {
         await MainActor.run { TutorLog.add(TutorLogEntry(run: currentRun, tool: tool, args: args, result: result)) }
         return result
+    }
+
+    /// Bad tool calls per run and tool. The first one tells the model how to fix the call; a second one tells it to stop.
+    private static var rejections: [String: Int] = [:]
+
+    /// Rejects a tool call: logs "rejected: why" in the Tutor log and returns the message the model sees.
+    nonisolated static func reject(_ tool: String, _ args: String, _ why: String, fix: String) async -> String {
+        let again = await MainActor.run { () -> Bool in
+            let key = "\(currentRun)/\(tool)"
+            rejections[key, default: 0] += 1
+            return rejections[key]! > 1
+        }
+        print("FRIZI_GUARD tool rejected tool=\(tool) args=\(args) why=\(why) retry=\(again ? "no" : "yes")")
+        _ = await log(tool, args, "rejected: \(why)")
+        return again ? "Rejected again: \(why). Do not call \(tool) again; go on without it." : "Rejected: \(why). \(fix)"
+    }
+
+    /// The deck's wordIds in this language, for a rejection message.
+    nonisolated static func wordIds(_ language: String) -> String {
+        let ids = DeckStore.load().filter { ($0.lang ?? "es") == language }.prefix(12).map { "\"\($0.es)\"" }
+        return ids.isEmpty ? "none, the deck is empty" : ids.joined(separator: ", ")
     }
 }
 
@@ -253,16 +274,27 @@ struct SaveWordTool: FoundationModels.Tool {
         @Guide(description: "Its English meaning") var meaning: String
     }
     func call(arguments: Arguments) async throws -> String {
+        let lang = Language(code: language)
+        let args = "\(arguments.word) = \(arguments.meaning)"
+        let word = arguments.word.trimmingCharacters(in: .whitespacesAndNewlines)
+        if let why = OutputGuard.languageProblem(word, lang) {
+            return await TutorAgent.reject(name, args, "\"\(word)\" is \(why)",
+                                           fix: "Call saveWord again with the \(lang.name) word, written in \(lang.name), and its English meaning.")
+        }
+        if arguments.meaning.trimmingCharacters(in: .whitespaces).isEmpty || arguments.meaning.lowercased() == word.lowercased() {
+            return await TutorAgent.reject(name, args, "the meaning must be the English translation", fix: "Call saveWord again with the English meaning.")
+        }
         let exists = DeckStore.load().contains { $0.es == arguments.word }
         if !exists {
             DeckStore.add(SavedWord(es: arguments.word, en: arguments.meaning, picture: nil, strength: 1, savedAt: Date(), lang: language,
                                     reading: Language(code: language).reading(arguments.word)))
         }
-        return await TutorAgent.log(name, "\(arguments.word) = \(arguments.meaning)", exists ? "Already in the deck." : "Saved.")
+        return await TutorAgent.log(name, args, exists ? "Already in the deck." : "Saved.")
     }
 }
 
 struct ScheduleReviewTool: FoundationModels.Tool {
+    let language: String
     let name = "scheduleReview"
     let description = "Schedules the next review of a saved word on a date (yyyy-MM-dd, today or later)."
     @Generable struct Arguments {
@@ -272,9 +304,16 @@ struct ScheduleReviewTool: FoundationModels.Tool {
     func call(arguments: Arguments) async throws -> String {
         let f = DateFormatter(); f.calendar = Calendar(identifier: .gregorian); f.locale = Locale(identifier: "en_US_POSIX"); f.dateFormat = "yyyy-MM-dd"
         let args = "wordId=\(arguments.wordId) date=\(arguments.date)"
-        guard let d = f.date(from: arguments.date) else { return await TutorAgent.log(name, args, "Error: date must be yyyy-MM-dd.") }
-        guard d >= Calendar.current.startOfDay(for: Date()) else { return await TutorAgent.log(name, args, "Error: the date is in the past.") }
-        guard DeckStore.load().contains(where: { $0.es == arguments.wordId }) else { return await TutorAgent.log(name, args, "Error: not in the deck.") }
+        guard DeckStore.load().contains(where: { $0.es == arguments.wordId && ($0.lang ?? "es") == language }) else {
+            return await TutorAgent.reject(name, args, "wordId \"\(arguments.wordId)\" is not in the deck",
+                                           fix: "Use a wordId exactly as getDeck lists it: \(TutorAgent.wordIds(language)).")
+        }
+        let today = Calendar.current.startOfDay(for: Date())
+        let last = Calendar.current.date(byAdding: .day, value: 14, to: today)!
+        guard let d = f.date(from: arguments.date), d >= today, d <= last else {
+            return await TutorAgent.reject(name, args, "the date must be yyyy-MM-dd, from \(AppState.dayKey(today)) to \(AppState.dayKey(last))",
+                                           fix: "Call scheduleReview again with a date in that range.")
+        }
         DeckStore.update(arguments.wordId) { $0.reviewAt = d }
         return await TutorAgent.log(name, args, "Scheduled for \(arguments.date).")
     }
@@ -289,14 +328,19 @@ struct PickNextLessonTool: FoundationModels.Tool {
     }
     func call(arguments: Arguments) async throws -> String {
         let deck = DeckStore.load().filter { ($0.lang ?? "es") == language }
-        let rows = arguments.words.map { id in
-            deck.first { $0.es == id }.map { "\(id): OK, strength \($0.strength), \(dueText($0))" } ?? "\(id): not in the deck"
+        let args = arguments.words.joined(separator: ", ")
+        let unknown = arguments.words.filter { id in !deck.contains { $0.es == id } }
+        if !unknown.isEmpty {
+            return await TutorAgent.reject(name, args, "not in the deck: \(unknown.joined(separator: ", "))",
+                                           fix: "Call pickNextLesson again with wordIds exactly as getDeck lists them: \(TutorAgent.wordIds(language)).")
         }
-        return await TutorAgent.log(name, arguments.words.joined(separator: ", "), rows.joined(separator: "\n"))
+        let rows = arguments.words.compactMap { id in deck.first { $0.es == id }.map { "\(id): OK, strength \($0.strength), \(dueText($0))" } }
+        return await TutorAgent.log(name, args, rows.joined(separator: "\n"))
     }
 }
 
 struct ExplainMistakeTool: FoundationModels.Tool {
+    let language: String
     let name = "explainMistake"
     let description = "Looks up a word the learner got wrong: its meaning, strength, how often it was wrong and the wrong answers given."
     @Generable struct Arguments {
@@ -305,8 +349,9 @@ struct ExplainMistakeTool: FoundationModels.Tool {
     func call(arguments: Arguments) async throws -> String {
         let wrong = ProgressStore.load().filter { $0.kind == .answer && $0.correct == false && $0.word == arguments.word }
         let given = wrong.compactMap(\.answer).suffix(3).map { "\"\($0)\"" }.joined(separator: ", ")
-        guard let w = DeckStore.load().first(where: { $0.es == arguments.word }) else {
-            return await TutorAgent.log(name, arguments.word, "Not in the deck.")
+        guard let w = DeckStore.load().first(where: { $0.es == arguments.word && ($0.lang ?? "es") == language }) else {
+            return await TutorAgent.reject(name, arguments.word, "\"\(arguments.word)\" is not in the deck",
+                                           fix: "Call explainMistake again with the word from the prompt, exactly as written.")
         }
         let out = "\(w.es) means \"\(w.en)\", strength \(w.strength), wrong \(wrong.count) times" + (given.isEmpty ? "." : "; answers given: \(given).")
         return await TutorAgent.log(name, arguments.word, out)
@@ -327,9 +372,15 @@ struct SetDailyPlanTool: FoundationModels.Tool {
         let deck = Set(DeckStore.load().filter { ($0.lang ?? "es") == language }.map(\.es))
         let args = "words=\(arguments.words.joined(separator: ",")) exercises=\(arguments.exercises.joined(separator: ",")) difficulty=\(arguments.difficulty) nudge=\(arguments.nudge)"
         let pairs = zip(arguments.words, arguments.exercises + Array(repeating: "translate", count: 3)).filter { deck.contains($0.0) }
-        guard !pairs.isEmpty else { return await TutorAgent.log(name, args, "Error: none of these words are in the deck.") }
+        let unknown = arguments.words.filter { !deck.contains($0) }
+        if !unknown.isEmpty {
+            return await TutorAgent.reject(name, args, "not in the deck: \(unknown.joined(separator: ", "))",
+                                           fix: "Call setDailyPlan again with wordIds exactly as getDeck lists them: \(TutorAgent.wordIds(language)).")
+        }
+        // Guard: a difficulty outside the three levels (the on-device model once sent "") becomes "normal", and the result says so.
+        let level = ["easy", "normal", "hard"].contains(arguments.difficulty) ? arguments.difficulty : "normal"
         DailyPlan(day: AppState.dayKey(), words: pairs.map(\.0), exercises: pairs.map { $0.1 == "build" ? "build" : "translate" },
-                  nudge: arguments.nudge, difficulty: arguments.difficulty, language: language).save()
+                  nudge: arguments.nudge, difficulty: level, language: language).save()
         // A word in today's quiz is due today: undo any later review the model set for it in this run.
         var moved: [String] = []
         let today = Calendar.current.startOfDay(for: Date())
@@ -337,6 +388,7 @@ struct SetDailyPlanTool: FoundationModels.Tool {
             DeckStore.update(w) { if let r = $0.reviewAt, r > today { $0.reviewAt = nil; moved.append(w) } }
         }
         let note = moved.isEmpty ? "" : " Due today, not later: \(moved.joined(separator: ", "))."
+            + (level == arguments.difficulty ? "" : " Difficulty \"\(arguments.difficulty)\" is not easy, normal or hard; set to normal.")
         return await TutorAgent.log(name, args, "Plan saved: \(pairs.map(\.0).joined(separator: ", ")).\(note)")
     }
 }
