@@ -74,6 +74,42 @@ final class FinalPassUITests: XCTestCase {
         shot("real-\(code)-tutor-log")
     }
 
+    /// A whole quiz on the demo deck (graded on-device), then the streak screen, Home, Progress and Profile.
+    func testQuizStreakNumbers() throws {
+        var app = launch(["-fzScreen", "14", "-forceOnDevice", "-fzLanguage", "es"])
+        let demo = el(app, "deck.trydemo")
+        if demo.waitForExistence(timeout: 3) { for _ in 0..<4 where !demo.isHittable { app.swipeUp() }; demo.tap(); app.swipeDown() }
+        XCTAssertTrue(el(app, "home.startquiz").waitForExistence(timeout: 10))
+        el(app, "home.startquiz").tap()
+        let check = el(app, "quiz.check")
+        XCTAssertTrue(check.waitForExistence(timeout: 180), "no quiz")
+        let keys = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'key.'"))
+        for _ in 0..<8 {
+            if el(app, "streak.continue").exists { break }
+            guard check.waitForExistence(timeout: 60) else { break }
+            keys.element(boundBy: 0).tap()
+            check.tap()
+            let cont = el(app, "grade.continue")
+            XCTAssertTrue(cont.waitForExistence(timeout: 120), "no grade")
+            _ = el(app, "grade.tutor").waitForExistence(timeout: 60)
+            if cont.exists { cont.tap() }
+        }
+        XCTAssertTrue(el(app, "streak.continue").waitForExistence(timeout: 30), "no streak screen")
+        Thread.sleep(forTimeInterval: 4)
+        shot("streak-after-quiz")
+        XCTAssertFalse(app.staticTexts.matching(NSPredicate(format: "label CONTAINS %@", "practised 0 words")).firstMatch.exists, "streak screen shows 0 words")
+        el(app, "streak.continue").tap()
+        Thread.sleep(forTimeInterval: 1.5)
+        shot("home-after-quiz")
+        app.terminate()
+        for (n, name) in [(18, "progress-after-quiz"), (19, "profile-after-quiz")] {
+            app = launch(["-fzScreen", "\(n)", "-fzLanguage", "es"])
+            Thread.sleep(forTimeInterval: 1.8)
+            shot(name)
+            app.terminate()
+        }
+    }
+
     /// Home "Type anything to learn it": the agent saves the key word (saveWord).
     func testHomeLearn() throws {
         let app = launch(["-fzScreen", "14", "-fzLanguage", "es"])

@@ -57,6 +57,7 @@
 		8721F771892719097136342D /* HybridLingoApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4347B776BCE3E620613E60E2 /* HybridLingoApp.swift */; };
 		890BC28C9435A71982BC3DA2 /* SpanishWords.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4C6B7CF5DAB7F547AD9994C7 /* SpanishWords.swift */; };
 		8993601BC306DD566062A175 /* QuizMaker.swift in Sources */ = {isa = PBXBuildFile; fileRef = BC4FB0CDD244E786D3888FDF /* QuizMaker.swift */; };
+		89EDDB3361EBA29AD7337CA8 /* GraderGuardTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 64034AF6C8667AF735C7B897 /* GraderGuardTests.swift */; };
 		8A1F5EBB3BAC128CBF154707 /* OnDeviceProofUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A253CC7F200E92BBBBB714DF /* OnDeviceProofUITests.swift */; };
 		8A843FA884C9AED13736E9EE /* CloudSync.swift in Sources */ = {isa = PBXBuildFile; fileRef = E4177A76954881D495D7AC3A /* CloudSync.swift */; };
 		938ACAFAACA3120F5D5BBDB3 /* ProgressStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = C0ECC84F32FC8CD4C0C511DF /* ProgressStore.swift */; };
@@ -77,6 +78,7 @@
 		C28E488A61317243BD0F2095 /* GoogleSignIn in Frameworks */ = {isa = PBXBuildFile; productRef = 1D5333215C9DA622A070B8F2 /* GoogleSignIn */; };
 		C29453BE6CD1784AF44B7348 /* LanguageModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = FBD780005E8393744AAB7FDF /* LanguageModel.swift */; };
 		C66126F8DC75146820D4B7FE /* AIRouter.swift in Sources */ = {isa = PBXBuildFile; fileRef = 38FBD3B53FD8EFAA14612064 /* AIRouter.swift */; };
+		CCAABC7CFB65A590A636C1F8 /* ProgressEventsTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A4BB4647E3B77004496197BD /* ProgressEventsTests.swift */; };
 		CF3A3E17656EBE242D2C1455 /* NextWord.swift in Sources */ = {isa = PBXBuildFile; fileRef = 19CA1DE3FD3178EC529555DE /* NextWord.swift */; };
 		D3D31B4409EBDCA98EA7C971 /* DemoData.swift in Sources */ = {isa = PBXBuildFile; fileRef = EB5DFBDB81AEACD60EBC6752 /* DemoData.swift */; };
 		D97E7E72BC9207DE0D05129F /* Suggestions.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9BF6158B6BB610F82BC6B3BB /* Suggestions.swift */; };
@@ -91,6 +93,13 @@
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
+		720C371E5A54A8D893247957 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 2E9FED516A95E80E5D33790C /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = BE47DD1E6B0BAE37A2AB2A9E;
+			remoteInfo = HybridLingo;
+		};
 		B43C60309BA5E313EDCBB62D /* PBXContainerItemProxy */ = {
 			isa = PBXContainerItemProxy;
 			containerPortal = 2E9FED516A95E80E5D33790C /* Project object */;
@@ -142,8 +151,10 @@
 		4BFF7842EEF9BDD31B63E8E2 /* DeckStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DeckStore.swift; sourceTree = "<group>"; };
 		4C6B7CF5DAB7F547AD9994C7 /* SpanishWords.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SpanishWords.swift; sourceTree = "<group>"; };
 		4F2803EAAA9505A01A1E4A72 /* FinalPassUITests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FinalPassUITests.swift; sourceTree = "<group>"; };
+		5A1A84A6DCED7046BA4B7DAF /* HybridLingoTests.xctest */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.cfbundle; path = HybridLingoTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		5EE1346950FE88F9BFC54FCC /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist; path = Info.plist; sourceTree = "<group>"; };
 		63793A260BCFE8D5E7FD0446 /* Frizi.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = Frizi.xcconfig; sourceTree = "<group>"; };
+		64034AF6C8667AF735C7B897 /* GraderGuardTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GraderGuardTests.swift; sourceTree = "<group>"; };
 		66266D0A70AD8C4678E5287F /* GoogleService-Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist; path = "GoogleService-Info.plist"; sourceTree = "<group>"; };
 		689D7FF6BEDD9DC1B85EE717 /* AccountStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AccountStore.swift; sourceTree = "<group>"; };
 		6ABAF03AD74FFA024EACA81A /* KeyboardSetupScreens.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = KeyboardSetupScreens.swift; sourceTree = "<group>"; };
@@ -159,6 +170,7 @@
 		A17EDD198CDA0FF041CD47AE /* TutorAgentUITests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TutorAgentUITests.swift; sourceTree = "<group>"; };
 		A253CC7F200E92BBBBB714DF /* OnDeviceProofUITests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OnDeviceProofUITests.swift; sourceTree = "<group>"; };
 		A4B63B67787468FB8D26732A /* TutorAgent.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TutorAgent.swift; sourceTree = "<group>"; };
+		A4BB4647E3B77004496197BD /* ProgressEventsTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ProgressEventsTests.swift; sourceTree = "<group>"; };
 		A9717C402C3796C1A63AEF89 /* Speaker.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Speaker.swift; sourceTree = "<group>"; };
 		AB9DDA31A7B21AE8D522FAE0 /* AppState.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppState.swift; sourceTree = "<group>"; };
 		BC4FB0CDD244E786D3888FDF /* QuizMaker.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = QuizMaker.swift; sourceTree = "<group>"; };
@@ -231,10 +243,20 @@
 			isa = PBXGroup;
 			children = (
 				6F66C216B03E54E46996D3F6 /* HybridLingo.app */,
+				5A1A84A6DCED7046BA4B7DAF /* HybridLingoTests.xctest */,
 				ECECDC8CE7B239A85D2914BD /* HybridLingoUITests.xctest */,
 				36507C52582AACB8B5E5A3A4 /* LingoKeyboard.appex */,
 			);
 			name = Products;
+			sourceTree = "<group>";
+		};
+		37487C29D342224E40661A84 /* UnitTests */ = {
+			isa = PBXGroup;
+			children = (
+				64034AF6C8667AF735C7B897 /* GraderGuardTests.swift */,
+				A4BB4647E3B77004496197BD /* ProgressEventsTests.swift */,
+			);
+			path = UnitTests;
 			sourceTree = "<group>";
 		};
 		5D786485A5C599F7CBD04B0C = {
@@ -245,6 +267,7 @@
 				061743BD55006BA4CE89906B /* Keyboard */,
 				E72C341823722165F5B53ECC /* Shared */,
 				1C4498642E322BFA6865382D /* UITests */,
+				37487C29D342224E40661A84 /* UnitTests */,
 				28C8E4DEA33E628475761FA2 /* Products */,
 			);
 			sourceTree = "<group>";
@@ -334,6 +357,24 @@
 /* End PBXGroup section */
 
 /* Begin PBXNativeTarget section */
+		1C4D72EDD44E2308D7A0A623 /* HybridLingoTests */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 4165B2C107579C9E5A240A7F /* Build configuration list for PBXNativeTarget "HybridLingoTests" */;
+			buildPhases = (
+				A9B755ECBAEB8D38138ED1DE /* Sources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				B604F6B9951C2B9C5B4D2162 /* PBXTargetDependency */,
+			);
+			name = HybridLingoTests;
+			packageProductDependencies = (
+			);
+			productName = HybridLingoTests;
+			productReference = 5A1A84A6DCED7046BA4B7DAF /* HybridLingoTests.xctest */;
+			productType = "com.apple.product-type.bundle.unit-test";
+		};
 		81A5E4616E2548D71AADB459 /* LingoKeyboard */ = {
 			isa = PBXNativeTarget;
 			buildConfigurationList = 399078E0044F86E6D48C9C69 /* Build configuration list for PBXNativeTarget "LingoKeyboard" */;
@@ -408,6 +449,10 @@
 				BuildIndependentTargetsInParallel = YES;
 				LastUpgradeCheck = 1430;
 				TargetAttributes = {
+					1C4D72EDD44E2308D7A0A623 = {
+						DevelopmentTeam = GV3ZK5CT6G;
+						ProvisioningStyle = Automatic;
+					};
 					81A5E4616E2548D71AADB459 = {
 						DevelopmentTeam = GV3ZK5CT6G;
 						ProvisioningStyle = Automatic;
@@ -443,6 +488,7 @@
 			targets = (
 				BE47DD1E6B0BAE37A2AB2A9E /* HybridLingo */,
 				81A5E4616E2548D71AADB459 /* LingoKeyboard */,
+				1C4D72EDD44E2308D7A0A623 /* HybridLingoTests */,
 				D900530A2A2AA1F84382A1B2 /* HybridLingoUITests */,
 			);
 		};
@@ -560,6 +606,15 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		A9B755ECBAEB8D38138ED1DE /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				89EDDB3361EBA29AD7337CA8 /* GraderGuardTests.swift in Sources */,
+				CCAABC7CFB65A590A636C1F8 /* ProgressEventsTests.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXSourcesBuildPhase section */
 
 /* Begin PBXTargetDependency section */
@@ -567,6 +622,11 @@
 			isa = PBXTargetDependency;
 			target = 81A5E4616E2548D71AADB459 /* LingoKeyboard */;
 			targetProxy = C8D81B7701BDA9792124B8FB /* PBXContainerItemProxy */;
+		};
+		B604F6B9951C2B9C5B4D2162 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = BE47DD1E6B0BAE37A2AB2A9E /* HybridLingo */;
+			targetProxy = 720C371E5A54A8D893247957 /* PBXContainerItemProxy */;
 		};
 		F7409C58A992469AB20318BE /* PBXTargetDependency */ = {
 			isa = PBXTargetDependency;
@@ -645,6 +705,40 @@
 				TEST_TARGET_NAME = HybridLingo;
 			};
 			name = Release;
+		};
+		5475FDC8663357E2E7B9F3AF /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				GENERATE_INFOPLIST_FILE = YES;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@loader_path/Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = com.hybridlingo.HybridLingoTests;
+				SDKROOT = iphoneos;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/HybridLingo.app/HybridLingo";
+			};
+			name = Release;
+		};
+		658DB6E6BA541E3CC02A0E83 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				GENERATE_INFOPLIST_FILE = YES;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@loader_path/Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = com.hybridlingo.HybridLingoTests;
+				SDKROOT = iphoneos;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/HybridLingo.app/HybridLingo";
+			};
+			name = Debug;
 		};
 		7E6B0229FB1DB6AA5117C37F /* Release */ = {
 			isa = XCBuildConfiguration;
@@ -817,6 +911,15 @@
 			buildConfigurations = (
 				982E88A5C990E8E7B73DDA91 /* Debug */,
 				7E6B0229FB1DB6AA5117C37F /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+		4165B2C107579C9E5A240A7F /* Build configuration list for PBXNativeTarget "HybridLingoTests" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				658DB6E6BA541E3CC02A0E83 /* Debug */,
+				5475FDC8663357E2E7B9F3AF /* Release */,
 			);
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Debug;

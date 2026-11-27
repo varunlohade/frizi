@@ -173,7 +173,29 @@ enum QuizGrader {
     language the learner answered in (word order, missing or extra words); do not discuss the other language's word order. \
     Say yes when the learner's answer means the same as the expected answer. \
     Example for "Tengo hambre" answered "I am hungry": yes|Spanish uses "tener" (to have) for hunger, so "tengo hambre" is "I have hunger".
+    Use the grammar of the language in the exercise only. Chinese, Japanese and Korean have no articles (no "a" or "the"): \
+    never ask for an article in them.
     """
+
+    /// Two examples per language, added to the instructions for that language.
+    static let examples: [String: String] = [
+        "es": """
+        Example: build "La película es divertida" for "The movie is fun", answered "La película es divertida": yes|Spanish puts "la" before "película" because it is feminine.
+        Example: build "Voy al parque" for "I'm going to the park", answered "Voy el parque": no|"a" + "el" joins into "al": "Voy al parque".
+        """,
+        "zh": """
+        Example: build "我明天去公园" for "I'll go to the park tomorrow", answered "我 明天 去 公园": yes|Chinese puts the time word 明天 before the verb; nouns like 公园 need no article.
+        Example: build "我喝咖啡" for "I drink coffee", answered "咖啡 我 喝": no|Chinese keeps subject, verb, object order: 我喝咖啡.
+        """,
+        "ja": """
+        Example: build "明日公園に行きます" for "I'll go to the park tomorrow", answered "明日 公園 に 行きます": yes|に marks where you go; Japanese has no articles.
+        Example: build "コーヒーを飲みます" for "I drink coffee", answered "飲みます を コーヒー": no|The verb comes last in Japanese: コーヒーを飲みます.
+        """,
+        "ko": """
+        Example: build "내일 공원에 갈 거예요" for "I'll go to the park tomorrow", answered "내일 공원에 갈 거예요": yes|-에 marks the place you go; Korean has no articles.
+        Example: build "커피를 마셔요" for "I drink coffee", answered "마셔요 커피를": no|The verb comes last in Korean: 커피를 마셔요.
+        """,
+    ]
 
     static func prompt(spanish: String, expected: String, answer: String, language: Language = Language(code: "es"), english: String? = nil) -> String {
         if let english { return "Build the \(language.name) sentence for: \(english)\nExpected \(language.name): \(spanish)\nLearner's answer: \(answer)" }
@@ -192,9 +214,11 @@ enum QuizGrader {
     /// `english` set: a "build" exercise (English to target); `expected` is then the target tiles.
     static func grade(spanish: String, expected: String, answer: String, language: Language = Language(code: "es"), english: String? = nil) async -> Grade {
         let p = prompt(spanish: spanish, expected: expected, answer: answer, language: language, english: english)
-        let fallback = basic(expected: expected, answer: answer)
+        let fallback = basic(expected: expected, answer: answer, language: language)
+        // The same words as expected: right, with no model call (a model once asked for an article in Chinese).
+        if fallback.correct { return Grade(correct: true, why: "That matches the expected answer.", source: .basicCheck) }
         func ask(cloud: Bool, strict: Bool) async throws -> Grade {
-            let ins = strict ? strictInstructions : instructions
+            let ins = (strict ? strictInstructions : instructions) + "\n" + (examples[language.code] ?? "")
             let a = cloud ? try await AIRouter.respondCloud(to: p, instructions: ins) : try await AIRouter.respondOnDevice(to: p, instructions: ins)
             print("FRIZI_GRADE source=\(a.source) model=\(a.modelVersion) strict=\(strict) text=\(a.text)")
             return parse(a.text, source: a.source, fallback: fallback)
@@ -258,8 +282,10 @@ enum QuizGrader {
         s.lowercased().components(separatedBy: CharacterSet.letters.inverted).filter { !$0.isEmpty }.joined(separator: " ")
     }
 
-    static func basic(expected: String, answer: String) -> Grade {
-        let ok = normalized(expected) == normalized(answer)
+    static func basic(expected: String, answer: String, language: Language = Language(code: "es")) -> Grade {
+        // Chinese and Japanese are written without spaces, so tiles joined with spaces still match.
+        let join = { (s: String) in language.usesSpaces ? normalized(s) : normalized(s).replacingOccurrences(of: " ", with: "") }
+        let ok = join(expected) == join(answer)
         return Grade(correct: ok, why: ok ? "That matches the meaning." : "The answer is: \(expected)", source: .basicCheck)
     }
 }

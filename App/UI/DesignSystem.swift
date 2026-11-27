@@ -335,8 +335,11 @@ struct KeyTile: View {
     var compact = false
     var body: some View {
         let shape = RoundedRectangle(cornerRadius: 11, style: .continuous)
+        // A tile never wraps inside a word: one line at its own width ("coffe/e" on Pro Max).
         Text(word)
             .font(FZ.font(compact ? 16 : 17, .semibold))
+            .lineLimit(1)
+            .fixedSize(horizontal: true, vertical: false)
             .foregroundStyle(state == .on ? .white : state == .used ? .clear : FZ.C.ink)
             .padding(.horizontal, compact ? 13 : 18)
             .frame(minHeight: compact ? 40 : height)

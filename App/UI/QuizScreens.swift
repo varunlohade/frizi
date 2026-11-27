@@ -400,7 +400,7 @@ struct StreakScreen: View {
                 Text("day streak!").font(FZ.T.title).foregroundStyle(FZ.C.tangerine).padding(.top, -10)
                 Text("Quiz done. You practised \(plural(practised, "word")).").font(FZ.T.body).foregroundStyle(FZ.C.ink3).multilineTextAlignment(.center)
                     .fixedSize(horizontal: false, vertical: true).padding(.top, 4)
-                WeekRow(doneToday: true, size: 32, popIn: true)
+                WeekRow(doneToday: false, size: 32, popIn: true)  // today's tick comes from the quizDone event, like the numbers
                     .padding(16)
                     .background(FZ.C.frost, in: RoundedRectangle(cornerRadius: 22, style: .continuous))
                     .padding(.top, 24 * k)
