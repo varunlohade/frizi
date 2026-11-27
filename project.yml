@@ -52,6 +52,8 @@ targets:
         CFBundleURLTypes:
           - CFBundleURLName: google-sign-in
             CFBundleURLSchemes: [$(FZ_REVERSED_CLIENT_ID)]
+          - CFBundleURLName: frizi
+            CFBundleURLSchemes: [frizi]
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.hybridlingo.app

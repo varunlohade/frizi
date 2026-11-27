@@ -77,9 +77,9 @@ final class LessonFlowUITests: XCTestCase {
     }
 
     /// Launches the app on the Try-it screen with the cloud test flags.
-    private func launchTryIt(forceNoAI: Bool, failCloud: Bool = false, language: String = "es", extra: [String] = []) -> (XCUIApplication, XCUIElement) {
+    private func launchTryIt(forceNoAI: Bool, failCloud: Bool = false, consent: Bool = true, language: String = "es", extra: [String] = []) -> (XCUIApplication, XCUIElement) {
         let app = XCUIApplication()
-        app.launchArguments = ["-fzScreen", "10", "-fzForceNoAI", forceNoAI ? "1" : "0", "-fzCloudConsent", "1", "-fzEmptyTry",
+        app.launchArguments = ["-fzScreen", "10", "-fzForceNoAI", forceNoAI ? "1" : "0", "-fzCloudConsent", consent ? "1" : "0", "-fzEmptyTry",
                                "-fzFailCloud", failCloud ? "1" : "0", "-fzChipsPerHour", "unlimited", "-fzLanguage", language, "-fzMuteSpeech", "1"] + extra
         if let t = ProcessInfo.processInfo.environment["AppCheckDebugToken"] { app.launchEnvironment["AppCheckDebugToken"] = t }
         app.launch()
@@ -254,6 +254,7 @@ final class LessonFlowUITests: XCTestCase {
         chip.tap()
         let failedText = app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH 'Couldn'")).firstMatch
         XCTAssertTrue(failedText.waitForExistence(timeout: 30), "no calm failure state")
+        XCTAssertEqual(el(app, "lesson.failed.reason").label, "debug: forced failure", "failed card has no reason code")
         Thread.sleep(forTimeInterval: 0.8)
         shot("fail-1-panel")
         let close = el(app, "lesson.close")
@@ -269,6 +270,7 @@ final class LessonFlowUITests: XCTestCase {
         }
         if !el(app, "chip.failed").waitForExistence(timeout: 5) { print("LINGO after-close tree: \(app.debugDescription)") }
         XCTAssertTrue(el(app, "chip.failed").exists, "no retry chip after closing")
+        XCTAssertTrue(el(app, "chip.failed").label.hasSuffix("debug: forced failure"), "failed chip has no reason code")
         Thread.sleep(forTimeInterval: 0.6)
         shot("fail-2-chip")
     }
@@ -337,7 +339,59 @@ final class LessonFlowUITests: XCTestCase {
         typeKeys(app, "I'll be there tomorrow ")
         XCTAssertTrue(el(app, "chip.fullaccess").waitForExistence(timeout: 10), "no Full Access chip")
         XCTAssertFalse(el(app, "chip.teach").exists)
+        XCTAssertFalse(el(app, "chip.failed").exists)
+        Thread.sleep(forTimeInterval: 0.6)
+        shot("access-1-fullaccess-chip")
+        // The chip opens the app's Full Access help through a frizi:// link.
+        el(app, "chip.fullaccess").tap()
+        XCTAssertTrue(app.staticTexts["Allow Full Access"].waitForExistence(timeout: 8), "chip did not open the Full Access help")
+        Thread.sleep(forTimeInterval: 0.8)
+        shot("access-2-fullaccess-help")
         enableKeyboardInSettings(fullAccess: true)
+    }
+
+    /// No Apple Intelligence, Full Access on, no consent yet: the chip asks for consent (never a failure) and
+    /// opens the app's consent screen.
+    func testCloudNeedsConsent() throws {
+        enableKeyboardInSettings()
+        let (app, field) = launchTryIt(forceNoAI: true, consent: false)
+        switchToFrizi(app, field)
+        typeKeys(app, "I'll be there tomorrow ")
+        XCTAssertTrue(el(app, "chip.consent").waitForExistence(timeout: 10), "no consent chip")
+        XCTAssertFalse(el(app, "chip.failed").exists)
+        Thread.sleep(forTimeInterval: 0.6)
+        shot("consent-1-chip")
+        el(app, "chip.consent").tap()
+        let allow = el(app, "consent.allow")
+        XCTAssertTrue(allow.waitForExistence(timeout: 8), "chip did not open the consent screen")
+        Thread.sleep(forTimeInterval: 0.8)
+        shot("consent-2-screen")
+        allow.tap()
+        XCTAssertFalse(allow.waitForExistence(timeout: 2) && allow.isHittable, "consent sheet did not close")
+    }
+
+    /// Layout check for one simulator size and appearance (set by the runner): the keys and the chip bar, then the
+    /// panel open (forced failure, no model call). SHOT_DIR gets one folder per size and mode.
+    func testKeyboardLayoutShots() throws {
+        enableKeyboardInSettings()
+        let (app, field) = launchTryIt(forceNoAI: true, failCloud: true)
+        switchToFrizi(app, field)
+        typeKeys(app, "I'll be there tomorrow ")
+        Thread.sleep(forTimeInterval: 0.5)
+        let p = el(app, "k.0.p"), q = el(app, "k.0.q"), ret = el(app, "return")
+        let screenW = app.windows.firstMatch.frame.width
+        print("LINGO layout screen=\(screenW) q=\(q.frame) p=\(p.frame) return=\(ret.frame)")
+        XCTAssertLessThanOrEqual(p.frame.maxX, screenW, "p key is cut off")
+        XCTAssertLessThanOrEqual(ret.frame.maxX, screenW, "return key is cut off")
+        XCTAssertEqual(q.frame.minX, screenW - p.frame.maxX, accuracy: 1.5, "side insets differ")
+        let chip = el(app, "chip.teach")
+        XCTAssertTrue(chip.waitForExistence(timeout: 10), "no chip")
+        Thread.sleep(forTimeInterval: 0.6)
+        shot("1-keys-and-chip")
+        chip.tap()
+        XCTAssertTrue(el(app, "lesson.failed.reason").waitForExistence(timeout: 15), "no failed panel")
+        Thread.sleep(forTimeInterval: 0.8)
+        shot("2-panel-open")
     }
 
     /// The owner's requirement: it works in any app. Messages is the stock app in the simulator.

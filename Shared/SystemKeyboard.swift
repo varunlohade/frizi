@@ -126,7 +126,9 @@ struct SystemKeysView: View {
     var body: some View {
         GeometryReader { geo in
             let p = model.isDark ? M.dark : M.light
-            let keys = KeyboardGeometry.keys(layout: model.layout, width: geo.size.width, globe: model.host?.needsGlobeKey ?? false)
+            // The input view's own width wins: the keys never lay out wider than the keyboard iOS shows.
+            let width = min(geo.size.width, model.inputWidth ?? geo.size.width)
+            let keys = KeyboardGeometry.keys(layout: model.layout, width: width, globe: model.host?.needsGlobeKey ?? false)
             ZStack(alignment: .topLeading) {
                 ForEach(keys) { key in
                     KeyCapView(key: key, model: model, palette: p,

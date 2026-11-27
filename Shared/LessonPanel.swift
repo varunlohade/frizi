@@ -22,7 +22,7 @@ struct LessonPanel: View {
                     .transition(.asymmetric(insertion: .move(edge: .trailing).combined(with: .opacity),
                                             removal: .move(edge: .leading).combined(with: .opacity)))
                 } else if flow.failed {
-                    FailedCard(close: close)
+                    FailedCard(reason: flow.failReason, close: close)
                 } else {
                     ThinkingView(failed: false)
                 }
@@ -36,7 +36,6 @@ struct LessonPanel: View {
                     .transition(.move(edge: .bottom))
             }
         }
-        .background(Theme.Color.cream)
         .clipped()
     }
 
@@ -302,6 +301,7 @@ struct ResultBar: View {
 
 /// The lesson could not be made (N8): one compact card in the middle, not a big empty panel.
 struct FailedCard: View {
+    let reason: String
     let close: () -> Void
     var body: some View {
         VStack(spacing: 14) {
@@ -311,6 +311,9 @@ struct FailedCard: View {
                     Text("Couldn't make this lesson").font(Theme.Font.rounded(17, .heavy)).foregroundStyle(Theme.Color.ink)
                     Text("Close, then tap the chip to try again.").font(Theme.Font.rounded(14, .medium)).foregroundStyle(Theme.Color.ink2)
                         .fixedSize(horizontal: false, vertical: true)
+                    Text(reason.isEmpty ? "unknown" : reason).font(.system(size: 12, weight: .medium)).foregroundStyle(.gray)
+                        .lineLimit(1).minimumScaleFactor(0.7)
+                        .accessibilityIdentifier("lesson.failed.reason")
                 }
                 Spacer(minLength: 0)
             }

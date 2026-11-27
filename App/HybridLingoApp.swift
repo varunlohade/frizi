@@ -6,6 +6,8 @@ struct HybridLingoApp: App {
     @StateObject private var app = AppState()
     @StateObject private var account = AccountStore()
     @Environment(\.scenePhase) private var phase
+    /// A frizi:// link from the keyboard's chip: "consent" or "fullaccess".
+    @State private var keyboardLink: KeyboardLink?
 
     init() {
         FirebaseSetup.start()
@@ -50,7 +52,16 @@ struct HybridLingoApp: App {
             }
             .environmentObject(app)
             .environmentObject(account)
-            .onOpenURL { GIDSignIn.sharedInstance.handle($0) }
+            .onOpenURL { url in
+                if url.scheme == "frizi" { keyboardLink = KeyboardLink(rawValue: url.host() ?? ""); return }
+                GIDSignIn.sharedInstance.handle(url)
+            }
+            .sheet(item: $keyboardLink) { link in
+                switch link {
+                case .consent: CloudConsentScreen { keyboardLink = nil }
+                case .fullaccess: KeyboardFullAccessScreen { keyboardLink = nil }
+                }
+            }
             // The keyboard writes words and events while the app is away: read them again, then sync the deck.
             .onChange(of: phase) { _, p in
                 guard p == .active else { return }
@@ -66,6 +77,12 @@ struct HybridLingoApp: App {
             .preferredColorScheme(isWelcome ? .dark : .light)
         }
     }
+}
+
+/// The screens the keyboard's chip can open in the app.
+enum KeyboardLink: String, Identifiable {
+    case consent, fullaccess
+    var id: String { rawValue }
 }
 
 /// Debug hook for screenshots and UI tests: `-fzScreen <number>` opens one design screen (01-19).

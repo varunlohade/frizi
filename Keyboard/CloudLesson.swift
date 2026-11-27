@@ -82,6 +82,7 @@ enum FirebaseLesson {
         if !onDevice && SharedFlags.debugFailCloud { throw CloudLessonError.debugForcedFailure }
         #endif
         try configure()
+        if !onDevice { try await checkAppCheck() }
         let t0 = Date()
         let before = physFootprintMB()
         let ai = FirebaseAI.firebaseAI(backend: .googleAI())
@@ -119,7 +120,29 @@ enum FirebaseLesson {
         return lesson
     }
 
-    enum CloudLessonError: Error { case notConfigured, unreadable, debugForcedFailure }
+    /// Gets the App Check token first, so a DeviceCheck or App Check failure shows its own code. Without this the
+    /// SDK sends a placeholder token and the failure looks like a Gemini error. The token is cached for the real call.
+    private static func checkAppCheck() async throws {
+        do {
+            _ = try await AppCheck.appCheck().token(forcingRefresh: false)
+        } catch {
+            let ns = error as NSError
+            lingoLog.error("LINGO App Check token failed domain=\(ns.domain, privacy: .public) code=\(ns.code, privacy: .public) error=\(String(describing: error), privacy: .public)")
+            throw CloudLessonError.appCheck(ns.code)
+        }
+    }
+
+    enum CloudLessonError: ReasonCoded {
+        case notConfigured, unreadable, debugForcedFailure, appCheck(Int)
+        var reasonCode: String {
+            switch self {
+            case .notConfigured: "Firebase not set up"
+            case .unreadable: "Gemini reply unreadable"
+            case .debugForcedFailure: "debug: forced failure"
+            case .appCheck(let code): "App Check failed: \(code)"
+            }
+        }
+    }
 }
 
 /// The keyboard's first on-device engine: Apple Intelligence through Firebase AI Logic's SystemLanguageModel.

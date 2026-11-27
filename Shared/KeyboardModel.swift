@@ -24,6 +24,9 @@ protocol TextHost: AnyObject {
 
 enum ShiftState { case off, once, locked }
 
+/// An error that knows its own short reason code for the failed chip and card.
+protocol ReasonCoded: Error { var reasonCode: String { get } }
+
 /// The lesson for the sentence being typed.
 enum LessonState: Equatable {
     case none
@@ -90,6 +93,12 @@ final class KeyboardModel: ObservableObject {
     var worthLesson: ((String) async throws -> Bool)?
     var hasFullAccess: () -> Bool = { false }
     var cloudConsent: () -> Bool = { SharedFlags.cloudConsent }
+    /// Set by the keyboard extension: opens a frizi:// link in the app (consent or Full Access help).
+    var openApp: ((URL) -> Void)?
+    /// The input view's width inside its safe area, from the keyboard extension's layout pass. Nil in the app preview.
+    @Published var inputWidth: CGFloat?
+    /// Why the last lesson failed, as one short code for the grey line under the failure text.
+    private(set) var failReason = ""
 
     func display(_ c: String) -> String { shift == .off ? c : c.uppercased() }
 
@@ -274,10 +283,11 @@ final class KeyboardModel: ObservableObject {
     private func onDeviceFailed(_ s: String, cause: String, error: String) {
         Self.onDeviceFailed = true
         let next = cloudState(s)
+        if case .needsFullAccess = next, let f = flow, f.english == s { f.failReason = "no Full Access" }
+        if case .needsConsent = next, let f = flow, f.english == s { f.failReason = "cloud consent not given" }
         lingoLog.error("LINGO on-device lesson failed cause=\(cause, privacy: .public); switching to cloud path, state=\(String(describing: next), privacy: .public) error=\(error, privacy: .public)")
         if case .unavailable = next {
-            lesson = .failed(s)
-            if let f = flow, f.english == s { f.failed = true }
+            fail(s, "on-device unavailable")
             return
         }
         lesson = next
@@ -293,36 +303,69 @@ final class KeyboardModel: ObservableObject {
         return .tapToTeach(s)
     }
 
+    static let cloudTimeout: Duration = .seconds(25)
+
     /// The tapped sentence, and only it, goes to Gemini.
     private func startCloud(_ s: String) {
-        guard let cloudLesson, host?.allowsLesson != false, hasFullAccess(), cloudConsent() else { return }
+        guard let cloudLesson, host?.allowsLesson != false else { return }
+        guard hasFullAccess() else { fail(s, "no Full Access"); return }
+        guard cloudConsent() else { fail(s, "cloud consent not given"); return }
         generation?.cancel()
         lesson = .generating(s)
         lingoLog.notice("LINGO cloud lesson requested after tap, words=\(Self.wordCount(s), privacy: .public)")
         generation = Task { [weak self] in
             do {
-                let l = try await cloudLesson(s)
+                let l = try await Self.withTimeout(Self.cloudTimeout) { try await cloudLesson(s) }
                 guard !Task.isCancelled else { return }
                 self?.lessonArrived(l)
             } catch {
                 guard !Task.isCancelled else { return }
                 lingoLog.error("LINGO cloud lesson failed cause=\(Self.failureCause(error), privacy: .public) error=\(String(describing: error), privacy: .public)")
-                self?.lesson = .failed(s)
-                if let f = self?.flow, f.english == s { f.failed = true }
+                self?.fail(s, Self.failureCause(error))
             }
         }
     }
 
-    /// A short cause for the log: which part failed, in plain words.
+    /// The failed state, always with its reason code.
+    private func fail(_ s: String, _ reason: String) {
+        failReason = reason
+        lesson = .failed(s)
+        if let f = flow, f.english == s { f.failReason = reason; f.failed = true }
+    }
+
+    struct TimeoutError: ReasonCoded { var reasonCode: String { "timeout" } }
+
+    static func withTimeout<T: Sendable>(_ limit: Duration, _ work: @escaping @Sendable () async throws -> T) async throws -> T {
+        try await withThrowingTaskGroup(of: T.self) { g in
+            g.addTask { try await work() }
+            g.addTask { try await Task.sleep(for: limit); throw TimeoutError() }
+            defer { g.cancelAll() }
+            return try await g.next()!
+        }
+    }
+
+    /// One short reason code per failure, shown in grey under the failure text and written to the log.
     static func failureCause(_ error: Error) -> String {
+        if let r = error as? ReasonCoded { return r.reasonCode }
+        if let u = error as? URLError { return urlReason(u.code.rawValue) }
         let text = String(describing: error)
-        if let u = error as? URLError { return u.code == .notConnectedToInternet ? "offline" : "network \(u.code.rawValue)" }
-        if text.contains("ModelManagerError") { return "on-device model not usable in the keyboard (ModelManagerError)" }
-        if text.contains("FoundationModels") { return "on-device model error" }
-        if let r = text.range(of: "httpResponseCode: ") { return "cloud HTTP " + text[r.upperBound...].prefix { $0.isNumber } }
-        if text.contains("unreadable") { return "cloud reply unreadable" }
-        if text.contains("Timeout") || text.contains("timed out") { return "timeout" }
-        return String(text.prefix(80))
+        if let r = text.range(of: "NSURLErrorDomain Code=") ?? text.range(of: "NSURLErrorDomain, code: ") {
+            return urlReason(Int(text[r.upperBound...].prefix { $0 == "-" || $0.isNumber }) ?? 0)
+        }
+        if let r = text.range(of: "httpResponseCode: ") { return "Gemini error " + text[r.upperBound...].prefix { $0.isNumber } }
+        if text.contains("ModelManagerError") || text.contains("FoundationModels") || text.contains("GenerationError") { return "on-device unavailable" }
+        if text.contains("GenerateContentError") { return "Gemini error: " + text.prefix(40) }
+        let ns = error as NSError
+        return "error \(ns.domain.split(separator: ".").last ?? "") \(ns.code)"
+    }
+
+    private static func urlReason(_ code: Int) -> String {
+        switch code {
+        case URLError.notConnectedToInternet.rawValue, URLError.networkConnectionLost.rawValue, URLError.dataNotAllowed.rawValue,
+             URLError.internationalRoamingOff.rawValue, URLError.cannotFindHost.rawValue: "network offline"
+        case URLError.timedOut.rawValue: "timeout"
+        default: "network error \(code)"
+        }
     }
 
     private func lessonArrived(_ l: Lesson) {
@@ -347,7 +390,15 @@ final class KeyboardModel: ObservableObject {
         let s = sentence
         let cloud = !onDeviceUsable
         switch lesson {
-        case .unavailable, .none, .needsFullAccess, .needsConsent: return
+        case .unavailable, .none: return
+        case .needsFullAccess:
+            lingoLog.notice("LINGO chip: opening the app for Full Access help")
+            openApp?(URL(string: "frizi://fullaccess")!)
+            return
+        case .needsConsent:
+            lingoLog.notice("LINGO chip: opening the app for cloud consent")
+            openApp?(URL(string: "frizi://consent")!)
+            return
         case .failed: if cloud { startCloud(s) } else { prefetch(s); return }
         case .tapToTeach: startCloud(s)
         case .ready(let l) where l.english == s && !l.lineChecked:
@@ -359,6 +410,7 @@ final class KeyboardModel: ObservableObject {
         }
         let f = LessonFlow(english: s, tailLength: tailLength)
         if case .ready(let l) = lesson, l.english == s { f.lesson = l }
+        if case .failed(let t) = lesson, t == s { f.failReason = failReason; f.failed = true }
         if case .generating(let t) = lesson, t != s { prefetch(s) }
         f.onFinish = { [weak self] spanish in self?.finish(f, spanish: spanish) }
         withAnimation(Theme.Motion.panel) { flow = f }
@@ -621,6 +673,8 @@ final class LessonFlow: ObservableObject, Identifiable {
     let tailLength: Int
     @Published var lesson: Lesson?
     @Published var failed = false
+    /// Short reason code for the failed card.
+    @Published var failReason = ""
     @Published var card = 0
     @Published var mood: MascotMood = .idle
     @Published var result: Result?
@@ -670,14 +724,14 @@ final class LessonFlow: ObservableObject, Identifiable {
     }
 
     private func right(_ tip: String) {
-        haptic.notificationOccurred(.success)
+        if SharedFlags.keyHaptics { haptic.notificationOccurred(.success) }
         sparkles += 1
         mood = .cheer
         withAnimation(Theme.Motion.bar.delay(0.25)) { result = .right(tip) }
     }
 
     private func wrong() {
-        haptic.notificationOccurred(.error)
+        if SharedFlags.keyHaptics { haptic.notificationOccurred(.error) }
         withAnimation(.linear(duration: 0.45)) { shakes += 1 }
         mood = .sulk
         Task { @MainActor in

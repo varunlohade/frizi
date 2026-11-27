@@ -24,6 +24,12 @@ enum SharedFlags {
         set { defaults?.set(newValue, forKey: "fz.debugForceNoAI") }
     }
 
+    /// Key press and lesson right/wrong haptics. Off by default: a keyboard cannot read the iOS Haptic setting.
+    static var keyHaptics: Bool {
+        get { defaults?.bool(forKey: "fz.keyHaptics") ?? false }
+        set { defaults?.set(newValue, forKey: "fz.keyHaptics") }
+    }
+
     /// Tests: log and show speech requests, never play audio.
     static var muteSpeech: Bool {
         get { defaults?.bool(forKey: "fz.muteSpeech") ?? false }

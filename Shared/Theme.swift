@@ -41,7 +41,7 @@ enum Theme {
 
         static let sideInset: CGFloat = 6.5
         static let keyGap: CGFloat = 6
-        static let barHeight: CGFloat = 51.33
+        static let barHeight: CGFloat = 44
         static let cornerRadius: CGFloat = 8.5
 
         struct Sizes {

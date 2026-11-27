@@ -21,6 +21,7 @@ final class SystemHaptics: KeyHaptics {
     func prepare() { light.prepare(); medium.prepare() }
 
     func tap(_ strength: HapticStrength) {
+        guard SharedFlags.keyHaptics else { return }
         let g = strength == .light ? light : medium
         g.impactOccurred()
         g.prepare()

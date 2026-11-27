@@ -9,7 +9,6 @@ struct KeyboardView: View {
     @State private var shown: LessonFlow?
 
     var body: some View {
-        let p = model.isDark ? M.dark : M.light
         let open = model.flow != nil
         ZStack(alignment: .top) {
             ZStack(alignment: .top) {
@@ -35,7 +34,7 @@ struct KeyboardView: View {
             DispatchQueue.main.asyncAfter(deadline: .now() + 0.6) { if model.flow == nil { shown = nil } }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
-        .background(p.bed)
+        // No bed of our own: iOS 26 draws the rounded keyboard container behind us, as for Apple's keyboard.
         .environment(\.colorScheme, model.isDark ? .dark : .light)
     }
 
@@ -78,17 +77,25 @@ struct KeyboardView: View {
             } else {
                 MascotGlyph(thinking: thinking)
             }
-            Text(title)
-                .font(Theme.Font.rounded(16))
-                .foregroundStyle(quiet ? iceInk : .white)
-                .lineLimit(1).minimumScaleFactor(0.8)
+            VStack(alignment: .leading, spacing: 0) {
+                Text(title)
+                    .font(Theme.Font.rounded(failed ? 14 : 16))
+                    .foregroundStyle(quiet ? iceInk : .white)
+                    .lineLimit(1).minimumScaleFactor(0.8)
+                if failed {
+                    Text(model.failReason)
+                        .font(.system(size: 11, weight: .medium)).foregroundStyle(.gray)
+                        .lineLimit(1).minimumScaleFactor(0.7)
+                        .accessibilityIdentifier("chip.reason")
+                }
+            }
         }
         .padding(.leading, 4).padding(.trailing, 6).frame(height: 42)
         .contentShape(Capsule())
         .onTapGesture(perform: model.tapChip)
         .accessibilityElement(children: .ignore)
         .accessibilityAction { model.tapChip() }
-        .accessibilityLabel(title)
+        .accessibilityLabel(failed ? "\(title). \(model.failReason)" : title)
         .accessibilityAddTraits(.isButton)
         .accessibilityIdentifier(model.lesson == .needsFullAccess ? "chip.fullaccess" : model.lesson == .needsConsent ? "chip.consent"
                                  : blockedTitle != nil ? "chip.unavailable" : failed ? "chip.failed" : "chip.teach")

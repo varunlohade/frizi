@@ -24,6 +24,7 @@ final class KeyboardViewController: UIInputViewController, TextHost {
         lingoLog.notice("LINGO keyboard viewDidLoad available=\(LessonGenerator.isAvailable, privacy: .public) availability=\(String(describing: SystemLanguageModel.default.availability), privacy: .public) directFM=\(SharedFlags.debugKeyboardDirectFM, privacy: .public) memMB=\(physFootprintMB(), privacy: .public)")
         model.host = self
         model.hasFullAccess = { [weak self] in self?.hasFullAccess ?? false }
+        model.openApp = { [weak self] in self?.openApp($0) }
         model.cloudLesson = { try await FirebaseLesson.generate($0, onDevice: false) }
         // On-device chain: Firebase's SystemLanguageModel, then FoundationModels directly; the cloud comes after (tap-only).
         // Debug "-fzKeyboardDirectFM 1" forces FoundationModels directly.
@@ -37,6 +38,9 @@ final class KeyboardViewController: UIInputViewController, TextHost {
         let hosting = UIHostingController(rootView: KeyboardView(model: model))
         hosting.view.translatesAutoresizingMaskIntoConstraints = false
         hosting.view.backgroundColor = .clear
+        // SwiftUI's ideal width must never push the self-sizing input view wider than the screen.
+        hosting.view.setContentHuggingPriority(.defaultLow, for: .horizontal)
+        hosting.view.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
         let height = hosting.view.heightAnchor.constraint(equalToConstant: Theme.SystemKeyboard.height)
         addChild(hosting)
         view.addSubview(hosting.view)
@@ -71,6 +75,15 @@ final class KeyboardViewController: UIInputViewController, TextHost {
         registerForTraitChanges([UITraitUserInterfaceStyle.self]) { (vc: KeyboardViewController, _) in vc.updateAppearance() }
     }
 
+    override func viewDidLayoutSubviews() {
+        super.viewDidLayoutSubviews()
+        let w = view.bounds.width - view.safeAreaInsets.left - view.safeAreaInsets.right
+        if w > 0, model.inputWidth != w {
+            lingoLog.notice("LINGO keyboard width=\(w, privacy: .public) bounds=\(self.view.bounds.width, privacy: .public) screen=\(self.view.window?.windowScene?.screen.bounds.width ?? 0, privacy: .public)")
+            model.inputWidth = w
+        }
+    }
+
     override func viewWillAppear(_ animated: Bool) {
         super.viewWillAppear(animated)
         updateAppearance()
@@ -81,6 +94,23 @@ final class KeyboardViewController: UIInputViewController, TextHost {
         super.textDidChange(textInput)
         updateAppearance()
         model.textChanged()
+    }
+
+    /// Keyboards have no openURL: walk the responder chain to the host's UIApplication and call its
+    /// open(_:options:completionHandler:) by selector (the Swift method is marked unavailable in extensions).
+    private func openApp(_ url: URL) {
+        let sel = NSSelectorFromString("openURL:options:completionHandler:")
+        var r: UIResponder? = self
+        while let x = r {
+            if x is UIApplication, x.responds(to: sel) {
+                typealias Open = @convention(c) (AnyObject, Selector, NSURL, NSDictionary, (@convention(block) (Bool) -> Void)?) -> Void
+                let open = unsafeBitCast(x.method(for: sel), to: Open.self)
+                open(x, sel, url as NSURL, NSDictionary(), { ok in lingoLog.notice("LINGO openApp \(url.absoluteString, privacy: .public) ok=\(ok, privacy: .public)") })
+                return
+            }
+            r = x.next
+        }
+        lingoLog.error("LINGO openApp: no UIApplication in the responder chain")
     }
 
     private func updateAppearance() {

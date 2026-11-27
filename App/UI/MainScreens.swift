@@ -602,6 +602,7 @@ struct ProfileScreen: View {
     @EnvironmentObject var account: AccountStore
     @State private var keyboardOn = KeyboardStatus.isAdded
     @State private var chipsPerHour = SharedFlags.chipsPerHour
+    @State private var keyHaptics = SharedFlags.keyHaptics
     @State private var accent = SharedFlags.spanishAccent
     /// One-time tip: only default-quality voices are installed for the language.
     @State private var voiceTip = !UserDefaults.standard.bool(forKey: "fz.voiceTipSeen")
@@ -710,6 +711,10 @@ struct ProfileScreen: View {
                                 }
                             }
                             .accessibilityIdentifier("profile.chips"))
+                        }
+                        GroupRow(icon: "keyboard", tint: FZ.C.ice, label: "Key haptics") {
+                            AnyView(Toggle("", isOn: Binding(get: { keyHaptics }, set: { keyHaptics = $0; SharedFlags.keyHaptics = $0 }))
+                                .labelsHidden().tint(FZ.C.cobalt).accessibilityIdentifier("profile.haptics"))
                         }
                         GroupRow(icon: "phone", tint: FZ.C.ice, label: "On-device first") {
                             AnyView(Toggle("", isOn: $app.onDeviceFirst).labelsHidden().tint(FZ.C.cobalt))
