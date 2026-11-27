@@ -83,7 +83,7 @@ struct HomeScreen: View {
                     HStack(spacing: 10) {
                         Button { open(.progress) } label: { statChip("flame", "tang", "\(app.streak)", FZ.C.tangerine, FZ.C.tangerineTint) }
                             .accessibilityIdentifier("home.streak")
-                        statChip("gem", "", "\(app.weekXP)", FZ.C.cobalt, FZ.C.ice)
+                        statChip("gem", "", "\(app.snapshot.totalXP)", FZ.C.cobalt, FZ.C.ice)
                         Spacer()
                         Button { open(.profile) } label: {
                             // Big enough that Tilde's hand (lower right of the art) stays outside the circle.
@@ -101,7 +101,7 @@ struct HomeScreen: View {
                             .accessibilityIdentifier("home.demo")
                     }
                     QuizHeroCard(words: plan?.words.count ?? min(3, app.words.count), goal: app.goalMinutes, done: app.quizDoneToday,
-                                 difficulty: plan?.difficulty, start: startQuiz).padding(.top, 16)
+                                 earnedXP: app.snapshot.lastQuiz?.xp, difficulty: plan?.difficulty, start: startQuiz).padding(.top, 16)
                     // SE: the design order with a compact goal card, so the streak row is on the first screen (N12).
                     // Standard: the deck comes before the goal card, so the first word card is fully visible above
                     // the prompt bar without scrolling.
@@ -179,6 +179,8 @@ struct QuizHeroCard: View {
     let words: Int
     let goal: Int
     let done: Bool
+    /// After today's quiz: the XP it really earned (the streak screen shows the same number).
+    var earnedXP: Int? = nil
     var difficulty: String? = nil
     let start: () -> Void
     @Environment(\.dynamicTypeSize) private var typeSize
@@ -209,7 +211,7 @@ struct QuizHeroCard: View {
                 Text(words == 0 ? "Save your first words" : "\(plural(words, "word")) from your deck").font(FZ.T.title).foregroundStyle(.white)
                     .frame(maxWidth: typeSize.isAccessibilitySize ? .infinity : 210, alignment: .leading).fixedSize(horizontal: false, vertical: true).padding(.top, 4)
                 HStack(spacing: 8) {
-                    pill("\(goal) min"); pill("+\(10 + 5 * words) XP")
+                    pill("\(goal) min"); pill(done ? "+\(earnedXP ?? 0) XP earned" : "+\(XPRule.quizDone + XPRule.rightAnswer * words) XP")
                 }
                 .padding(.top, 12)
                 Button(done ? "Practise again" : "Start quiz", action: start)
@@ -524,10 +526,12 @@ struct ProgressScreen: View {
                     .padding(.top, 18)
                     Text("At a glance").font(FZ.font(14, .bold)).foregroundStyle(FZ.C.ink3).padding(.top, 26).padding(.leading, 6).padding(.bottom, 8)
                     VStack(spacing: 0) {
-                        GroupRow(icon: "flame", variant: "tang", tint: FZ.C.tangerineTint, label: "Streak", value: plural(app.streak, "day"))
-                        GroupRow(icon: "trophy", tint: FZ.C.ice, label: "Best streak", value: plural(app.stats.bestStreak, "day"))
-                        GroupRow(icon: "cards", tint: FZ.C.ice, label: "Words saved", value: "\(app.words.count)", chevron: true)
+                        GroupRow(icon: "flame", variant: "tang", tint: FZ.C.tangerineTint, label: "Streak", value: plural(app.snapshot.streak, "day"))
+                        GroupRow(icon: "trophy", tint: FZ.C.ice, label: "Best streak", value: plural(app.snapshot.bestStreak, "day"))
+                        GroupRow(icon: "cards", tint: FZ.C.ice, label: "Words saved", value: "\(app.snapshot.words)", chevron: true)
                         GroupRow(icon: "star", tint: FZ.C.ice, label: "Known", value: "\(app.words.filter { $0.strength >= 4 }.count)", chevron: true)
+                        GroupRow(icon: "gem", tint: FZ.C.ice, label: "Total XP", value: "\(app.snapshot.totalXP)")
+                        GroupRow(icon: "target", tint: FZ.C.ice, label: "Last quiz accuracy", value: app.snapshot.accuracy.map { "\($0)%" } ?? "No quiz yet")
                         GroupRow(icon: "clock", variant: "tang", tint: FZ.C.tangerineTint, label: "Time this week", value: "\(app.stats.minutesThisWeek) min", last: true)
                     }
                     .padding(.horizontal, 16)
@@ -620,11 +624,11 @@ struct ProfileScreen: View {
                     Text(account.displayName).fzTitle().padding(.top, 10)
                     Text("Learning \(Language.current.name) since \((app.stats.firstDay ?? Date()).formatted(.dateTime.month(.wide)))").font(FZ.T.body).foregroundStyle(FZ.C.ink3)
                     HStack(spacing: 0) {
-                        stat("flame", "tang", "\(app.streak)", "Day streak")
+                        stat("flame", "tang", "\(app.snapshot.streak)", "Day streak")
                         Divider().frame(height: 44)
-                        stat("cards", "", "\(app.words.count)", "Words")
+                        stat("cards", "", "\(app.snapshot.words)", "Words")
                         Divider().frame(height: 44)
-                        stat("gem", "", "\(app.totalXP)", "Total XP")
+                        stat("gem", "", "\(app.snapshot.totalXP)", "Total XP")
                     }
                     .padding(.vertical, 14)
                     .background(.white, in: RoundedRectangle(cornerRadius: 22, style: .continuous))

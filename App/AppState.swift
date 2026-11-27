@@ -71,14 +71,13 @@ final class AppState: ObservableObject {
     func reloadDeck() { reload() }
 
     var stats: ProgressStats { ProgressStats(events: events) }
+    /// The one source of the numbers every screen shows.
+    var snapshot: StatsSnapshot { stats.snapshot(words: words.count) }
 
     /// The deck in the chosen language (the store keeps every language).
     var words: [SavedWord] { deck.filter { ($0.lang ?? "es") == language.code } }
     var quizDoneToday: Bool { stats.quizDoneToday }
     var streak: Int { stats.streak }
-    var totalXP: Int { stats.totalXP }
-    var weekXP: Int { stats.xpThisWeek }
-    var xpToday: Int { stats.xp(on: Date()) }
 
     func record(_ e: ProgressEvent) {
         ProgressStore.append(e)
@@ -87,15 +86,15 @@ final class AppState: ObservableObject {
 
     /// One answer: an event, and the word's strength moves up or down.
     func recordAnswer(word: String?, correct: Bool, given: String? = nil) {
-        record(ProgressEvent(kind: .answer, date: Date(), word: word, correct: correct, xp: correct ? 5 : 0, answer: given))
+        record(ProgressEvent(kind: .answer, date: Date(), word: word, correct: correct, xp: correct ? XPRule.rightAnswer : 0, answer: given))
         if let word {
             DeckStore.update(word) { w in w.strength = max(1, min(4, w.strength + (correct ? 1 : -1))) }
             deck = DeckStore.load()
         }
     }
 
-    func finishQuiz(xp: Int, seconds: Int) {
-        record(ProgressEvent(kind: .quizDone, date: Date(), xp: xp, seconds: seconds))
+    func finishQuiz(seconds: Int) {
+        record(ProgressEvent(kind: .quizDone, date: Date(), xp: XPRule.quizDone, seconds: seconds))
     }
 
     func startDemo() {

@@ -34,6 +34,23 @@ enum ProgressStore {
     }
 }
 
+/// XP rules, in one place: the app writes these into the event log, and every screen reads the totals back.
+enum XPRule {
+    static let rightAnswer = 5
+    static let quizDone = 10
+}
+
+/// The numbers Streak, Home, Progress, Profile and the quiz show, from one event log and one deck.
+struct StatsSnapshot: Equatable {
+    var streak = 0
+    var bestStreak = 0
+    var totalXP = 0
+    var words = 0
+    /// Percent right in the last finished quiz; nil before the first quiz.
+    var accuracy: Int?
+    var lastQuiz: ProgressStats.QuizSummary?
+}
+
 /// Numbers for the screens, from the event log.
 struct ProgressStats {
     let events: [ProgressEvent]
@@ -96,6 +113,12 @@ struct ProgressStats {
     }
 
     var firstDay: Date? { events.map(\.date).min() }
+
+    func snapshot(words: Int) -> StatsSnapshot {
+        let quiz = lastQuiz
+        return StatsSnapshot(streak: streak, bestStreak: bestStreak, totalXP: totalXP, words: words,
+                             accuracy: quiz.map { Int(($0.accuracy * 100).rounded()) }, lastQuiz: quiz)
+    }
 
     /// One finished quiz, from the events: the streak screen shows only these numbers.
     struct QuizSummary: Equatable {

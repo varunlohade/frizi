@@ -74,24 +74,22 @@ final class FinalPassUITests: XCTestCase {
         shot("real-\(code)-tutor-log")
     }
 
-    /// A whole quiz on the demo deck (graded on-device), then the streak screen, Home, Progress and Profile.
+    /// A whole quiz on the demo deck (graded on-device), right answers, then the streak screen, Home, Progress and Profile.
     func testQuizStreakNumbers() throws {
-        var app = launch(["-fzScreen", "14", "-forceOnDevice", "-fzLanguage", "es"])
+        var app = launch(["-fzScreen", "14", "-forceOnDevice", "-fzLanguage", "es", "-fzAutoRight"])
         let demo = el(app, "deck.trydemo")
         if demo.waitForExistence(timeout: 3) { for _ in 0..<4 where !demo.isHittable { app.swipeUp() }; demo.tap(); app.swipeDown() }
         XCTAssertTrue(el(app, "home.startquiz").waitForExistence(timeout: 10))
         el(app, "home.startquiz").tap()
         let check = el(app, "quiz.check")
         XCTAssertTrue(check.waitForExistence(timeout: 180), "no quiz")
-        let keys = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'key.'"))
         for _ in 0..<8 {
             if el(app, "streak.continue").exists { break }
             guard check.waitForExistence(timeout: 60) else { break }
-            keys.element(boundBy: 0).tap()
             check.tap()
             let cont = el(app, "grade.continue")
             XCTAssertTrue(cont.waitForExistence(timeout: 120), "no grade")
-            _ = el(app, "grade.tutor").waitForExistence(timeout: 60)
+            if !el(app, "grade.check").exists { _ = el(app, "grade.tutor").waitForExistence(timeout: 60) }
             if cont.exists { cont.tap() }
         }
         XCTAssertTrue(el(app, "streak.continue").waitForExistence(timeout: 30), "no streak screen")
@@ -107,6 +105,49 @@ final class FinalPassUITests: XCTestCase {
             Thread.sleep(forTimeInterval: 1.8)
             shot(name)
             app.terminate()
+        }
+    }
+
+    /// Proof shots for the night fixes. The deck holds one long saved phrase per language (seeded by the runner).
+    /// Long ja and zh prompts (tray, Stuck? and Check in view), then each graded with right answers; screen 10 with
+    /// the keyboard open. FZ_GLANCE=1 also shoots Progress scrolled to "At a glance".
+    func testProofShots() throws {
+        let langs = (ProcessInfo.processInfo.environment["FZ_LANGS"] ?? "ja,zh").split(separator: ",").map(String.init)
+        for code in langs {
+            var app = launch(["-fzScreen", "15", "-fzLanguage", code, "-forceOnDevice"])
+            XCTAssertTrue(el(app, "quiz.check").waitForExistence(timeout: 600), "\(code): no quiz")
+            Thread.sleep(forTimeInterval: 1)
+            XCTAssertTrue(el(app, "quiz.stuck").isHittable, "\(code): Stuck? not in view")
+            shot("quiz-\(code)")
+            app.terminate()
+            app = launch(["-fzScreen", "15", "-fzLanguage", code, "-forceOnDevice", "-fzAutoRight"])
+            let check = el(app, "quiz.check")
+            XCTAssertTrue(check.waitForExistence(timeout: 600), "\(code): no quiz")
+            check.tap()
+            XCTAssertTrue(el(app, "grade.continue").waitForExistence(timeout: 300), "\(code): no grade")
+            Thread.sleep(forTimeInterval: 1.5)
+            XCTAssertTrue(el(app, "grade.check").exists, "\(code): right answer graded wrong")
+            print("LINGO \(code) grade: \(el(app, "grade.why").label)")
+            shot("quiz-\(code)-graded")
+            app.terminate()
+        }
+        let app = launch(["-fzScreen", "10", "-fzEmptyTry", "-fzLanguage", "es"])
+        let field = el(app, "tryit.field")
+        XCTAssertTrue(field.waitForExistence(timeout: 10))
+        // The field may already have focus; a second tap would open the Paste menu over the hint.
+        if !app.keyboards.firstMatch.waitForExistence(timeout: 2) { field.tap() }
+        // iOS shows a one-time "slide to type" tip over the keyboard; close it first.
+        let tip = app.buttons["Continue"]
+        if tip.waitForExistence(timeout: 3) { tip.tap() }
+        Thread.sleep(forTimeInterval: 1.5)
+        shot("screen-10-keyboard")
+        app.terminate()
+        if ProcessInfo.processInfo.environment["FZ_GLANCE"] == "1" {
+            let p = launch(["-fzScreen", "18", "-fzLanguage", "es"])
+            Thread.sleep(forTimeInterval: 1.8)
+            p.swipeUp()
+            Thread.sleep(forTimeInterval: 1)
+            shot("progress-after-quiz-glance")
         }
     }
 

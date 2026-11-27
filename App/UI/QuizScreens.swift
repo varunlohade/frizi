@@ -40,7 +40,7 @@ struct QuizFlow: View {
         Group {
             if finished {
                 // The streak, the week row and the numbers all come from the same events (finishQuiz just wrote them).
-                StreakScreen(streak: app.streak, quiz: app.stats.lastQuiz ?? .init(), done: close)
+                StreakScreen(stats: app.snapshot, done: close)
             } else if !loaded {
                 QuizWaiting(text: planning ? "Tilde is planning today's quiz…" : "Making today's quiz from your words…", close: close)
             } else if questions.isEmpty {
@@ -58,6 +58,7 @@ struct QuizFlow: View {
             started = Date()
             loaded = true
             if ProcessInfo.processInfo.arguments.contains("-fzQuizPicked"), !questions.isEmpty { picked = [0, 1].filter { $0 < q.keys.count } }
+            autoRight()
             if ProcessInfo.processInfo.arguments.contains("-fzAutoCheck"), !questions.isEmpty {
                 picked = q.answerTiles.compactMap { w in q.keys.firstIndex(of: w) }
                 check()
@@ -73,9 +74,9 @@ struct QuizFlow: View {
                 HStack(spacing: 10) {
                     Text(q.isBuild ? "Say it in \(Language(code: q.lang).name)" : "Translate this").fzTitle()
                         .accessibilityIdentifier("quiz.title")
-                    // Before grading: where the question came from (route 4). After: where the grade came from (route 5).
-                    if let g = grade { SourceBadge(source: g.source).transition(.scale(scale: 0.6).combined(with: .opacity)) }
-                    else if let s = q.source { SourceBadge(source: s) }
+                    // Before grading: where the question came from (route 4). After grading the sheet shows where
+                    // the grade came from (route 5), so the badge appears once.
+                    if grade == nil, let s = q.source { SourceBadge(source: s).transition(.opacity) }
                 }
                 .padding(.top, 18)
                 // A long sentence gets the full width: Tilde shrinks and sits above the card.
@@ -100,7 +101,8 @@ struct QuizFlow: View {
                     .background(FZ.C.frost, in: UnevenRoundedRectangle(topLeadingRadius: long ? 6 : 22, bottomLeadingRadius: long ? 22 : 6, bottomTrailingRadius: 22, topTrailingRadius: 22, style: .continuous))
                 }
                 .padding(.top, 8)
-                Text("Your answer").font(FZ.font(14, .bold)).foregroundStyle(FZ.C.ink3).padding(.leading, 4).padding(.top, 2)
+                // Tilde stands beside the card (short prompts): room under his feet before the label.
+                Text("Your answer").font(FZ.font(14, .bold)).foregroundStyle(FZ.C.ink3).padding(.leading, 4).padding(.top, long ? 2 : short ? 8 : 16)
                 answerBox.padding(.top, 8).id("quiz.answerbox")
                 // Under the grade sheet the tray fades out, so no half-hidden keys peek over the wave.
                 if !pinned {
@@ -231,12 +233,19 @@ struct QuizFlow: View {
 
     private func advance() {
         if index + 1 == questions.count {
-            app.finishQuiz(xp: 10, seconds: Int(Date().timeIntervalSince(started)))
+            app.finishQuiz(seconds: Int(Date().timeIntervalSince(started)))
             withAnimation(.easeOut(duration: 0.3)) { finished = true }
             return
         }
         grade = nil; picked = []; hint = false; tutorNote = nil
         index += 1
+        autoRight()
+    }
+
+    /// Debug "-fzAutoRight" (UI tests): the right tiles are placed on every question; the test still taps Check.
+    private func autoRight() {
+        guard ProcessInfo.processInfo.arguments.contains("-fzAutoRight"), !questions.isEmpty else { return }
+        picked = q.answerTiles.compactMap { w in q.keys.firstIndex(of: w) }
     }
 }
 
@@ -270,10 +279,10 @@ struct GradeSheet: View {
                 SourceBadge(source: grade.source)
                 Spacer()
                 if grade.correct {
-                    // The XP this answer really added (5 per right answer in the event log).
+                    // The XP this answer really added to the event log.
                     HStack(spacing: 4) {
                         FZIcon(name: "gem", size: 20)
-                        Text("+5").font(FZ.T.bodyHeavy).foregroundStyle(FZ.C.cobalt).monospacedDigit()
+                        Text("+\(XPRule.rightAnswer)").font(FZ.T.bodyHeavy).foregroundStyle(FZ.C.cobalt).monospacedDigit()
                     }
                     .fixedSize()
                     .accessibilityIdentifier("grade.xp")
@@ -348,7 +357,7 @@ struct GradeSheet: View {
 /// -fzScreen 16: the streak screen from the stored events, exactly as after a quiz.
 struct StreakFromEvents: View {
     @EnvironmentObject var app: AppState
-    var body: some View { StreakScreen(streak: app.streak, quiz: app.stats.lastQuiz ?? .init(), done: {}) }
+    var body: some View { StreakScreen(stats: app.snapshot, done: {}) }
 }
 
 struct StreakScreen: View {
@@ -359,10 +368,11 @@ struct StreakScreen: View {
     var practised = 0
     let done: () -> Void
 
-    init(streak: Int, quiz: ProgressStats.QuizSummary, done: @escaping () -> Void) {
-        self.streak = streak
+    init(stats: StatsSnapshot, done: @escaping () -> Void) {
+        let quiz = stats.lastQuiz ?? .init()
+        streak = stats.streak
         xp = quiz.xp
-        accuracy = quiz.accuracy
+        accuracy = Double(stats.accuracy ?? 0) / 100
         seconds = quiz.seconds
         practised = quiz.practised
         self.done = done
