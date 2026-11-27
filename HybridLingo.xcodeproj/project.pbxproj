@@ -409,12 +409,15 @@
 				LastUpgradeCheck = 1430;
 				TargetAttributes = {
 					81A5E4616E2548D71AADB459 = {
+						DevelopmentTeam = GV3ZK5CT6G;
 						ProvisioningStyle = Automatic;
 					};
 					BE47DD1E6B0BAE37A2AB2A9E = {
+						DevelopmentTeam = GV3ZK5CT6G;
 						ProvisioningStyle = Automatic;
 					};
 					D900530A2A2AA1F84382A1B2 = {
+						DevelopmentTeam = GV3ZK5CT6G;
 						ProvisioningStyle = Automatic;
 						TestTargetID = BE47DD1E6B0BAE37A2AB2A9E;
 					};
@@ -697,6 +700,7 @@
 				COPY_PHASE_STRIP = NO;
 				CURRENT_PROJECT_VERSION = 1;
 				DEBUG_INFORMATION_FORMAT = dwarf;
+				DEVELOPMENT_TEAM = GV3ZK5CT6G;
 				ENABLE_STRICT_OBJC_MSGSEND = YES;
 				ENABLE_TESTABILITY = YES;
 				GCC_C_LANGUAGE_STANDARD = gnu11;
@@ -776,11 +780,12 @@
 				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
 				CLANG_WARN_UNREACHABLE_CODE = YES;
 				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
-				CODE_SIGN_IDENTITY = "-";
+				CODE_SIGN_IDENTITY = "Apple Development";
 				CODE_SIGN_STYLE = Automatic;
 				COPY_PHASE_STRIP = NO;
 				CURRENT_PROJECT_VERSION = 1;
 				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
+				DEVELOPMENT_TEAM = GV3ZK5CT6G;
 				ENABLE_NS_ASSERTIONS = NO;
 				ENABLE_STRICT_OBJC_MSGSEND = YES;
 				GCC_C_LANGUAGE_STANDARD = gnu11;
