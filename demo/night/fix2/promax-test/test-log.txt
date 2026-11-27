@@ -1,0 +1,11 @@
+Test Case '-[HybridLingoUITests.LessonFlowUITests testCloudLesson]' started.
+/Users/varun/hybrid-lingo/UITests/LessonFlowUITests.swift:264: error: -[HybridLingoUITests.LessonFlowUITests testCloudLesson] : XCTAssertTrue failed - Frizi keyboard not shown
+Test Case '-[HybridLingoUITests.LessonFlowUITests testCloudLesson]' failed (229.988 seconds).
+** TEST FAILED **
+--- retry after simctl shutdown all
+Test Case '-[HybridLingoUITests.LessonFlowUITests testCloudLesson]' started.
+LINGO chipToCardMs=4182
+LINGO lesson badge ondevice=false cloud=true
+LINGO field value: Mañana estaré allí | spanish: Mañana estaré allí
+Test Case '-[HybridLingoUITests.LessonFlowUITests testCloudLesson]' passed (380.643 seconds).
+** TEST SUCCEEDED **
