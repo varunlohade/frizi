@@ -86,7 +86,7 @@ echo "    $MARKETING ($BUILD)"
 WORK="$IOS/build/release/$MARKETING-$BUILD"
 rm -rf "$WORK"; mkdir -p "$WORK"
 ARCHIVE="$WORK/Frizi.xcarchive"
-AUTH=(-allowProvisioningUpdates -authenticationKeyPath "$KEY_PATH" -authenticationKeyID "$KEY_ID" -authenticationKeyIssuerID "$ISSUER")
+if [[ -n "${FRIZI_USE_XCODE_ACCOUNT:-}" ]]; then AUTH=(-allowProvisioningUpdates); else AUTH=(-allowProvisioningUpdates -authenticationKeyPath "$KEY_PATH" -authenticationKeyID "$KEY_ID" -authenticationKeyIssuerID "$ISSUER"); fi
 
 # --- 2. Generate and archive ------------------------------------------------
 step "xcodegen"
