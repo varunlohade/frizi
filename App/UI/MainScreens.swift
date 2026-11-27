@@ -86,7 +86,8 @@ struct HomeScreen: View {
                         statChip("gem", "", "\(app.weekXP)", FZ.C.cobalt, FZ.C.ice)
                         Spacer()
                         Button { open(.profile) } label: {
-                            Image("art.tilde-idle-head").resizable().scaledToFit().frame(width: 56).offset(y: 6)
+                            // Big enough that Tilde's hand (lower right of the art) stays outside the circle.
+                            Image("art.tilde-idle-head").resizable().scaledToFit().frame(width: 60).offset(y: 9)
                                 .frame(width: 40, height: 40).background(FZ.C.cobaltDeep).clipShape(Circle())
                         }
                         .accessibilityLabel("Profile").accessibilityIdentifier("home.profile")
@@ -101,9 +102,13 @@ struct HomeScreen: View {
                     }
                     QuizHeroCard(words: plan?.words.count ?? min(3, app.words.count), goal: app.goalMinutes, done: app.quizDoneToday,
                                  difficulty: plan?.difficulty, start: startQuiz).padding(.top, 16)
-                    // On phones shorter than 900 pt (SE, standard) the deck comes before the goal card, so the first
-                    // word card is fully visible above the prompt bar without scrolling.
-                    if Self.compact {
+                    // SE: the design order with a compact goal card, so the streak row is on the first screen (N12).
+                    // Standard: the deck comes before the goal card, so the first word card is fully visible above
+                    // the prompt bar without scrolling.
+                    if UIScreen.main.bounds.height < 700 {
+                        DailyCard(app: app, compact: true).padding(.top, 12)
+                        deckSection
+                    } else if Self.compact {
                         deckSection
                         DailyCard(app: app).padding(.top, 16)
                     } else {
@@ -189,9 +194,18 @@ struct QuizHeroCard: View {
                     .clipShape(shape)
             }
             VStack(alignment: .leading, spacing: 0) {
-                Text((done ? "Quiz done today" : "Today's quiz") + (difficulty.map { " · \($0.capitalized)" } ?? ""))
-                    .font(FZ.T.caption).foregroundStyle(.white.opacity(0.85))
-                    .accessibilityIdentifier(difficulty == nil ? "home.quizlabel" : "home.difficulty")
+                HStack(spacing: 8) {
+                    Text(done ? "Quiz done today" : "Today's quiz")
+                        .font(FZ.T.caption).foregroundStyle(.white.opacity(0.85))
+                        .accessibilityIdentifier("home.quizlabel")
+                    // The level the Tutor agent set for today, as a small pill.
+                    if let d = difficulty {
+                        Text(d.capitalized).font(FZ.T.micro).foregroundStyle(.white)
+                            .padding(.horizontal, 8).frame(height: 20).background(.white.opacity(0.22), in: Capsule())
+                            .accessibilityLabel("Level \(d)")
+                            .accessibilityIdentifier("home.difficulty")
+                    }
+                }
                 Text(words == 0 ? "Save your first words" : "\(plural(words, "word")) from your deck").font(FZ.T.title).foregroundStyle(.white)
                     .frame(maxWidth: typeSize.isAccessibilitySize ? .infinity : 210, alignment: .leading).fixedSize(horizontal: false, vertical: true).padding(.top, 4)
                 HStack(spacing: 8) {
@@ -218,9 +232,11 @@ struct QuizHeroCard: View {
 /// Goal ring, "1 min to go" and the week row.
 struct DailyCard: View {
     @ObservedObject var app: AppState
+    /// SE: a smaller ring and week row.
+    var compact = false
     var body: some View {
         let doneMin = min(app.goalMinutes, app.stats.secondsToday / 60)
-        VStack(spacing: 16) {
+        VStack(spacing: compact ? 10 : 16) {
             HStack(spacing: 16) {
                 ZStack {
                     Circle().stroke(FZ.C.tangerineTint, lineWidth: 8)
@@ -228,16 +244,16 @@ struct DailyCard: View {
                         .rotationEffect(.degrees(-90))
                     Text("\(doneMin)/\(app.goalMinutes)").font(FZ.font(17, .heavy)).monospacedDigit().foregroundStyle(FZ.C.ink)
                 }
-                .frame(width: 54, height: 54)
+                .frame(width: compact ? 46 : 54, height: compact ? 46 : 54)
                 VStack(alignment: .leading, spacing: 2) {
                     Text(app.quizDoneToday ? "Goal met today" : "\(app.goalMinutes - doneMin) min to go").font(FZ.font(17, .heavy)).foregroundStyle(FZ.C.ink)
                     Text(app.streak == 0 ? "Start a streak today" : "Keep your \(app.streak)-day streak").font(FZ.T.body).foregroundStyle(FZ.C.ink3)
                 }
                 Spacer()
             }
-            WeekRow(doneToday: app.quizDoneToday, size: 32)
+            WeekRow(doneToday: app.quizDoneToday, size: compact ? 26 : 32)
         }
-        .padding(16)
+        .padding(compact ? 12 : 16)
         .background(FZ.C.frost, in: RoundedRectangle(cornerRadius: 22, style: .continuous))
     }
 }
@@ -483,9 +499,10 @@ struct ProgressScreen: View {
                                         VStack(spacing: 10) {
                                             ZStack(alignment: .bottom) {
                                                 Capsule().fill(FZ.C.frost)
+                                                // No bar, not even the 26 pt dot, on a day with no XP.
                                                 Capsule().fill(b.current ? FZ.C.cobalt : Color(hex: 0xC3D3FF))
                                                     .frame(height: grow ? max(26, h * CGFloat(b.xp) / CGFloat(maxV)) : 26)
-                                                    .opacity(b.future ? 0 : 1)
+                                                    .opacity(b.future || b.xp == 0 ? 0 : 1)
                                             }
                                             .frame(width: 26, height: h)
                                             Text(b.label).font(FZ.T.caption).foregroundStyle(b.current ? FZ.C.cobalt : FZ.C.ink3)
@@ -592,7 +609,8 @@ struct ProfileScreen: View {
             PlainNav(trailing: "Edit")
             ScrollView {
                 VStack(spacing: 0) {
-                    Image("art.tilde-idle-head").resizable().scaledToFit().frame(width: 132).offset(y: 14)
+                    // Big enough that Tilde's hand (lower right of the art) stays outside the circle.
+                    Image("art.tilde-idle-head").resizable().scaledToFit().frame(width: 144).offset(y: 22)
                         .frame(width: 96, height: 96).background(FZ.C.cobaltDeep).clipShape(Circle())
                         .overlay(Circle().stroke(.white, lineWidth: 4)).padding(4)
                         .background(Circle().fill(Color(hex: 0xDCE6FF)))

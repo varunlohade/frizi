@@ -286,7 +286,7 @@ struct LevelScreen: View {
     var body: some View {
         StepScaffold {
             AskHeader(mood: .think, reaction: "Be honest. I won't tell.", title: "How much \(app.language.name) do you know?",
-                      broken: "How much \(app.language.name) do you\nknow?")
+                      broken: "How much \(app.language.name)\ndo you know?")
             VStack(spacing: 10) {
                 ForEach(Level.allCases) { l in
                     ChoiceRow(title: l.title, selected: app.level == l) {
@@ -337,7 +337,13 @@ struct GoalScreen: View {
                 IconBox(name: "clock", variant: "tang", box: 40, icon: 22)
                 VStack(alignment: .leading, spacing: 2) {
                     Text("\(app.goalMinutes) min is about \(app.goalMinutes * 3) lessons").font(FZ.T.bodyBold).foregroundStyle(FZ.C.ink)
-                    Text("Each one comes from something you typed.").font(FZ.T.caption).foregroundStyle(FZ.C.ink3)
+                    // One line on every phone (#13): the shorter copy where the full line would wrap.
+                    ViewThatFits(in: .horizontal) {
+                        Text("Each one comes from something you typed.").fixedSize()
+                        Text("Each one comes from your typing.").fixedSize()
+                        Text("Each one comes from something you typed.")
+                    }
+                    .font(FZ.T.caption).foregroundStyle(FZ.C.ink3)
                 }
             }
             .padding(16)
@@ -503,17 +509,22 @@ struct YourPlanScreen: View {
         return (f.string(from: now.addingTimeInterval(14 * 86_400)), f.string(from: now.addingTimeInterval(30 * 86_400)))
     }
 
+    /// SE: a two-line title, a shorter chart and rows, so the nudge row and Tilde's bubble fit above "Love it".
+    private var short: Bool { UIScreen.main.bounds.height < 700 }
+
     var body: some View {
         StepScaffold {
             Text("You can know \(app.projectedWords) \(app.language.name) words by \(dates.end)").fzTitle().multilineTextAlignment(.center)
-                .frame(maxWidth: .infinity).padding(.top, 16).padding(.horizontal, 30)
+                .frame(maxWidth: .infinity).padding(.top, short ? 4 : 16).padding(.horizontal, short ? 0 : 30)
             VStack(spacing: 0) {
                 GeometryReader { g in
                     let w = g.size.width, h = g.size.height
-                    let p0 = CGPoint(x: 28, y: h - 24), p1 = CGPoint(x: w * 0.5, y: h - 82), p2 = CGPoint(x: w - 28, y: 28)
+                    // Points and grid scale with the chart height (150 pt in the design, less on SE).
+                    let k = h / 150
+                    let p0 = CGPoint(x: 28, y: h - 24 * k), p1 = CGPoint(x: w * 0.5, y: h - 82 * k), p2 = CGPoint(x: w - 28, y: 28 * k)
                     ZStack {
                         ForEach(0..<3) { i in
-                            Path { p in p.move(to: CGPoint(x: 14, y: 14 + CGFloat(i) * 45)); p.addLine(to: CGPoint(x: w - 14, y: 14 + CGFloat(i) * 45)) }
+                            Path { p in p.move(to: CGPoint(x: 14, y: (14 + CGFloat(i) * 45) * k)); p.addLine(to: CGPoint(x: w - 14, y: (14 + CGFloat(i) * 45) * k)) }
                                 .stroke(FZ.C.iceLine, style: StrokeStyle(lineWidth: 1.2, dash: [3, 4]))
                         }
                         PlanCurve(p0: p0, p1: p1, p2: p2, closed: true)
@@ -532,15 +543,15 @@ struct YourPlanScreen: View {
                             .scaleEffect(drawn > 0.95 ? 1 : 0.6)
                     }
                 }
-                .frame(height: 150)
+                .frame(height: short ? 112 : 150)
                 HStack {
                     Text("Today"); Spacer(); Text(dates.mid); Spacer(); Text(dates.end)
                 }
-                .font(FZ.T.caption).foregroundStyle(FZ.C.ink3).padding(.horizontal, 18).padding(.top, 8)
+                .font(FZ.T.caption).foregroundStyle(FZ.C.ink3).padding(.horizontal, 18).padding(.top, short ? 4 : 8)
             }
-            .padding(.vertical, 16)
+            .padding(.vertical, short ? 10 : 16)
             .background(FZ.C.frost, in: RoundedRectangle(cornerRadius: 22, style: .continuous))
-            .padding(.top, 20)
+            .padding(.top, short ? 12 : 20)
             VStack(spacing: 0) {
                 planRow("globe", "Language", app.language.name)
                 Divider().overlay(FZ.C.line)
@@ -554,12 +565,12 @@ struct YourPlanScreen: View {
             .background(FZ.C.frost, in: RoundedRectangle(cornerRadius: 22, style: .continuous))
             .padding(.top, 12)
             HStack(alignment: .bottom, spacing: 4) {
-                TildeView(mood: .idle, size: 84).padding(.leading, -8)
-                TildeBubble(text: "Every lesson comes from what you type. No textbook.", font: FZ.T.body,
-                            padding: EdgeInsets(top: 13, leading: 16, bottom: 13, trailing: 16))
-                    .padding(.bottom, 20)
+                TildeView(mood: .idle, size: short ? 64 : 84).padding(.leading, -8)
+                TildeBubble(text: "Every lesson comes from what you type. No textbook.", font: short ? FZ.T.caption : FZ.T.body,
+                            padding: short ? EdgeInsets(top: 9, leading: 12, bottom: 9, trailing: 12) : EdgeInsets(top: 13, leading: 16, bottom: 13, trailing: 16))
+                    .padding(.bottom, short ? 12 : 20)
             }
-            .padding(.top, 14)
+            .padding(.top, short ? 8 : 14)
         } cta: {
             PillButton(title: "Love it", action: next)
         }
@@ -573,7 +584,7 @@ struct YourPlanScreen: View {
             Spacer()
             Text(value).font(FZ.T.bodyBold).foregroundStyle(FZ.C.ink).monospacedDigit()
         }
-        .frame(minHeight: 48)
+        .frame(minHeight: short ? 38 : 48)
     }
 }
 
@@ -619,7 +630,8 @@ struct LockScreenPreview: View {
         // Short phones (SE): a smaller clock and less padding, so the nudge row clears the buttons (N6).
         let k = min(1, FZ.heightScale / 0.92)
         VStack(spacing: 0) {
-            Text(Date.now, format: .dateTime.weekday(.wide).day().month(.wide)).font(FZ.font(17, .bold)).foregroundStyle(.white.opacity(0.85))
+            // en-GB style, as in the design: "Saturday 28 November" (#37).
+            Text(Self.dateLine(Date.now)).font(FZ.font(17, .bold)).foregroundStyle(.white.opacity(0.85))
                 .padding(.top, 22 * k)
             Text(String(parts.first ?? "8:30")).font(FZ.font(70 * k, .regular)).foregroundStyle(.white).monospacedDigit()
             VStack(spacing: 10) {
@@ -630,9 +642,32 @@ struct LockScreenPreview: View {
             .padding(.bottom, 44 * k * k)
         }
         .frame(maxWidth: .infinity)
+        .background {
+            // Snow dots over the night sky (#38), placed in a 0-1 box so they scale with the card.
+            Canvas { ctx, size in
+                for (x, y, d, a) in Self.snow {
+                    ctx.fill(Path(ellipseIn: CGRect(x: x * size.width - d / 2, y: y * size.height - d / 2, width: d, height: d)), with: .color(.white.opacity(a)))
+                }
+            }
+            .allowsHitTesting(false)
+        }
         .background(LinearGradient(colors: [Color(hex: 0x16207A), Color(hex: 0x2C3BD6), Color(hex: 0x7A73FF)], startPoint: .top, endPoint: .bottom),
                     in: RoundedRectangle(cornerRadius: 34, style: .continuous))
     }
+
+    static func dateLine(_ d: Date) -> String {
+        let f = DateFormatter()
+        f.locale = Locale(identifier: "en_GB")
+        f.setLocalizedDateFormatFromTemplate("EEEEdMMMM")
+        return f.string(from: d)
+    }
+
+    /// x, y (0-1), diameter, opacity.
+    private static let snow: [(CGFloat, CGFloat, CGFloat, Double)] = [
+        (0.08, 0.06, 5, 0.55), (0.22, 0.14, 3, 0.4), (0.86, 0.05, 4, 0.5), (0.93, 0.18, 6, 0.35), (0.12, 0.27, 4, 0.3),
+        (0.78, 0.25, 3, 0.45), (0.05, 0.47, 3, 0.35), (0.95, 0.42, 4, 0.3), (0.10, 0.88, 5, 0.4), (0.30, 0.94, 3, 0.45),
+        (0.62, 0.92, 4, 0.35), (0.88, 0.86, 6, 0.4), (0.70, 0.08, 3, 0.4), (0.38, 0.05, 4, 0.3),
+    ]
 
     private func notif(_ body: String, _ when: String, opacity: Double) -> some View {
         HStack(alignment: .top, spacing: 12) {

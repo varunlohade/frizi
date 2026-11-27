@@ -28,8 +28,13 @@ struct QuizFlow: View {
     /// A long sentence (CJK counts double): the card gets the full width, and the tray is pinned above Check while
     /// the prompt scrolls, so the keys never fall below the fold (#45).
     private var long: Bool { prompt.unicodeScalars.reduce(0) { $0 + ($1.value >= 0x2E80 ? 2 : 1) } > 32 }
+    /// Short phones (SE).
+    private var short: Bool { UIScreen.main.bounds.height < 760 }
+    /// The tray, the "Stuck?" hint and Check stay pinned at the bottom while the prompt scrolls: long sentences on
+    /// every phone, every question on SE (#45).
+    private var pinned: Bool { long || short }
     /// Long sentence on a short phone (SE): no Tilde above the card, and compact tiles.
-    private var tight: Bool { long && UIScreen.main.bounds.height < 760 }
+    private var tight: Bool { long && short }
 
     var body: some View {
         Group {
@@ -62,6 +67,7 @@ struct QuizFlow: View {
 
 
     private var question: some View {
+        ScrollViewReader { scroll in
         ZStack(alignment: .bottom) {
             StepScaffold {
                 HStack(spacing: 10) {
@@ -76,7 +82,7 @@ struct QuizFlow: View {
                 let layout = long ? AnyLayout(VStackLayout(alignment: .leading, spacing: 2)) : AnyLayout(HStackLayout(alignment: .top, spacing: 4))
                 layout {
                     if !tight {
-                        TildeView(mood: grade.map { $0.correct ? .cheer : .sulk } ?? .think, cut: .full, size: long ? 72 : 112, droop: grade?.correct == false)
+                        TildeView(mood: grade.map { $0.correct ? .cheer : .sulk } ?? .think, cut: .full, size: long ? 72 : short ? 88 : 112, droop: grade?.correct == false)
                             .padding(.top, long ? 0 : 30).padding(.leading, long ? 4 : -10)
                     }
                     VStack(alignment: .leading, spacing: 8) {
@@ -95,20 +101,19 @@ struct QuizFlow: View {
                 }
                 .padding(.top, 8)
                 Text("Your answer").font(FZ.font(14, .bold)).foregroundStyle(FZ.C.ink3).padding(.leading, 4).padding(.top, 2)
-                answerBox.padding(.top, 8)
+                answerBox.padding(.top, 8).id("quiz.answerbox")
                 // Under the grade sheet the tray fades out, so no half-hidden keys peek over the wave.
-                if !long { tray.padding(.top, 18).opacity(grade == nil ? 1 : 0) }
-                HStack(spacing: 8) {
-                    Image("art.tilde-glyph").resizable().scaledToFit().frame(width: 26)
-                    Text("Stuck?").font(FZ.T.caption).foregroundStyle(FZ.C.ink3)
-                    Button(hint ? q.answerTiles.first ?? "" : "Show the first word") { hint = true }
-                        .font(FZ.font(14, .heavy)).foregroundStyle(FZ.C.cobalt)
+                if !pinned {
+                    tray.padding(.top, 18).opacity(grade == nil ? 1 : 0)
+                    stuck.padding(.top, 18)
                 }
-                .frame(maxWidth: .infinity).padding(.top, 18)
-                // After grading the hint is moot, and on a right answer Tilde rises over this row.
-                .opacity(grade == nil ? 1 : 0)
+                // SE: room to scroll the answer box up above the grade sheet, so every answer row stays in view (N4).
+                if short && grade != nil { Color.clear.frame(height: 320) }
             } cta: {
-                if long { tray.padding(.bottom, 6).opacity(grade == nil ? 1 : 0) }
+                if pinned {
+                    tray.opacity(grade == nil ? 1 : 0)
+                    stuck.padding(.vertical, 2)
+                }
                 Button(grading ? "Checking…" : "Check") { check() }
                     .buttonStyle(PillButtonStyle(kind: picked.isEmpty ? .off : .primary))
                     .disabled(picked.isEmpty || grading)
@@ -120,6 +125,11 @@ struct QuizFlow: View {
                            saved: app.deck.first { $0.es == q.word }, next: advance)
                     .transition(.move(edge: .bottom))
             }
+        }
+        .onChange(of: grade) { _, g in
+            guard short, g != nil else { return }
+            withAnimation(.easeOut(duration: 0.35)) { scroll.scrollTo("quiz.answerbox", anchor: .center) }
+        }
         }
         .safeAreaInset(edge: .top, spacing: 0) {
             // Question 1 already shows some progress, as in the design.
@@ -133,6 +143,19 @@ struct QuizFlow: View {
         }
         .background(Color.white.ignoresSafeArea())
         .animation(.spring(response: 0.5, dampingFraction: 0.86), value: grade)
+    }
+
+    private var stuck: some View {
+        HStack(spacing: 8) {
+            Image("art.tilde-glyph").resizable().scaledToFit().frame(width: 26)
+            Text("Stuck?").font(FZ.T.caption).foregroundStyle(FZ.C.ink3)
+            Button(hint ? q.answerTiles.first ?? "" : "Show the first word") { hint = true }
+                .font(FZ.font(14, .heavy)).foregroundStyle(FZ.C.cobalt)
+        }
+        .frame(maxWidth: .infinity)
+        // After grading the hint is moot, and on a right answer Tilde rises over this row.
+        .opacity(grade == nil ? 1 : 0)
+        .accessibilityIdentifier("quiz.stuck")
     }
 
     private var answerBox: some View {
@@ -151,7 +174,7 @@ struct QuizFlow: View {
             Text("Tap keys below to add words").font(FZ.T.caption).foregroundStyle(FZ.C.ink3.opacity(0.7))
         }
         .padding(.horizontal, 18).padding(.vertical, 16)
-        .frame(maxWidth: .infinity, minHeight: 130, alignment: .topLeading)
+        .frame(maxWidth: .infinity, minHeight: short ? 104 : 130, alignment: .topLeading)
         .background(.white, in: RoundedRectangle(cornerRadius: 22, style: .continuous))
         .overlay(RoundedRectangle(cornerRadius: 22, style: .continuous).strokeBorder(wrong ? FZ.C.coral : FZ.C.iceLine, lineWidth: 2).animation(.easeOut(duration: 0.35), value: wrong))
         .padding(5)
@@ -242,7 +265,8 @@ struct GradeSheet: View {
                         .frame(width: 30, height: 30).background(FZ.C.cobalt, in: Circle())
                         .accessibilityIdentifier("grade.check")
                 }
-                Text(grade.correct ? language.praise : "Not quite").font(FZ.T.title).foregroundStyle(ink)
+                // One line, so the sheet stays low enough to show the answer rows on SE (N4).
+                Text(grade.correct ? language.praise : "Not quite").font(FZ.T.title).foregroundStyle(ink).lineLimit(1).minimumScaleFactor(0.45).layoutPriority(1)
                 SourceBadge(source: grade.source)
                 Spacer()
                 if grade.correct {

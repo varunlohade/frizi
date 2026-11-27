@@ -11,7 +11,7 @@ struct SetupHeader: View {
             Text(title).fzTitle()
             OneLineText(text: subtitle, font: FZ.T.body, smaller: FZ.font(15, .medium), color: FZ.C.ink2, smallest: FZ.font(13.5, .medium))
         }
-        .padding(.top, 26)
+        .padding(.top, UIScreen.main.bounds.height < 700 ? 14 : 26)
         .frame(maxWidth: .infinity, alignment: .leading)
     }
 }
@@ -33,6 +33,8 @@ struct KeyboardAddScreen: View {
     @Environment(\.scenePhase) private var phase
     private let steps: [(String, String, Bool)] = [("Settings", "gear", false), ("General", "gear", false), ("Keyboard", "keyboard", false),
                                                    ("Keyboards", "keyboard", false), ("Add New Keyboard...", "plus", true)]
+    /// SE: shorter step rows, so the whole keyboard preview sits above "Open Settings".
+    private var rowHeight: CGFloat { UIScreen.main.bounds.height < 700 ? 40 : 52 }
     var body: some View {
         StepScaffold {
             SetupHeader(step: 1, title: "Add the keyboard", subtitle: "It turns what you type into tiny Spanish lessons.")
@@ -47,9 +49,9 @@ struct KeyboardAddScreen: View {
                         Spacer(minLength: 4)
                         FZIcon(name: "chev", size: 20)
                     }
-                    .frame(minHeight: 52)
+                    .frame(minHeight: rowHeight)
                     .overlay(alignment: .bottomLeading) {
-                        DottedLine().stroke(FZ.C.iceLine, style: StrokeStyle(lineWidth: 2, lineCap: .round, dash: [1, 4])).frame(width: 2, height: 22).offset(x: 12, y: 11)
+                        DottedLine().stroke(FZ.C.iceLine, style: StrokeStyle(lineWidth: 2, lineCap: .round, dash: [1, 4])).frame(width: 2, height: rowHeight - 30).offset(x: 12, y: (rowHeight - 30) / 2)
                     }
                 }
                 HStack(spacing: 16) {
@@ -58,12 +60,12 @@ struct KeyboardAddScreen: View {
                     Text("Frizi").font(FZ.T.bodyBold).foregroundStyle(FZ.C.cobalt)
                     Spacer()
                 }
-                .frame(minHeight: 52)
+                .frame(minHeight: rowHeight)
             }
-            .padding(.horizontal, 16).padding(.vertical, 10)
+            .padding(.horizontal, 16).padding(.vertical, rowHeight < 52 ? 6 : 10)
             .background(FZ.C.frost, in: RoundedRectangle(cornerRadius: 22, style: .continuous))
-            .padding(.top, 20)
-            SectionLabel(text: "What you'll see when you type").padding(.top, 24).padding(.bottom, 8)
+            .padding(.top, rowHeight < 52 ? 14 : 20)
+            SectionLabel(text: "What you'll see when you type").padding(.top, rowHeight < 52 ? 14 : 24).padding(.bottom, 8)
             KeyboardStripPreview()
         } cta: {
             PillButton(title: "Open Settings") { KeyboardStatus.openSettings() }
@@ -187,15 +189,12 @@ struct KeyboardFullAccessScreen: View {
     }
 
     /// Plain info labels: they say where each kind of feature runs; no model answered here.
-    /// One line on every phone: a smaller size first, then an icon-only pill (SE), and only then a wrap.
+    /// The pill always keeps its word (N11): one line at a smaller size first, then the text wraps beside the pill.
     private func check(_ text: String, label: InfoLabel?) -> some View {
-        let small = label.map { InfoLabel(text: $0.text, icon: $0.icon, compact: true) }
-        return ViewThatFits(in: .horizontal) {
+        ViewThatFits(in: .horizontal) {
             checkRow(text, FZ.T.caption, label)
             checkRow(text, FZ.font(13, .semibold), label)
-            checkRow(text, FZ.T.caption, small)
-            checkRow(text, FZ.font(13, .semibold), small)
-            checkRow(text, FZ.T.caption, small, wrap: true)
+            checkRow(text, FZ.T.caption, label, wrap: true)
         }
     }
 
