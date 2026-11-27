@@ -29,7 +29,11 @@ struct KeyboardView: View {
             }
         }
         .animation(Theme.Motion.panel, value: open)
-        .onChange(of: model.flow.map(ObjectIdentifier.init)) { _, _ in if let f = model.flow { shown = f } }
+        .onChange(of: model.flow.map(ObjectIdentifier.init)) { _, _ in
+            if let f = model.flow { shown = f; return }
+            // Once hidden, the panel leaves the tree, so its animations stop. Not from inside its close button.
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.6) { if model.flow == nil { shown = nil } }
+        }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
         .background(p.bed)
         .environment(\.colorScheme, model.isDark ? .dark : .light)

@@ -1,0 +1,20 @@
+=== FinalPassUITests/testHomeLearn
+LINGO learned: Necesito café antes de la reunión · saved: el café
+Test Case '-[HybridLingoUITests.FinalPassUITests testHomeLearn]' passed (11.704 seconds).
+=== LessonFlowUITests/testCloudLessonFails
+LINGO close frame=(14.0, 365.5, 32.0, 32.0) hittable=true
+LINGO after first tap: panel=true chipFailed=true chipTeach=false keys=true
+Test Case '-[HybridLingoUITests.LessonFlowUITests testCloudLessonFails]' passed (983.485 seconds).
+=== LessonFlowUITests/testCloudLessonFails
+LINGO close frame=(14.0, 365.5, 32.0, 32.0) hittable=true
+LINGO after first tap: panel=true chipFailed=true chipTeach=false keys=true
+Test Case '-[HybridLingoUITests.LessonFlowUITests testCloudLessonFails]' passed (70.197 seconds).
+=== FinalPassUITests/testScreens
+Test Case '-[HybridLingoUITests.FinalPassUITests testScreens]' passed (1074.068 seconds).
+--- rerun: hidden panel leaves the tree 0.6 s after closing
+=== LessonFlowUITests/testCloudLessonFails
+LINGO close frame=(14.0, 365.5, 32.0, 32.0) hittable=true
+LINGO after first tap: panel=false chipFailed=true chipTeach=false keys=true
+Test Case '-[HybridLingoUITests.LessonFlowUITests testCloudLessonFails]' passed (70.335 seconds).
+=== FinalPassUITests/testScreens
+Test Case '-[HybridLingoUITests.FinalPassUITests testScreens]' passed (99.965 seconds).
