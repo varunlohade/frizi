@@ -18,8 +18,18 @@ struct SetupHeader: View {
 
 enum KeyboardStatus {
     /// True when the Frizi keyboard is in the user's keyboard list.
+    /// Safe on real devices: never uses value(forKey:), which raises an uncatchable
+    /// NSUnknownKeyException when an input mode has no "identifier" key (crash seen on iPhone 15).
     static var isAdded: Bool {
-        UITextInputMode.activeInputModes.contains { ($0.value(forKey: "identifier") as? String)?.contains("com.hybridlingo.app.keyboard") == true }
+        let ours = "com.hybridlingo.app.keyboard"
+        if let list = UserDefaults.standard.stringArray(forKey: "AppleKeyboards"), list.contains(where: { $0.contains(ours) }) {
+            return true
+        }
+        let sel = NSSelectorFromString("identifier")
+        return UITextInputMode.activeInputModes.contains { mode in
+            guard mode.responds(to: sel), let id = mode.perform(sel)?.takeUnretainedValue() as? String else { return false }
+            return id.contains(ours)
+        }
     }
     static func openSettings() {
         if let url = URL(string: UIApplication.openSettingsURLString) { UIApplication.shared.open(url) }
