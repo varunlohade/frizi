@@ -101,9 +101,10 @@ unlock
 GOT=$(/usr/libexec/PlistBuddy -c "Print :ApplicationProperties:CFBundleVersion" "$ARCHIVE/Info.plist")
 [[ "$GOT" == "$BUILD" ]] || die "archive has CFBundleVersion $GOT, expected $BUILD"
 # Release must use App Attest, never the App Check debug provider.
-for BIN in "$ARCHIVE/Products/Applications/HybridLingo.app/HybridLingo" "$ARCHIVE/Products/Applications/HybridLingo.app/PlugIns/LingoKeyboard.appex/LingoKeyboard"; do
-  codesign -d --entitlements - --xml "$BIN" 2>/dev/null | grep -q "appattest-environment" || die "$(basename "$BIN") has no App Attest entitlement"
-done
+# The keyboard extension cannot use App Attest (Apple does not allow it in keyboards); only the app is checked.
+APPBIN="$ARCHIVE/Products/Applications/HybridLingo.app/HybridLingo"
+codesign -d --entitlements - --xml "$APPBIN" 2>/dev/null | grep -q "appattest-environment" || die "HybridLingo has no App Attest entitlement"
+! strings "$ARCHIVE/Products/Applications/HybridLingo.app/PlugIns/LingoKeyboard.appex/LingoKeyboard" | grep -q "FRIZI_APPCHECK_DEBUG_TOKEN" || die "keyboard contains the App Check debug token path"
 ! strings "$ARCHIVE/Products/Applications/HybridLingo.app/HybridLingo" | grep -q "FRIZI_APPCHECK_DEBUG_TOKEN" || die "app contains the App Check debug token path"
 ! grep -q -- "-D DEBUG" "$WORK/archive.log" || die "Release archive compiled with -D DEBUG"
 echo "    App Attest entitlement present; no debug token path in app or keyboard"
