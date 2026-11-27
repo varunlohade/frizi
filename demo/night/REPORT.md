@@ -30,3 +30,8 @@ Written from the final-pass developer's report (sections B and H). Full details,
 2. On-device lessons and tool calling on an Apple Intelligence iPhone (15 Pro or newer). Your iPhone 15 will use the cloud path.
 3. Decide on a paid Gemini plan before more users.
 4. Disk: ~9 GB free; old simulators/caches from other projects need your OK to clear.
+
+## Update after the fix and polish rounds (commits e44605c, 9e08759, bed43ac, 098199c)
+- Fixed: ✕ closes the lesson on the first tap; "worth a lesson?" decided on-device only (rules fallback on phones without Apple Intelligence; never the cloud); first deck card visible on SE/standard; praise title in each language (ko/zh/ja shown); request pacing (12/min + retry) so normal use avoids 429; real daily nudge with the Tutor's text; Home "type anything" saves words; large text stacks Profile rows; Dynamic Type updates live; setup-screen wraps fixed; correct answer shows check disc, real XP (+5) and saved word.
+- Keyboard memory: ~14–18 MB at start, ~50 MB after a cloud lesson (Firebase is loaded only on first use; kept for the on-device route per the owner's rule).
+- Still open: Pro Max keyboard-lesson re-run (XCTest stopped delivering taps on this Mac — test-tool problem, earlier Pro Max lesson runs passed); a long Chinese quiz sentence sits under Tilde.
