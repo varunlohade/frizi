@@ -48,7 +48,7 @@ enum FirebaseLesson {
         if let token = SharedFlags.appCheckDebugToken { setenv("AppCheckDebugToken", token, 1) }
         AppCheck.setAppCheckProviderFactory(AppCheckDebugProviderFactory())
         #else
-        AppCheck.setAppCheckProviderFactory(KeyboardAppAttestFactory())
+        AppCheck.setAppCheckProviderFactory(KeyboardDeviceCheckFactory())
         #endif
         if FirebaseApp.app() == nil { FirebaseApp.configure() }
         configured = true
@@ -142,7 +142,9 @@ struct FirebaseOnDeviceAsker: OnDeviceAsker {
 }
 
 #if !DEBUG
-private final class KeyboardAppAttestFactory: NSObject, AppCheckProviderFactory {
-    func createProvider(with app: FirebaseApp) -> AppCheckProvider? { AppAttestProvider(app: app) }
+/// Keyboard extensions cannot use App Attest (Apple does not allow it there),
+/// so the keyboard proves itself with DeviceCheck. The main app keeps App Attest.
+private final class KeyboardDeviceCheckFactory: NSObject, AppCheckProviderFactory {
+    func createProvider(with app: FirebaseApp) -> AppCheckProvider? { DeviceCheckProvider(app: app) }
 }
 #endif
