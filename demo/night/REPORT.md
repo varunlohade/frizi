@@ -47,3 +47,11 @@ Written from the final-pass developer's report (sections B and H). Full details,
 - Keyboard basics: suggestion bar (completions, contacts/text replacements), autocorrect with undo, next-word, caps/double-space, tap-adjust (Pip's decoder behind TouchDecoding/SuggestionEngine protocols). Chip only after a finished word + pause.
 - UI: long zh/ja quiz layout, text wraps, SE welcome, streak data from real events, remaining P0/P1 closed (UI-BUGS-recheck.md).
 - Demo video: demo/night/frizi-demo-90s.mp4 (78 s).
+
+## Keyboard on-device, audio, SE fixes (937735b … df0c6f9)
+- Keyboard lessons run on-device by default (Firebase on-device → Apple FoundationModels → cloud after tap+consent): "Estaré allí mañana", "내일 있을게요", "明日はそこにいるつもりです" ~3 s, badge on-device (demo/night/ondevice-kb/).
+- Streak/XP data bug fixed (unit tests); exact-match answers always correct; no-article rule for zh/ja/ko; tiles never split mid-word.
+- SE: long zh/ja quiz keeps tray + Check visible; setup/Home/labels/date fixes (demo/night/fix5/).
+- Audio: best installed Apple voice per language + "Get a better voice" tip; natural Gemini TTS clips (free tier) cached per saved word — live calls verified for es/ko/zh/ja; tap-to-speak plays with the silent switch on (.playback), app + keyboard.
+- Risk: keyboard memory 64–65 MB after a lesson with audio — being reduced.
+- TestFlight: blocked on the owner signing in to App Store Connect (create app record) and Xcode Accounts (signing profiles). Scripts ready: scripts/ship-testflight.sh.
