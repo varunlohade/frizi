@@ -436,7 +436,7 @@ final class LessonFlowUITests: XCTestCase {
         XCTAssertTrue(ours.exists, "Frizi keyboard not shown")
 
         typeKeys(app, "I'll be there tomorrow ")
-        XCTAssertTrue((field.value as? String ?? "").hasSuffix("I'll be there tomorrow"), "typed text: \(field.value ?? "")")
+        XCTAssertTrue((field.value as? String ?? "").trimmingCharacters(in: .whitespaces).hasSuffix("I'll be there tomorrow"), "typed text: \(field.value ?? "")")
 
         let chip = el(app, "chip.teach")
         let failedChip = el(app, "chip.failed")
