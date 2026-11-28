@@ -58,6 +58,7 @@ struct KeyboardView: View {
                 }
                 if teachState {
                     TeachCircle(thinking: { if case .generating = model.lesson { return true } else { return false } }(), tap: model.tapChip)
+                        .padding(.trailing, 6)
                         .transition(.scale(scale: 0.6).combined(with: .opacity))
                 } else {
                     quietChip.transition(.opacity)

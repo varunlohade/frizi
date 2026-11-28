@@ -44,7 +44,7 @@ struct QuizFlow: View {
             } else if !loaded {
                 QuizWaiting(text: planning ? "Tilde is planning today's quiz…" : "Making today's quiz from your words…", close: close)
             } else if questions.isEmpty {
-                QuizWaiting(text: "No saved words yet. Type in any app with Frizi and tap Teach me this, then come back.", close: close, empty: true)
+                QuizWaiting(text: "No saved words yet. Type in any app with Frizi and tap the orange flame, then come back.", close: close, empty: true)
             } else {
                 question
             }

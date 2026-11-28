@@ -803,7 +803,7 @@ struct EmptyDeck: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
             Text("Your deck is empty").font(FZ.T.bodyHeavy).foregroundStyle(FZ.C.ink)
-            Text("Type in any app with the Frizi keyboard and tap Teach me this. The word you learn lands here.")
+            Text("Type in any app with the Frizi keyboard and tap the orange flame. The word you learn lands here.")
                 .font(FZ.T.caption).foregroundStyle(FZ.C.ink2).fixedSize(horizontal: false, vertical: true)
             Button("Try the demo (sample words)", action: tryDemo).font(FZ.T.captionHeavy).foregroundStyle(FZ.C.cobalt)
                 .accessibilityIdentifier("deck.trydemo")

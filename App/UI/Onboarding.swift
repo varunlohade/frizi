@@ -699,7 +699,7 @@ struct CloudConsentScreen: View {
                 .accessibilityIdentifier("consent.text")
             VStack(alignment: .leading, spacing: 12) {
                 row("Nothing is sent while you type")
-                row("Tap \u{201C}Teach me this\u{201D} to send that one sentence")
+                row("Tap the orange flame to send that one sentence")
                 row("Passwords, phone, email and web fields are never sent")
             }
             .padding(18)

@@ -109,8 +109,10 @@ struct KeyboardStripPreview: View {
                     // The gloss gives way first; the chip always shows its whole label (N2).
                     Text("See you?").font(FZ.T.caption).foregroundStyle(FZ.C.ink3).lineLimit(1).layoutPriority(-1)
                     Spacer(minLength: 0)
-                    Text("Teach me this").font(FZ.T.captionHeavy).foregroundStyle(.white).lineLimit(1).fixedSize()
-                        .padding(.horizontal, 12).frame(height: 30).background { FurFill(shape: Capsule()) }
+                    Image(systemName: "flame.fill").font(.system(size: 14, weight: .bold)).foregroundStyle(.white)
+                        .frame(width: 30, height: 30)
+                        .background(Circle().fill(LinearGradient(colors: [Color(hex: 0xFF8A3D), Color(hex: 0xE8530A)], startPoint: .top, endPoint: .bottom)))
+                        .accessibilityLabel("Teach me this")
                 }
                 .padding(.leading, 12).padding(.trailing, 4)
                 .frame(height: 38)
@@ -259,7 +261,7 @@ struct KeyboardTryScreen: View {
             // On short screens the keyboard leaves no room while typing, so the row steps aside (the chip explains itself).
             if !(focused && UIScreen.main.bounds.height < 700) {
             HStack(alignment: .bottom, spacing: 4) {
-                (Text("See the bar? Tap ") + Text("Teach me this").foregroundColor(FZ.C.cobalt) + Text("!"))
+                (Text("See the bar? Tap the ") + Text("orange flame").foregroundColor(Color(hex: 0xE8530A)) + Text("!"))
                     .font(FZ.T.bodyBold).foregroundStyle(FZ.C.ink)
                     .fixedSize(horizontal: false, vertical: true)
                     .padding(.vertical, 12).padding(.horizontal, 16)

@@ -161,7 +161,7 @@ final class AppState: ObservableObject {
             let more = max(0, words.filter { $0.strength < 4 }.count - 1)
             return "Review “\(w.es)”\(more > 0 ? " and \(more) more" : ""). \(goalMinutes) minutes is enough."
         }
-        return "\(goalMinutes) minutes today. Type in any app and tap Teach me this."
+        return "\(goalMinutes) minutes today. Type in any app and tap the orange flame."
     }
 
     /// Plan screen projection, from the daily goal (about 0.8 new words per minute a day) over 30 days.
