@@ -63,7 +63,15 @@ struct Lesson: Equatable {
         let asksMeaning: Bool
         let options: [String]
         let tip: String
+        /// Wrong English meanings (the model's), for RECOGNIZE.
+        var wrongMeanings: [String] = []
+        /// Other target-language words (the sentence's other key words, then decoys), for RECALL.
+        var otherWords: [String] = []
         var answer: String { asksMeaning ? gloss : word }
+
+        var item: LadderItem {
+            LadderItem(word: word, reading: reading, meaning: gloss.isEmpty ? word : gloss, symbol: symbol)
+        }
     }
 
     let english: String
@@ -151,18 +159,14 @@ struct Lesson: Equatable {
             let meanings = k.wrongMeanings.filter { !$0.isEmpty && $0.lowercased() != k.gloss.lowercased() }
             // Alternate the check: cards 1 and 3 ask the meaning, card 2 asks the word.
             let asksMeaning = !k.gloss.isEmpty && meanings.count >= 2 && (i % 2 == 0 || inputs.count == 1)
-            let others: [String]
-            if asksMeaning {
-                others = Array(meanings.prefix(2))
-            } else {
-                // Other key words of this sentence first (real words to tell apart), then decoys.
-                let pool = keyWordList.filter { $0 != k.word } + wordDecoys.filter { !keyWordList.contains($0) }
-                others = Array(pool.prefix(2))
-            }
+            // Other key words of this sentence first (real words to tell apart), then decoys.
+            let pool = Array((keyWordList.filter { $0 != k.word } + wordDecoys.filter { !keyWordList.contains($0) }).prefix(2))
+            let others = asksMeaning ? Array(meanings.prefix(2)) : pool
             let shownWord = r.map { "\(k.word) (\($0))" } ?? k.word
             let tip = k.gloss.isEmpty ? "\(shownWord) is in your sentence." : "\(shownWord) means “\(k.gloss)”."
             return KeyWord(word: k.word, gloss: k.gloss, reading: r, symbol: LessonPictures.symbol(gloss: k.gloss, pick: k.picture ?? ""),
-                           asksMeaning: asksMeaning, options: ([asksMeaning ? k.gloss : k.word] + others).shuffled(), tip: tip)
+                           asksMeaning: asksMeaning, options: ([asksMeaning ? k.gloss : k.word] + others).shuffled(), tip: tip,
+                           wrongMeanings: Array(meanings.prefix(2)), otherWords: pool)
         }
         // The line's reading word by word; key words use the model's reading (明日 → あした, not あす).
         let known = Dictionary(keyWords.compactMap { k in k.reading.map { (k.word, $0) } }, uniquingKeysWith: { a, _ in a })

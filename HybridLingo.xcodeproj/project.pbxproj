@@ -22,6 +22,7 @@
 		1FEFB8F7F0A83C1DB2AC10DD /* FirebaseAppCheck in Frameworks */ = {isa = PBXBuildFile; productRef = C74B809FA17975DD45283E3C /* FirebaseAppCheck */; };
 		21107A57634445F58E70F539 /* Lesson.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2097A40034E3D70204FE2C65 /* Lesson.swift */; };
 		21A144A5737A3691B96ED8F7 /* LessonFlowUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 43FF2D18308790A6BB02FCC8 /* LessonFlowUITests.swift */; };
+		238F440AB263BDA351192027 /* LadderCards.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5659593D718BC8AD71DC2D00 /* LadderCards.swift */; };
 		248631DF335A418819C9201A /* Suggestions.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9BF6158B6BB610F82BC6B3BB /* Suggestions.swift */; };
 		25142CF9B99AE24298113A4E /* NextWord.swift in Sources */ = {isa = PBXBuildFile; fileRef = 19CA1DE3FD3178EC529555DE /* NextWord.swift */; };
 		27126E6FEF00E65832D7EFC1 /* TouchDecoder.swift in Sources */ = {isa = PBXBuildFile; fileRef = 06B6B44BFAB38C35A088FC7B /* TouchDecoder.swift */; };
@@ -35,6 +36,7 @@
 		3EA20E05A8D83A5CCF56E633 /* LanguageModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = FBD780005E8393744AAB7FDF /* LanguageModel.swift */; };
 		40EADA6D857594ECDFB64F70 /* DeckStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4BFF7842EEF9BDD31B63E8E2 /* DeckStore.swift */; };
 		4160C01DA040A5A05111B96B /* MasteryTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8368AF0A567D82B7D5A921B7 /* MasteryTests.swift */; };
+		431407B4104D0BDACAB65813 /* LadderCards.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5659593D718BC8AD71DC2D00 /* LadderCards.swift */; };
 		49AD4EE43A71BEED5F4D2431 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = F08263FEE70F9B487EBCAD0A /* Assets.xcassets */; };
 		4D125A83E43668C9818B2FC3 /* KeyboardView.swift in Sources */ = {isa = PBXBuildFile; fileRef = FDD21744DE5CFD04CD474969 /* KeyboardView.swift */; };
 		4EC97A49698CDF10820525C4 /* Lesson.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2097A40034E3D70204FE2C65 /* Lesson.swift */; };
@@ -157,6 +159,7 @@
 		4BFF7842EEF9BDD31B63E8E2 /* DeckStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DeckStore.swift; sourceTree = "<group>"; };
 		4C6B7CF5DAB7F547AD9994C7 /* SpanishWords.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SpanishWords.swift; sourceTree = "<group>"; };
 		4F2803EAAA9505A01A1E4A72 /* FinalPassUITests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FinalPassUITests.swift; sourceTree = "<group>"; };
+		5659593D718BC8AD71DC2D00 /* LadderCards.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LadderCards.swift; sourceTree = "<group>"; };
 		5A1A84A6DCED7046BA4B7DAF /* HybridLingoTests.xctest */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.cfbundle; path = HybridLingoTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		5EE1346950FE88F9BFC54FCC /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist; path = Info.plist; sourceTree = "<group>"; };
 		63793A260BCFE8D5E7FD0446 /* Frizi.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = Frizi.xcconfig; sourceTree = "<group>"; };
@@ -337,6 +340,7 @@
 				4BFF7842EEF9BDD31B63E8E2 /* DeckStore.swift */,
 				D0E3EEDE2839EE7721A61274 /* KeyboardModel.swift */,
 				FDD21744DE5CFD04CD474969 /* KeyboardView.swift */,
+				5659593D718BC8AD71DC2D00 /* LadderCards.swift */,
 				E6FC910FA03A68F3F6127B5F /* Language.swift */,
 				2097A40034E3D70204FE2C65 /* Lesson.swift */,
 				77089D3F11FE3094A29422EE /* LessonPanel.swift */,
@@ -554,6 +558,7 @@
 				DB7C9602B957AC42207AC99B /* KeyboardModel.swift in Sources */,
 				82200F87F8B06A774E40863B /* KeyboardSetupScreens.swift in Sources */,
 				7403C98C058DF73864C0FF73 /* KeyboardView.swift in Sources */,
+				431407B4104D0BDACAB65813 /* LadderCards.swift in Sources */,
 				6B7BE1A626D481BE09BC5C7D /* Language.swift in Sources */,
 				C29453BE6CD1784AF44B7348 /* LanguageModel.swift in Sources */,
 				21107A57634445F58E70F539 /* Lesson.swift in Sources */,
@@ -604,6 +609,7 @@
 				C0AEF55B62825BA030861E24 /* KeyboardModel.swift in Sources */,
 				4D125A83E43668C9818B2FC3 /* KeyboardView.swift in Sources */,
 				FFADCBC3BAC6CA4C71576B31 /* KeyboardViewController.swift in Sources */,
+				238F440AB263BDA351192027 /* LadderCards.swift in Sources */,
 				82BD3BB9ACC9F028CA24FAE7 /* Language.swift in Sources */,
 				3EA20E05A8D83A5CCF56E633 /* LanguageModel.swift in Sources */,
 				4EC97A49698CDF10820525C4 /* Lesson.swift in Sources */,
