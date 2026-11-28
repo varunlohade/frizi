@@ -60,7 +60,11 @@ enum PathProgress {
 @MainActor
 final class PathRun: ObservableObject {
     let language: Language
-    let steps: [LadderStep]
+    private(set) var steps: [LadderStep]
+    /// Every item this lesson may show (its own and the ones before it), to speak a tapped choice.
+    private let all: [LadderItem]
+    /// Cards answered or continued (not skipped).
+    private(set) var answered = 0
     @Published var index = 0
     @Published var picked: String?
     @Published var wrongPicks: Set<String> = []
@@ -74,6 +78,38 @@ final class PathRun: ObservableObject {
     init(language: Language, items: [LadderItem], pool: [LadderItem], known: Set<String> = []) {
         self.language = language
         steps = Ladder.lesson(items, pool: pool, known: known)
+        all = items + pool
+    }
+
+    /// What a tapped choice says: a word says itself; a meaning says the card's word; a sound says its letter (ㄱ says 가).
+    func spoken(_ option: String, _ s: LadderStep) -> String? {
+        switch s {
+        case .recall: return all.first { $0.word == option }?.spoken ?? option
+        case .recognize(let i, _):
+            guard i.kind == "letter" else { return i.spoken }
+            return all.first { $0.kind == "letter" && $0.check == option }?.spoken
+        default: return nil
+        }
+    }
+
+    /// Skip: nothing is recorded, so the item keeps its stage (or stays new). A skipped INTRODUCE also drops that item's
+    /// later checks: nothing is tested before it is seen. Returns true when the lesson ended with nothing answered.
+    func skip() -> Bool {
+        guard let s = step else { return false }
+        lingoLog.notice("LINGO skip path step=\(self.index, privacy: .public) kind=\(s.exercise?.rawValue ?? "-", privacy: .public) word=\(s.item?.word ?? "-", privacy: .public)")
+        if case .introduce(let i) = s {
+            steps = steps.enumerated().filter { $0.offset <= index || $0.element.item?.word != i.word }.map(\.element)
+        }
+        withAnimation(Theme.Motion.bar) { tip = nil }
+        picked = nil
+        wrongPicks = []
+        if index + 1 >= steps.count {
+            if answered == 0 { return true }
+            withAnimation(Theme.Motion.panel) { finished = true }
+            return false
+        }
+        withAnimation(Theme.Motion.panel) { index += 1 }
+        return false
     }
 
     var step: LadderStep? { index < steps.count ? steps[index] : nil }
@@ -82,6 +118,7 @@ final class PathRun: ObservableObject {
     func continueIntro() {
         guard case .introduce(let i) = step else { return }
         introduced.insert(i.word)
+        answered += 1
         MasteryStore.record(i.word, language.code, .introduce, correct: true, gloss: i.meaning, reading: i.reading, kind: i.kind)
         // Path words (not letters) join the deck, so the daily quiz reviews them.
         if i.kind == "word" {
@@ -92,9 +129,12 @@ final class PathRun: ObservableObject {
 
     func pick(_ option: String) {
         guard let s = step, let answer = s.answer, let item = s.item, picked == nil, let ex = s.exercise else { return }
-        if case .recall = s { Speaker.shared.tap(option, language) }
+        // Every tap speaks, like Duolingo; the right pick says the word.
+        if let say = spoken(option, s) { Speaker.shared.tap(say, language) }
         let firstTry = wrongPicks.isEmpty
         if option == answer {
+            answered += 1
+            lingoLog.notice("LINGO correct pick speak=\(self.spoken(option, s) ?? "-", privacy: .public) word=\(item.word, privacy: .public)")
             if firstTry { MasteryStore.record(item.word, language.code, ex, correct: true, introducedNow: introduced.contains(item.word), kind: item.kind) }
             if SharedFlags.keyHaptics { haptic.notificationOccurred(.success) }
             withAnimation(Theme.Motion.fly) { picked = option }

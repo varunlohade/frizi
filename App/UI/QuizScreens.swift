@@ -93,7 +93,11 @@ struct QuizFlow: View {
                             .fixedSize(horizontal: false, vertical: true)
                             .accessibilityIdentifier("quiz.target")
                         if !q.isBuild { SpeakButton(text: q.target, language: Language(code: q.lang), size: 28) }
-                        if let r = q.reading, !q.isBuild { Text(r).font(FZ.T.caption).foregroundStyle(FZ.C.iceInk).fixedSize(horizontal: false, vertical: true) }
+                        // The pronunciation in English letters, never only the script (ja: romaji, not kana).
+                        if !q.isBuild, let r = Language(code: q.lang).soundLine(q.target, reading: q.reading) {
+                            Text(r).font(FZ.font(16, .heavy)).foregroundStyle(FZ.C.iceInk).fixedSize(horizontal: false, vertical: true)
+                                .accessibilityIdentifier("quiz.reading")
+                        }
                         Text(q.context).font(FZ.T.caption).foregroundStyle(FZ.C.ink3)
                     }
                     .padding(16)
@@ -166,7 +170,7 @@ struct QuizFlow: View {
             FlowLayout(spacing: 10) {
                 ForEach(Array(picked.enumerated()), id: \.offset) { pos, k in
                     Button { if grade == nil { _ = withAnimation(.spring(response: 0.3, dampingFraction: 0.7)) { picked.remove(at: pos) } } } label: {
-                        KeyTile(word: q.keys[k], state: .on, compact: tight)
+                        KeyTile(word: q.keys[k], state: .on, compact: tight, sound: keySound(q.keys[k]))
                     }
                     .buttonStyle(SquashStyle())
                     .transition(.scale(scale: 0.6).combined(with: .opacity))
@@ -201,8 +205,10 @@ struct QuizFlow: View {
                 let used = picked.contains(i)
                 Button {
                     guard !used, grade == nil else { return }
+                    // A target-language key says itself as it goes in.
+                    if q.isBuild { Speaker.shared.tap(q.keys[i], Language(code: q.lang)) }
                     _ = withAnimation(.spring(response: 0.3, dampingFraction: 0.7)) { picked.append(i) }
-                } label: { KeyTile(word: q.keys[i], state: used ? .used : .normal, compact: tight) }
+                } label: { KeyTile(word: q.keys[i], state: used ? .used : .normal, compact: tight, sound: keySound(q.keys[i])) }
                     .buttonStyle(SquashStyle())
                     .accessibilityIdentifier("key.\(q.keys[i])")
             }
@@ -212,6 +218,12 @@ struct QuizFlow: View {
         .background(FZ.C.tray, in: RoundedRectangle(cornerRadius: 24, style: .continuous))
     }
 
+    /// The pronunciation line on a target-language key (build questions in ko/zh/ja).
+    private func keySound(_ key: String) -> String? {
+        let lang = Language(code: q.lang)
+        return q.isBuild && lang.showsSound(key) ? lang.soundLine(key, reading: nil) : nil
+    }
+
     private func check() {
         grading = true
         let target = q.target, expected = q.expected, given = answer, word = q.word, lang = Language(code: q.lang)
@@ -219,7 +231,12 @@ struct QuizFlow: View {
         Task {
             let g = await QuizGrader.grade(spanish: target, expected: expected, answer: given, language: lang, english: english)
             grading = false
-            if g.correct { correctCount += 1 } else { shiver += 1 }
+            if g.correct {
+                correctCount += 1
+                // A right answer says the target line.
+                lingoLog.notice("LINGO correct quiz speak=\(target, privacy: .public)")
+                Speaker.shared.speak(target, lang, slow: false)
+            } else { shiver += 1 }
             app.recordAnswer(word: word, correct: g.correct, given: given)
             grade = g
             guard !g.correct else { return }

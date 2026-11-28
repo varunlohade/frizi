@@ -153,16 +153,6 @@ final class KeyboardModel: ObservableObject {
         SharedFlags.chipTimes = SharedFlags.chipTimes.filter { $0 > hourAgo } + [Date().timeIntervalSince1970]
     }
 
-    /// The ✕ on the chip: not now, and never again for this sentence.
-    func dismissChip() {
-        let s = sentence
-        lingoLog.notice("LINGO chip dismissed")
-        finished.insert(s)
-        if case .generating(let t) = lesson, t == s { generation?.cancel() }
-        lesson = .none
-        cleared = nil
-    }
-
     /// Shown above the keys: the chip for the current sentence, once the rules allow it.
     var chipVisible: Bool {
         let s = sentence
@@ -741,7 +731,11 @@ final class LessonFlow: ObservableObject, Identifiable {
             steps.append(.recognize(item, Ladder.recognizeOptions(item, pool: k.wrongMeanings + others + pool.shuffled())))
         } else if let k = l.keyWords.first(where: { mastery[MasteryStore.key($0.word, lang)]?.isDue ?? false }) ?? l.keyWords.first {
             // Nothing new to teach: recall a known word (the one due for review first).
-            let words = k.otherWords.map { LadderItem(word: $0, reading: l.language.reading($0), meaning: $0, symbol: "star") }
+            // Wrong choices only from words already seen: never show a word the learner has not met.
+            let fromLine = k.otherWords.filter { stage($0) >= .seen }.map { LadderItem(word: $0, reading: l.language.reading($0), meaning: $0, symbol: "star") }
+            let seen = mastery.values.filter { $0.lang == lang && $0.kind == "word" && $0.stage >= .seen && $0.word != k.word }
+                .map { LadderItem(word: $0.word, reading: $0.reading ?? l.language.reading($0.word), meaning: $0.gloss ?? $0.word, symbol: "star") }
+            let words = fromLine + seen.shuffled()
             steps.append(.recall(k.item, Ladder.recallOptions(k.item, pool: words)))
         }
         let canBuild = l.lineChecked && (unknown.isEmpty || (!beginner && unknown.count == 1 && pick.map { unknown.contains($0.word) } == true))
@@ -778,10 +772,12 @@ final class LessonFlow: ObservableObject, Identifiable {
 
     func pick(_ option: String) {
         guard let l = lesson, let s = step, let answer = s.answer, let item = s.item, picked == nil else { return }
-        // A target-language option speaks as it is tapped, like Duolingo.
-        if case .recall = s { Speaker.shared.tap(option, l.language) }
+        // Every tap speaks, like Duolingo: a word choice says itself; a meaning choice says the card's word.
+        let say: String = { if case .recall = s { return option } else { return item.spoken } }()
+        Speaker.shared.tap(Lesson.strip(say), l.language)
         let firstTry = wrongPicks.isEmpty
         if option == answer {
+            lingoLog.notice("LINGO correct pick speak=\(say, privacy: .public) word=\(item.word, privacy: .public)")
             if firstTry, let ex = s.exercise {
                 MasteryStore.record(item.word, l.language.code, ex, correct: true, introducedNow: introduced.contains(item.word))
             }
@@ -805,6 +801,12 @@ final class LessonFlow: ObservableObject, Identifiable {
         let built = placed.compactMap { id in l.tiles.first { $0.id == id }?.word.lowercased() }
         if built == l.words.map({ $0.lowercased() }) {
             right(l.buildTip)
+            // The built sentence is said once, after the last tile's own word.
+            Task { @MainActor in
+                try? await Task.sleep(for: .milliseconds(600))
+                lingoLog.notice("LINGO correct build speak=\(l.spanish, privacy: .public)")
+                Speaker.shared.speak(l.spanish, l.language, slow: false)
+            }
         } else {
             wrong()
             Task { @MainActor in
@@ -829,6 +831,17 @@ final class LessonFlow: ObservableObject, Identifiable {
             try? await Task.sleep(for: .milliseconds(1400))
             if mood == .sulk { mood = .idle }
         }
+    }
+
+    /// Skip: nothing is recorded, so the word keeps its stage (or stays new), and no XP is lost. A skipped INTRODUCE
+    /// also drops that word's later checks. Skipping the last card ends the lesson, back to the keys.
+    func skip() {
+        guard let s = step else { return }
+        lingoLog.notice("LINGO skip keyboard card=\(self.card, privacy: .public) kind=\(s.exercise?.rawValue ?? "-", privacy: .public) word=\(s.item?.word ?? "-", privacy: .public)")
+        if case .introduce(let i) = s {
+            steps = steps.enumerated().filter { $0.offset <= card || $0.element.item?.word != i.word }.map(\.element)
+        }
+        next()
     }
 
     func next() {

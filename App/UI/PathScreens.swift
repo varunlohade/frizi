@@ -8,6 +8,7 @@ struct PathScreen: View {
     @State private var starter: PathUnit?
     @State private var open: OpenLesson?
     @State private var refresh = 0
+    @State private var letters = false
 
     struct OpenLesson: Identifiable {
         let id = UUID()
@@ -22,7 +23,15 @@ struct PathScreen: View {
                 VStack(alignment: .leading, spacing: 0) {
                     Text("Your path").fzDisplay()
                     Text("\(app.language.name) · one small lesson at a time").font(FZ.T.body).foregroundStyle(FZ.C.ink3)
-                    if let starter { unitSection(starter, number: 1).padding(.top, 20) }
+                    if let starter {
+                        if starter.lessons.contains(where: { $0.items.contains { $0.kind == "letter" } }) {
+                            Button { letters = true } label: { LettersEntry(unit: starter) }
+                                .buttonStyle(SquashStyle())
+                                .accessibilityIdentifier("path.letters")
+                                .padding(.top, 20)
+                        }
+                        unitSection(starter, number: 1).padding(.top, 20)
+                    }
                     let mine = PathUnit.yourWords(app.deck, app.language)
                     if mine.lessons.isEmpty {
                         unitHeader("Unit 2", "Your words", "Save words from the keyboard to build this unit.").padding(.top, 28)
@@ -37,6 +46,16 @@ struct PathScreen: View {
         }
         .background(Color.white.ignoresSafeArea())
         .onAppear { starter = PathUnit.starter(app.language) }
+        .fullScreenCover(isPresented: $letters) {
+            if let starter {
+                LettersScreen(unit: starter, close: { letters = false; refresh += 1 }) {
+                    letters = false
+                    let next = min(PathProgress.done(starter.lang, starter.unit), starter.lessons.count - 1)
+                    // The cover closes first; then the next lesson opens.
+                    DispatchQueue.main.asyncAfter(deadline: .now() + 0.45) { open = OpenLesson(unit: starter, index: next) }
+                }
+            }
+        }
         .fullScreenCover(item: $open) { o in
             PathLessonScreen(unit: o.unit, index: o.index) {
                 open = nil
@@ -148,6 +167,7 @@ struct PathLessonScreen: View {
                 WaveProgressBar(progress: run.finished ? 1 : run.progress)
                 Text("\(min(run.index + 1, run.steps.count))/\(run.steps.count)").font(FZ.T.caption).monospacedDigit().foregroundStyle(FZ.C.ink3)
                     .accessibilityIdentifier("pathlesson.progress")
+                if !run.finished { SkipButton { if run.skip() { close() } } }
             }
             .padding(.horizontal, FZ.gutter).frame(height: 52)
             Text(unit.lessons[index].title).font(FZ.T.caption).foregroundStyle(FZ.C.ink3)
@@ -237,5 +257,118 @@ struct PathHomeCard: View {
         }
         .buttonStyle(SquashStyle())
         .accessibilityIdentifier("home.path")
+    }
+}
+
+// MARK: - The script chapter: every letter of the starter unit, with its sound and mastery
+
+extension PathUnit {
+    /// The letters (letters, syllables, tones) by section: "Vowels ㅏ ㅓ ㅣ" goes under Vowels.
+    var letterSections: [(name: String, items: [LadderItem])] {
+        var out: [(name: String, items: [LadderItem])] = []
+        for l in lessons {
+            let first = String(l.title.split(separator: " ").first ?? "")
+            let name = ["Vowels", "Consonants", "Syllables", "Tones"].contains(first) ? first : lang == "ja" ? "Hiragana" : "Letters"
+            let items = l.items.filter { $0.kind == "letter" }
+            guard !items.isEmpty else { continue }
+            if let i = out.firstIndex(where: { $0.name == name }) {
+                out[i].items += items.filter { it in !out[i].items.contains { $0.word == it.word } }
+            } else { out.append((name, items)) }
+        }
+        return out
+    }
+
+    var scriptTitle: String {
+        switch lang { case "ko": "Let's learn Hangul!"; case "ja": "Let's learn hiragana!"; case "zh": "Let's learn the tones!"; default: "Let's learn the sounds!" }
+    }
+}
+
+/// The Path row that opens the letters chart.
+struct LettersEntry: View {
+    let unit: PathUnit
+    var body: some View {
+        let sample = unit.letterSections.flatMap(\.items).prefix(4).map(\.word).joined(separator: " ")
+        HStack(spacing: 14) {
+            Text(sample).font(FZ.font(22, .heavy)).foregroundStyle(FZ.C.cobalt).lineLimit(1).minimumScaleFactor(0.6)
+                .frame(width: 96, height: 56).background(FZ.C.ice, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+            VStack(alignment: .leading, spacing: 2) {
+                Text("Letters").font(FZ.T.bodyHeavy).foregroundStyle(FZ.C.ink)
+                Text("See every sound and how well you know it").font(FZ.T.caption).foregroundStyle(FZ.C.ink3).lineLimit(2)
+            }
+            Spacer(minLength: 0)
+            FZIcon(name: "chev", variant: "grey", size: 18)
+        }
+        .padding(12)
+        .background(FZ.C.frost, in: RoundedRectangle(cornerRadius: 22, style: .continuous))
+    }
+}
+
+/// "Let's learn Hangul!": a grid of letter tiles by section (big letter, its sound in English letters, a thin mastery bar).
+/// A tap says the letter. "Learn the letters" opens the next lesson of the unit.
+struct LettersScreen: View {
+    let unit: PathUnit
+    let close: () -> Void
+    let learn: () -> Void
+    private let mastery = MasteryStore.load()
+
+    var body: some View {
+        let lang = Language(code: unit.lang)
+        VStack(spacing: 0) {
+            HStack {
+                Button(action: close) { Image(systemName: "xmark").font(.system(size: 17, weight: .bold)).foregroundStyle(FZ.C.ink2).frame(width: 44, height: 44) }
+                    .accessibilityLabel("Close").accessibilityIdentifier("letters.close")
+                Spacer()
+            }
+            .padding(.horizontal, FZ.gutter - 8)
+            ScrollView {
+                VStack(alignment: .leading, spacing: 6) {
+                    Text(unit.scriptTitle).fzDisplay()
+                    Text("Tap a letter to hear it. Each bar fills as you learn it.").font(FZ.T.body).foregroundStyle(FZ.C.ink3)
+                    ForEach(unit.letterSections, id: \.name) { sec in
+                        Text(sec.name).font(FZ.T.title).foregroundStyle(FZ.C.ink).padding(.top, 18)
+                        LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 10), count: 4), spacing: 10) {
+                            ForEach(sec.items) { i in
+                                LetterTile(item: i, stage: MasteryStore.stage(i.word, unit.lang, in: mastery))
+                                    .onTapGesture { Speaker.shared.tap(i.spoken, lang) }
+                                    .accessibilityIdentifier("letters.tile.\(i.word)")
+                            }
+                        }
+                    }
+                }
+                .padding(.horizontal, FZ.gutter).padding(.bottom, 24)
+            }
+            PillButton(title: "Learn the letters", id: "letters.learn", action: learn)
+                .padding(.horizontal, FZ.gutter).padding(.bottom, 12)
+        }
+        .background(Color.white.ignoresSafeArea())
+        .accessibilityElement(children: .contain)
+        .accessibilityIdentifier("letters.screen")
+    }
+}
+
+struct LetterTile: View {
+    let item: LadderItem
+    let stage: Stage
+
+    var body: some View {
+        VStack(spacing: 4) {
+            Text(item.word).font(FZ.font(28, .heavy)).foregroundStyle(FZ.C.ink).lineLimit(1).minimumScaleFactor(0.5)
+            Text(item.reading ?? "").font(FZ.font(13, .heavy)).foregroundStyle(FZ.C.iceInk).lineLimit(1).minimumScaleFactor(0.6)
+            GeometryReader { g in
+                ZStack(alignment: .leading) {
+                    Capsule().fill(FZ.C.track)
+                    Capsule().fill(FZ.C.cobalt).frame(width: g.size.width * CGFloat(stage.rawValue) / 4)
+                }
+            }
+            .frame(height: 4)
+            .padding(.horizontal, 6)
+        }
+        .padding(.vertical, 10).padding(.horizontal, 4)
+        .frame(maxWidth: .infinity)
+        .background(FZ.C.frost, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+        .contentShape(Rectangle())
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("\(item.word), \(item.reading ?? ""), \(stage.name)")
+        .accessibilityAddTraits(.isButton)
     }
 }

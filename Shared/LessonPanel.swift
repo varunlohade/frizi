@@ -78,6 +78,7 @@ struct LessonPanel: View {
                 .accessibilityIdentifier("lesson.progress")
             }
             if let l = flow.lesson { LessonSourceBadge(source: l.source) }
+            if flow.lesson != nil, let st = flow.step, st != .final { SkipButton(action: flow.skip) }
         }
         .padding(.horizontal, 14)
         .frame(height: 48)
@@ -85,11 +86,6 @@ struct LessonPanel: View {
     }
 
     // MARK: Build the phrase or sentence from tiles
-
-    /// Beginners read ko/zh/ja tiles by sound: the reading sits under each tile.
-    private func tileReading(_ l: Lesson, _ w: String) -> String? {
-        flow.beginner && l.language.hasReading ? l.language.reading(w) : nil
-    }
 
     private func buildCard(_ l: Lesson) -> some View {
         VStack(spacing: 8) {
@@ -109,7 +105,7 @@ struct LessonPanel: View {
                 WrapLayout(spacing: 8) {
                     ForEach(flow.placed, id: \.self) { id in
                         let t = l.tiles.first { $0.id == id }!
-                        ReadingTile(word: t.word, reading: tileReading(l, t.word), tone: .plain)
+                        ReadingTile(word: t.word, language: l.language.hasReading ? l.language : nil, tone: .plain)
                             .matchedGeometryEffect(id: id, in: ns)
                             .onTapGesture { flow.tapTile(id) }
                             .accessibilityIdentifier("slot.\(id)")
@@ -123,9 +119,9 @@ struct LessonPanel: View {
             WrapLayout(spacing: 8) {
                 ForEach(l.tiles) { t in
                     if flow.placed.contains(t.id) {
-                        ReadingTile(word: t.word, reading: tileReading(l, t.word), tone: .ghost)
+                        ReadingTile(word: t.word, language: l.language.hasReading ? l.language : nil, tone: .ghost)
                     } else {
-                        ReadingTile(word: t.word, reading: tileReading(l, t.word), tone: .plain)
+                        ReadingTile(word: t.word, language: l.language.hasReading ? l.language : nil, tone: .plain)
                             .matchedGeometryEffect(id: t.id, in: ns)
                             .onTapGesture { flow.tapTile(t.id) }
                             .accessibilityElement(children: .ignore)
@@ -158,7 +154,6 @@ struct LessonPanel: View {
                 .accessibilityIdentifier("final.spanish")
                 SpeakButton(text: l.spanish, language: l.language)
             }
-            if let r = l.reading { Text(r).font(Theme.Font.rounded(14, .semibold)).foregroundStyle(Theme.Color.iceInk).multilineTextAlignment(.center) }
             Text("“\(l.english)”").font(Theme.Font.rounded(15, .medium)).foregroundStyle(Theme.Color.ink2)
             Label(l.finalTip, systemImage: "lightbulb.fill")
                 .font(Theme.Font.rounded(14, .medium)).foregroundStyle(Theme.Color.ink)
@@ -456,4 +451,21 @@ struct FurPill<S: Shape>: View {
 
 extension FurPill where S == Capsule {
     init() { self.init(shape: Capsule()) }
+}
+
+/// "Skip" on every lesson card: the card is left out, nothing is marked wrong, and the lesson moves on.
+struct SkipButton: View {
+    let action: () -> Void
+    var body: some View {
+        Button(action: action) {
+            Text("Skip").font(Theme.Font.rounded(15, .heavy)).foregroundStyle(Theme.Color.iceInk)
+                .padding(.horizontal, 12).frame(height: 32)
+                .background(Theme.Color.ice, in: Capsule())
+                .frame(minWidth: 44, minHeight: 44)
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel("Skip this card")
+        .accessibilityIdentifier("lesson.skip")
+    }
 }
