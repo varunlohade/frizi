@@ -1,0 +1,17 @@
+{"lang": "es", "unit": "First words", "lessons": [
+ {"title": "Hello and goodbye", "items": [
+  {"word": "hola", "meaning": "hello", "kind": "word", "symbol": "hand.wave"},
+  {"word": "adiós", "meaning": "goodbye", "kind": "word", "symbol": "figure.wave"}]},
+ {"title": "Please and thank you", "items": [
+  {"word": "gracias", "meaning": "thank you", "kind": "word", "symbol": "hands.clap"},
+  {"word": "por favor", "meaning": "please", "kind": "word", "symbol": "hand.raised"}]},
+ {"title": "Yes and no", "items": [
+  {"word": "sí", "meaning": "yes", "kind": "word", "symbol": "hand.thumbsup"},
+  {"word": "no", "meaning": "no", "kind": "word", "symbol": "hand.thumbsdown"}]},
+ {"title": "Coffee and water", "items": [
+  {"word": "café", "meaning": "coffee", "kind": "word", "symbol": "cup.and.saucer"},
+  {"word": "agua", "meaning": "water", "kind": "word", "symbol": "drop"}]},
+ {"title": "Home and tomorrow", "items": [
+  {"word": "casa", "meaning": "house, home", "kind": "word", "symbol": "house"},
+  {"word": "mañana", "meaning": "tomorrow", "kind": "word", "symbol": "sunrise"}]}
+]}

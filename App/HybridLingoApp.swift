@@ -31,6 +31,11 @@ struct HybridLingoApp: App {
         if let v = UserDefaults.standard.object(forKey: "fzKeyboardDirectFM") as? String { SharedFlags.debugKeyboardDirectFM = v == "1" } else { SharedFlags.debugKeyboardDirectFM = false }
         if let v = UserDefaults.standard.object(forKey: "fzFailFirebaseOnDevice") as? String { SharedFlags.debugFailFirebaseOnDevice = v == "1" } else { SharedFlags.debugFailFirebaseOnDevice = false }
         if let v = UserDefaults.standard.object(forKey: "fzCloudConsent") as? String { SharedFlags.cloudConsent = v == "1" || v == "YES" }
+        // "-fzMastery reset" starts a beginner (no mastery, empty deck); "-fzKnown es:hola,sí" puts those words at mastered.
+        if UserDefaults.standard.string(forKey: "fzMastery") == "reset" { MasteryStore.reset(); DeckStore.save([]); PathProgress.reset() }
+        if let v = UserDefaults.standard.string(forKey: "fzKnown"), let colon = v.firstIndex(of: ":") {
+            MasteryStore.set(v[v.index(after: colon)...].split(separator: ",").map(String.init), String(v[..<colon]), .mastered)
+        }
         #endif
     }
 
@@ -104,6 +109,7 @@ enum LaunchScreenArg {
         case 18: MainView(path: [.progress])
         case 19: MainView(path: [.profile])
         case 21: MainView(path: [.profile, .tutorLog])
+        case 22: MainView(path: [.path])
         default: StepHost(step: screen)
         }
     }

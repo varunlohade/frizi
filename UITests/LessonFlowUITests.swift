@@ -605,8 +605,17 @@ final class LessonFlowUITests: XCTestCase {
         if !chip.isHittable { print("LINGO tree: \(app.debugDescription)") }
         chip.tap()
 
+        // Ladder: an INTRODUCE card (new word) first if the learner does not know it, then the checks.
+        let intro = el(app, "introduce.continue")
+        let firstCard = Date().addingTimeInterval(90)
+        while Date() < firstCard && !el(app, "card.word").exists && !intro.exists { Thread.sleep(forTimeInterval: 0.5) }
+        if intro.exists {
+            Thread.sleep(forTimeInterval: 0.8)
+            shot("2-introduce")
+            intro.tap()
+        }
         // Word cards: one per key word. On the first, a wrong pick first, then the right one.
-        XCTAssertTrue(el(app, "card.word").waitForExistence(timeout: 90), "no word card")
+        XCTAssertTrue(el(app, "card.word").waitForExistence(timeout: 10), "no word card")
         print("LINGO chipToCardMs=\(Int(Date().timeIntervalSince(chipAt) * 1000))")
         Thread.sleep(forTimeInterval: 0.8)
         if let source { XCTAssertTrue(el(app, "lesson.badge.\(source)").exists, "badge is not \(source)") }
@@ -686,5 +695,96 @@ final class LessonFlowUITests: XCTestCase {
             XCTAssertTrue(value.lowercased().range(of: "estar[ée]|voy a estar", options: .regularExpression) != nil, "expected the Spanish future, got \(value)")
         }
         Thread.sleep(forTimeInterval: 1.5)
+    }
+
+    // MARK: Progression (fix9): never tested on unseen material
+
+    /// The Path: Home → Your path → Hangul basics lesson 1, every screen.
+    func testPathKorean() throws {
+        let app = XCUIApplication()
+        app.launchArguments = ["-fzScreen", "14", "-fzLanguage", ProcessInfo.processInfo.environment["PATH_LANG"] ?? "ko", "-fzMastery", "reset", "-fzMuteSpeech", "1"]
+        app.launch()
+        let home = el(app, "home.path")
+        XCTAssertTrue(home.waitForExistence(timeout: 10), "no Your path on Home")
+        Thread.sleep(forTimeInterval: 1)
+        shot("path-0-home")
+        home.tap()
+        let first = el(app, "path.lesson.1.1")
+        XCTAssertTrue(first.waitForExistence(timeout: 5), "no lesson 1")
+        XCTAssertFalse(el(app, "path.lesson.1.2").isEnabled, "lesson 2 is open before lesson 1")
+        Thread.sleep(forTimeInterval: 0.8)
+        shot("path-1-units")
+        first.tap()
+        let next = el(app, "result.continue")
+        var n = 0
+        while !el(app, "pathlesson.finished").exists && n < 20 {
+            n += 1
+            Thread.sleep(forTimeInterval: 0.9)
+            if el(app, "introduce.continue").exists {
+                shot("path-2-step\(n)-introduce")
+                el(app, "introduce.continue").tap()
+                continue
+            }
+            let kind = el(app, "ladder.recognize").exists ? "recognize" : "recall"
+            shot("path-2-step\(n)-\(kind)")
+            if n == 2 {
+                let wrong = app.descendants(matching: .any).matching(NSPredicate(format: "identifier BEGINSWITH 'option.wrong'")).firstMatch
+                XCTAssertTrue(wrong.exists, "no wrong option")
+                wrong.tap()
+                Thread.sleep(forTimeInterval: 0.8)
+                shot("path-2-step\(n)-\(kind)-wrong")
+            }
+            el(app, "option.right").tap()
+            XCTAssertTrue(next.waitForExistence(timeout: 5), "no result bar")
+            Thread.sleep(forTimeInterval: 0.7)
+            shot("path-2-step\(n)-\(kind)-right")
+            next.tap()
+        }
+        XCTAssertTrue(el(app, "pathlesson.finished").waitForExistence(timeout: 5), "lesson did not finish")
+        Thread.sleep(forTimeInterval: 0.8)
+        shot("path-3-done")
+        el(app, "pathlesson.done").tap()
+        XCTAssertTrue(el(app, "path.lesson.1.2").waitForExistence(timeout: 5))
+        Thread.sleep(forTimeInterval: 0.8)
+        XCTAssertTrue(el(app, "path.lesson.1.2").isEnabled, "lesson 2 did not open")
+        shot("path-4-lesson2-open")
+    }
+
+    /// Korean beginner in the keyboard: "I'll be there tomorrow" teaches one word (INTRODUCE, then RECOGNIZE), no tiles.
+    func testKoreanBeginnerLesson() throws {
+        enableKeyboardInSettings()
+        let (app, field) = launchTryIt(forceNoAI: true, language: "ko", extra: ["-fzMastery", "reset"])
+        switchToFrizi(app, field)
+        typeKeys(app, "I'll be there tomorrow ")
+        let chip = el(app, "chip.teach")
+        XCTAssertTrue(chip.waitForExistence(timeout: 20), "no chip")
+        chip.tap()
+        let intro = el(app, "introduce.continue")
+        XCTAssertTrue(intro.waitForExistence(timeout: 90), "no INTRODUCE card")
+        Thread.sleep(forTimeInterval: 1.0)
+        print("LINGO introduce word=\(el(app, "introduce.word").label) reading=\(el(app, "introduce.reading").label) meaning=\(el(app, "introduce.meaning").label)")
+        shot("ko-1-introduce")
+        intro.tap()
+        XCTAssertTrue(el(app, "ladder.recognize").waitForExistence(timeout: 5), "no RECOGNIZE after INTRODUCE")
+        Thread.sleep(forTimeInterval: 0.8)
+        shot("ko-2-recognize")
+        el(app, "option.right").tap()
+        let next = el(app, "result.continue")
+        XCTAssertTrue(next.waitForExistence(timeout: 5))
+        Thread.sleep(forTimeInterval: 0.8)
+        shot("ko-3-right")
+        XCTAssertFalse(el(app, "tile.0").exists, "a beginner got the sentence tiles")
+        next.tap()
+        XCTAssertTrue(el(app, "k.0.q").waitForExistence(timeout: 5), "keys did not return after the one-word lesson")
+        Thread.sleep(forTimeInterval: 0.8)
+        shot("ko-4-back-to-keys")
+    }
+
+    /// Spanish intermediate (several words mastered): the lesson goes to the sentence build.
+    func testSpanishIntermediateLesson() throws {
+        enableKeyboardInSettings()
+        let known = "es:estaré,allí,ahí,mañana,voy,estar,estoy,hola,gracias,sí,no,café,agua,casa,adiós,ahi,alli,estare,manana"
+        let (app, field) = launchTryIt(forceNoAI: true, language: "es", extra: ["-fzMastery", "reset", "-fzKnown", known])
+        runLesson(app, field, prefix: "es-", source: "cloud")
     }
 }

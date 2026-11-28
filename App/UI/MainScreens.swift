@@ -1,6 +1,6 @@
 import SwiftUI
 
-enum MainRoute: Hashable { case deck, progress, profile, tutorLog }
+enum MainRoute: Hashable { case deck, progress, profile, tutorLog, path }
 
 /// After onboarding: Home with Deck, Progress and Profile pushed; the quiz in a full-screen cover.
 struct MainView: View {
@@ -18,6 +18,7 @@ struct MainView: View {
                         case .progress: ProgressScreen()
                         case .profile: ProfileScreen()
                         case .tutorLog: TutorLogScreen()
+                        case .path: PathScreen()
                         }
                     }
                     .toolbar(.hidden, for: .navigationBar)
@@ -102,6 +103,7 @@ struct HomeScreen: View {
                     }
                     QuizHeroCard(words: plan?.words.count ?? min(3, app.words.count), goal: app.goalMinutes, done: app.quizDoneToday,
                                  earnedXP: app.snapshot.lastQuiz?.xp, difficulty: plan?.difficulty, start: startQuiz).padding(.top, 16)
+                    PathHomeCard { open(.path) }.padding(.top, 12)
                     // SE: the design order with a compact goal card, so the streak row is on the first screen (N12).
                     // Standard: the deck comes before the goal card, so the first word card is fully visible above
                     // the prompt bar without scrolling.

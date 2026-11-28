@@ -448,7 +448,7 @@ final class KeyboardModel: ObservableObject {
         // The taught word goes into the deck (App Group), and the lesson counts toward today's time.
         if let l = f.lesson {
             // Only the words this lesson showed go into the deck (INTRODUCE saved them): a word never on a card is never quizzed.
-            let taught = f.steps.compactMap(\.item?.word)
+            let taught = f.steps.compactMap(\.item?.word).reduce(into: [String]()) { if !$0.contains($1) { $0.append($1) } }
             ProgressStore.append(ProgressEvent(kind: .lessonDone, date: Date(), word: taught.first ?? l.answer, xp: 5, seconds: 60))
             lingoLog.notice("LINGO saved words lang=\(l.language.code, privacy: .public) words=\(taught.joined(separator: ","), privacy: .public) memMB=\(physFootprintMB(), privacy: .public)")
         }
@@ -787,7 +787,7 @@ final class LessonFlow: ObservableObject, Identifiable {
             }
             withAnimation(Theme.Motion.fly) { picked = option }
             let shown = item.reading.map { "\(item.word) (\($0))" } ?? item.word
-            right("\(shown) means “\(item.meaning)”.")
+            right(item.kind == "letter" ? "\(item.word) sounds like \(item.check)." : "\(shown) means “\(item.meaning)”.")
         } else {
             if firstTry, let ex = s.exercise { MasteryStore.record(item.word, l.language.code, ex, correct: false) }
             wrongPicks.insert(option)

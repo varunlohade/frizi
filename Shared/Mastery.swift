@@ -61,8 +61,14 @@ enum MasteryStore {
         (all ?? load())[key(word, lang)]?.stage ?? .new
     }
 
-    /// Deck words saved before mastery existed start at `seen`.
+    private static let migratedKey = "fz.masteryMigrated"
+
+    /// Deck words saved before mastery existed start at `seen` (once). Words saved later without a card stay `new`
+    /// until a lesson introduces them, so the quiz never asks them.
     static func migrate(_ deck: [SavedWord]) {
+        let defaults = UserDefaults(suiteName: DeckStore.appGroup)
+        guard defaults?.bool(forKey: migratedKey) != true else { return }
+        defaults?.set(true, forKey: migratedKey)
         var all = load()
         var changed = false
         for w in deck {
@@ -134,5 +140,23 @@ enum MasteryStore {
         save(all)
     }
 
-    static func reset() { try? FileManager.default.removeItem(at: url) }
+    /// The tutor's scheduleReview tool moves the next review.
+    static func schedule(_ word: String, _ lang: String, _ date: Date) {
+        var all = load()
+        guard var e = all[key(word, lang)] else { return }
+        e.nextReview = date
+        all[key(word, lang)] = e
+        save(all)
+    }
+
+    /// Deck words the quiz may ask: introduced at least once (`seen` or better).
+    static func quizzable(_ deck: [SavedWord], _ lang: String) -> [SavedWord] {
+        let all = load()
+        return deck.filter { ($0.lang ?? "es") == lang && stage($0.es, lang, in: all) >= .seen }
+    }
+
+    static func reset() {
+        try? FileManager.default.removeItem(at: url)
+        UserDefaults(suiteName: DeckStore.appGroup)?.removeObject(forKey: migratedKey)
+    }
 }

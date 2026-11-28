@@ -1,0 +1,15 @@
+{"lang": "zh", "unit": "Pinyin & tones", "lessons": [
+ {"title": "Tones 1 and 2", "items": [
+  {"word": "mā", "reading": "tone 1 (ā)", "meaning": "high and flat; 妈 = mom", "say": "妈", "kind": "letter", "symbol": "waveform"},
+  {"word": "má", "reading": "tone 2 (á)", "meaning": "rises, like asking “huh?”; 麻 = numb", "say": "麻", "kind": "letter", "symbol": "waveform"}]},
+ {"title": "Tones 3 and 4", "items": [
+  {"word": "mǎ", "reading": "tone 3 (ǎ)", "meaning": "dips low, then rises; 马 = horse", "say": "马", "kind": "letter", "symbol": "waveform"},
+  {"word": "mà", "reading": "tone 4 (à)", "meaning": "falls sharply, like “No!”; 骂 = to scold", "say": "骂", "kind": "letter", "symbol": "waveform"}]},
+ {"title": "Hello and goodbye", "items": [
+  {"word": "你好", "reading": "nǐ hǎo", "meaning": "hello", "kind": "word", "symbol": "hand.wave"},
+  {"word": "再见", "reading": "zàijiàn", "meaning": "goodbye", "kind": "word", "symbol": "hand.wave"}]},
+ {"title": "Thanks, no, water", "items": [
+  {"word": "谢谢", "reading": "xièxie", "meaning": "thank you", "kind": "word", "symbol": "hands.clap"},
+  {"word": "不", "reading": "bù", "meaning": "no, not", "kind": "word", "symbol": "hand.thumbsdown"},
+  {"word": "水", "reading": "shuǐ", "meaning": "water", "kind": "word", "symbol": "drop"}]}
+]}

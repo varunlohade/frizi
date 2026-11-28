@@ -16,6 +16,8 @@ struct LadderItem: Equatable, Identifiable, Codable {
     var kind: String = "word"
 
     var spoken: String { say ?? word }
+    /// What RECOGNIZE asks for: the meaning of a word, the sound (reading) of a letter.
+    var check: String { kind == "letter" ? (reading ?? meaning) : meaning }
 }
 
 /// The steps of the ladder. `build` and `final` belong to keyboard lessons (the phrase or sentence, then send).
@@ -44,7 +46,7 @@ enum LadderStep: Equatable {
     /// The right answer of a check.
     var answer: String? {
         switch self {
-        case .recognize(let i, _): i.meaning
+        case .recognize(let i, _): i.check
         case .recall(let i, _): i.word
         default: nil
         }
@@ -56,14 +58,15 @@ enum Ladder {
     static let fallbackMeanings = ["water", "house", "thank you", "goodbye", "coffee", "friend", "morning", "book", "today", "food"]
 
     /// The meaning and two wrong ones from the pool, shuffled.
+    /// Letters never get made-up wrong sounds: only sounds already in the pool.
     static func recognizeOptions(_ item: LadderItem, pool: [String]) -> [String] {
-        let low = item.meaning.lowercased()
+        let low = item.check.lowercased()
         var wrong: [String] = []
-        for m in pool + fallbackMeanings.shuffled() where !m.isEmpty && m.lowercased() != low && !wrong.contains(where: { $0.lowercased() == m.lowercased() }) {
+        for m in pool + (item.kind == "letter" ? [] : fallbackMeanings.shuffled()) where !m.isEmpty && m.lowercased() != low && !wrong.contains(where: { $0.lowercased() == m.lowercased() }) {
             wrong.append(m)
             if wrong.count == 2 { break }
         }
-        return ([item.meaning] + wrong).shuffled()
+        return ([item.check] + wrong).shuffled()
     }
 
     /// The item and two other items from the pool, shuffled.
@@ -77,12 +80,13 @@ enum Ladder {
     }
 
     /// Introduce → recognize for each item, then recall for each: never a check before its card.
-    static func lesson(_ items: [LadderItem], pool: [LadderItem]) -> [LadderStep] {
-        let meanings = (items + pool).map(\.meaning)
+    /// Items in `known` (already seen) skip the card.
+    static func lesson(_ items: [LadderItem], pool: [LadderItem], known: Set<String> = []) -> [LadderStep] {
         var steps: [LadderStep] = []
         for i in items {
-            steps.append(.introduce(i))
-            steps.append(.recognize(i, recognizeOptions(i, pool: meanings.shuffled())))
+            if !known.contains(i.word) { steps.append(.introduce(i)) }
+            let checks = (items + pool).filter { $0.kind == i.kind }.map(\.check)
+            steps.append(.recognize(i, recognizeOptions(i, pool: checks.shuffled())))
         }
         for i in items { steps.append(.recall(i, recallOptions(i, pool: (items + pool).shuffled()))) }
         return steps
@@ -105,7 +109,15 @@ struct IntroduceCard: View {
                 .frame(maxWidth: .infinity, alignment: .leading)
             HStack(alignment: .center, spacing: 16) {
                 RoundedRectangle(cornerRadius: 22, style: .continuous).fill(Theme.Color.ice)
-                    .overlay { Image(systemName: item.symbol).font(.system(size: compact ? 38 : 48, weight: .semibold)).foregroundStyle(Theme.Color.chili) }
+                    .overlay {
+                        // A letter's picture is the letter itself, drawn large.
+                        if item.kind == "letter" {
+                            Text(item.word).font(Theme.Font.rounded(compact ? 40 : 54, .heavy)).foregroundStyle(Theme.Color.chili)
+                                .minimumScaleFactor(0.5).padding(6)
+                        } else {
+                            Image(systemName: item.symbol).font(.system(size: compact ? 38 : 48, weight: .semibold)).foregroundStyle(Theme.Color.chili)
+                        }
+                    }
                     .frame(width: compact ? 78 : 104, height: compact ? 78 : 104)
                     .accessibilityIdentifier("introduce.picture")
                 VStack(alignment: .leading, spacing: 4) {
@@ -175,7 +187,7 @@ struct RecognizeCard: View {
                         .accessibilityElement(children: .ignore)
                         .accessibilityLabel(o)
                         .accessibilityAddTraits(.isButton)
-                        .accessibilityIdentifier(TestID.option(o == item.meaning, i))
+                        .accessibilityIdentifier(TestID.option(o == item.check, i))
                 }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
@@ -205,13 +217,19 @@ struct RecallCard: View {
                 .frame(maxWidth: .infinity, alignment: .leading)
             HStack(spacing: 14) {
                 RoundedRectangle(cornerRadius: 18, style: .continuous).fill(Theme.Color.ice)
-                    .overlay { Image(systemName: item.symbol).font(.system(size: 30, weight: .semibold)).foregroundStyle(Theme.Color.chili) }
+                    .overlay { Image(systemName: item.kind == "letter" ? "ear" : item.symbol).font(.system(size: 30, weight: .semibold)).foregroundStyle(Theme.Color.chili) }
                     .frame(width: 64, height: 64)
-                Text("“\(item.meaning)”").font(Theme.Font.rounded(compact ? 20 : 24, .heavy)).foregroundStyle(Theme.Color.ink)
-                    .lineLimit(3).minimumScaleFactor(0.7)
-                    .accessibilityIdentifier("recall.meaning")
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(item.kind == "letter" ? item.check : "“\(item.meaning)”").font(Theme.Font.rounded(compact ? 20 : 24, .heavy))
+                        .foregroundStyle(Theme.Color.ink).lineLimit(3).minimumScaleFactor(0.7)
+                    if item.kind == "letter" {
+                        Text(item.meaning).font(Theme.Font.rounded(14, .semibold)).foregroundStyle(Theme.Color.ink2).lineLimit(2)
+                    }
+                }
+                .accessibilityIdentifier("recall.meaning")
                 Spacer(minLength: 0)
             }
+            .accessibilityElement(children: .contain)
             .accessibilityIdentifier("card.word")
             WrapLayout(spacing: 10) {
                 ForEach(Array(options.enumerated()), id: \.offset) { i, o in

@@ -34,18 +34,24 @@ enum QuizMaker {
     private struct Reply: Decodable { let sentence: String; let english: String }
 
     /// Mistakes first, then words due for review, then the weakest. Up to `count` words.
-    static func pick(deck: [SavedWord], mistakes: [String], count: Int) -> [SavedWord] {
+    /// Only words a lesson introduced (mastery `seen` or better); a `new` word is never asked.
+    static func pick(deck allWords: [SavedWord], mistakes: [String], count: Int) -> [SavedWord] {
+        let mastery = MasteryStore.load()
+        let deck = allWords.filter { MasteryStore.stage($0.es, $0.lang ?? "es", in: mastery) >= .seen }
+        func review(_ w: SavedWord) -> Date { mastery[MasteryStore.key(w.es, w.lang ?? "es")]?.nextReview ?? w.reviewAt ?? .distantPast }
         var picked: [SavedWord] = []
         func add(_ w: SavedWord) { if picked.count < count, !picked.contains(where: { $0.es == w.es }) { picked.append(w) } }
         for m in mistakes { if let w = deck.first(where: { $0.es == m }) { add(w) } }
-        for w in deck.filter({ ($0.reviewAt ?? .distantPast) <= Date() }).sorted(by: { $0.strength < $1.strength }) { add(w) }
+        for w in deck.filter({ review($0) <= Date() }).sorted(by: { review($0) < review($1) }) { add(w) }
         for w in deck.sorted(by: { $0.strength < $1.strength }) { add(w) }
         return picked
     }
 
     /// The Tutor agent's plan decides the words, exercise types and difficulty; without a plan, `pick` chooses.
     static func questions(deck: [SavedWord], mistakes: [String], plan: DailyPlan? = nil, count: Int = 3) async -> [QuizQuestion] {
-        let planned = plan.map { p in p.words.compactMap { id in deck.first { $0.es == id } } } ?? []
+        let mastery = MasteryStore.load()
+        let planned = (plan.map { p in p.words.compactMap { id in deck.first { $0.es == id } } } ?? [])
+            .filter { MasteryStore.stage($0.es, $0.lang ?? "es", in: mastery) >= .seen }
         let words = planned.isEmpty ? pick(deck: deck, mistakes: mistakes, count: count) : planned
         var out: [QuizQuestion] = []
         for w in words {

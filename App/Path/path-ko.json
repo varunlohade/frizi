@@ -1,0 +1,27 @@
+{"lang": "ko", "unit": "Hangul basics", "lessons": [
+ {"title": "Vowels ㅏ ㅓ ㅣ", "items": [
+  {"word": "ㅏ", "reading": "a", "meaning": "a as in “father”", "say": "아", "kind": "letter", "symbol": "character"},
+  {"word": "ㅓ", "reading": "eo", "meaning": "eo, like the u in “fun”", "say": "어", "kind": "letter", "symbol": "character"},
+  {"word": "ㅣ", "reading": "i", "meaning": "i as in “ski”", "say": "이", "kind": "letter", "symbol": "character"}]},
+ {"title": "Vowels ㅗ ㅜ and ㅇ", "items": [
+  {"word": "ㅗ", "reading": "o", "meaning": "o as in “go”", "say": "오", "kind": "letter", "symbol": "character"},
+  {"word": "ㅜ", "reading": "u", "meaning": "u as in “moon”", "say": "우", "kind": "letter", "symbol": "character"},
+  {"word": "ㅇ", "reading": "silent / ng", "meaning": "silent before a vowel, “ng” at the end (앙 = ang)", "say": "앙", "kind": "letter", "symbol": "character"}]},
+ {"title": "Consonants ㄱ ㄴ ㄷ", "items": [
+  {"word": "ㄱ", "reading": "g / k", "meaning": "g as in “go” (k at the end)", "say": "가", "kind": "letter", "symbol": "character"},
+  {"word": "ㄴ", "reading": "n", "meaning": "n as in “no”", "say": "나", "kind": "letter", "symbol": "character"},
+  {"word": "ㄷ", "reading": "d / t", "meaning": "d as in “do” (t at the end)", "say": "다", "kind": "letter", "symbol": "character"}]},
+ {"title": "Consonants ㅁ ㅂ ㅅ", "items": [
+  {"word": "ㅁ", "reading": "m", "meaning": "m as in “mom”", "say": "마", "kind": "letter", "symbol": "character"},
+  {"word": "ㅂ", "reading": "b / p", "meaning": "b as in “bed” (p at the end)", "say": "바", "kind": "letter", "symbol": "character"},
+  {"word": "ㅅ", "reading": "s", "meaning": "s as in “sun”", "say": "사", "kind": "letter", "symbol": "character"}]},
+ {"title": "Syllables 아 가 나 다", "items": [
+  {"word": "아", "reading": "a", "meaning": "ㅇ + ㅏ (silent ㅇ, then a)", "kind": "letter", "symbol": "square.grid.2x2"},
+  {"word": "가", "reading": "ga", "meaning": "ㄱ + ㅏ", "kind": "letter", "symbol": "square.grid.2x2"},
+  {"word": "나", "reading": "na", "meaning": "ㄴ + ㅏ", "kind": "letter", "symbol": "square.grid.2x2"},
+  {"word": "다", "reading": "da", "meaning": "ㄷ + ㅏ", "kind": "letter", "symbol": "square.grid.2x2"}]},
+ {"title": "Syllables 마 바 사", "items": [
+  {"word": "마", "reading": "ma", "meaning": "ㅁ + ㅏ", "kind": "letter", "symbol": "square.grid.2x2"},
+  {"word": "바", "reading": "ba", "meaning": "ㅂ + ㅏ", "kind": "letter", "symbol": "square.grid.2x2"},
+  {"word": "사", "reading": "sa", "meaning": "ㅅ + ㅏ", "kind": "letter", "symbol": "square.grid.2x2"}]}
+]}

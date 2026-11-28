@@ -1,0 +1,17 @@
+{"lang": "ja", "unit": "Hiragana basics", "lessons": [
+ {"title": "あ い", "items": [
+  {"word": "あ", "reading": "a", "meaning": "a as in “father”", "kind": "letter", "symbol": "character"},
+  {"word": "い", "reading": "i", "meaning": "i as in “ski”", "kind": "letter", "symbol": "character"}]},
+ {"title": "う え", "items": [
+  {"word": "う", "reading": "u", "meaning": "u, like “oo” in “food” with relaxed lips", "kind": "letter", "symbol": "character"},
+  {"word": "え", "reading": "e", "meaning": "e as in “bed”", "kind": "letter", "symbol": "character"}]},
+ {"title": "お か", "items": [
+  {"word": "お", "reading": "o", "meaning": "o as in “go”, but short", "kind": "letter", "symbol": "character"},
+  {"word": "か", "reading": "ka", "meaning": "k + a", "kind": "letter", "symbol": "character"}]},
+ {"title": "き く", "items": [
+  {"word": "き", "reading": "ki", "meaning": "k + i", "kind": "letter", "symbol": "character"},
+  {"word": "く", "reading": "ku", "meaning": "k + u", "kind": "letter", "symbol": "character"}]},
+ {"title": "け こ", "items": [
+  {"word": "け", "reading": "ke", "meaning": "k + e", "kind": "letter", "symbol": "character"},
+  {"word": "こ", "reading": "ko", "meaning": "k + o", "kind": "letter", "symbol": "character"}]}
+]}

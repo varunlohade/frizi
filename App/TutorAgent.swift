@@ -238,7 +238,7 @@ enum TutorAgent {
 
     /// The deck's wordIds in this language, for a rejection message.
     nonisolated static func wordIds(_ language: String) -> String {
-        let ids = DeckStore.load().filter { ($0.lang ?? "es") == language }.prefix(12).map { "\"\($0.es)\"" }
+        let ids = MasteryStore.quizzable(DeckStore.load(), language).prefix(12).map { "\"\($0.es)\"" }
         return ids.isEmpty ? "none, the deck is empty" : ids.joined(separator: ", ")
     }
 }
@@ -246,7 +246,8 @@ enum TutorAgent {
 // MARK: - Tools
 
 private func dueText(_ w: SavedWord) -> String {
-    guard let r = w.reviewAt else { return "due now" }
+    let m = MasteryStore.entry(w.es, w.lang ?? "es")
+    guard let r = m?.nextReview ?? w.reviewAt else { return "due now" }
     let d = Calendar.current.dateComponents([.day], from: Calendar.current.startOfDay(for: Date()), to: Calendar.current.startOfDay(for: r)).day ?? 0
     return d <= 0 ? "due now" : "due \(AppState.dayKey(r))"
 }
@@ -254,13 +255,14 @@ private func dueText(_ w: SavedWord) -> String {
 struct GetDeckTool: FoundationModels.Tool {
     let language: String
     let name = "getDeck"
-    let description = "Lists the learner's saved words: wordId (the word), English meaning, strength 1-4 (4 = known), review date."
+    let description = "Lists the saved words the learner has already been taught: wordId (the word), English meaning, strength 1-4 (4 = known), mastery stage, review date."
     @Generable struct Arguments {
         @Guide(description: "Most words to return", .range(1...30)) var limit: Int
     }
     func call(arguments: Arguments) async throws -> String {
-        let words = DeckStore.load().filter { ($0.lang ?? "es") == language }.prefix(arguments.limit)
-        let rows = words.map { "\($0.es) = \($0.en), strength \($0.strength), \(dueText($0))" }
+        // Words never introduced (mastery "new") are left out: the quiz must not test unseen words.
+        let words = MasteryStore.quizzable(DeckStore.load(), language).prefix(arguments.limit)
+        let rows = words.map { "\($0.es) = \($0.en), strength \($0.strength), \(MasteryStore.stage($0.es, language).name), \(dueText($0))" }
         return await TutorAgent.log(name, "limit=\(arguments.limit)", rows.isEmpty ? "The deck is empty." : rows.joined(separator: "\n"))
     }
 }
@@ -330,6 +332,7 @@ struct ScheduleReviewTool: FoundationModels.Tool {
                                            fix: "Call scheduleReview again with a date in that range.")
         }
         DeckStore.update(arguments.wordId) { $0.reviewAt = d }
+        MasteryStore.schedule(arguments.wordId, language, d)
         return await TutorAgent.log(name, args, "Scheduled for \(arguments.date).")
     }
 }
@@ -342,7 +345,7 @@ struct PickNextLessonTool: FoundationModels.Tool {
         @Guide(description: "wordIds from getDeck, most important first", .count(1...3)) var words: [String]
     }
     func call(arguments: Arguments) async throws -> String {
-        let deck = DeckStore.load().filter { ($0.lang ?? "es") == language }
+        let deck = MasteryStore.quizzable(DeckStore.load(), language)
         let args = arguments.words.joined(separator: ", ")
         let unknown = arguments.words.filter { id in !deck.contains { $0.es == id } }
         if !unknown.isEmpty {
