@@ -25,6 +25,10 @@ enum LadderStep: Equatable {
     case introduce(LadderItem)
     case recognize(LadderItem, [String])
     case recall(LadderItem, [LadderItem])
+    /// Path only (ko): hear a syllable, build it from letter tiles already taught.
+    case compose(LadderItem, [String])
+    /// Path only: hear the word, pick its picture (word picture keys, see `WordPictures`).
+    case picture(LadderItem, [String])
     case build
     case final
 
@@ -32,14 +36,15 @@ enum LadderStep: Equatable {
         switch self {
         case .introduce: .introduce
         case .recognize: .recognize
-        case .recall: .recall
+        case .recall, .compose: .recall
+        case .picture: .recognize
         case .build: .sentence
         case .final: nil
         }
     }
     var item: LadderItem? {
         switch self {
-        case .introduce(let i), .recognize(let i, _), .recall(let i, _): i
+        case .introduce(let i), .recognize(let i, _), .recall(let i, _), .compose(let i, _), .picture(let i, _): i
         default: nil
         }
     }
@@ -47,7 +52,8 @@ enum LadderStep: Equatable {
     var answer: String? {
         switch self {
         case .recognize(let i, _): i.check
-        case .recall(let i, _): i.word
+        case .recall(let i, _), .compose(let i, _): i.word
+        case .picture(let i, _): WordPictures.key(i.meaning)
         default: nil
         }
     }

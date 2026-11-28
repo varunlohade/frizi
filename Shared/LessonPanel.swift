@@ -27,6 +27,8 @@ struct LessonPanel: View {
                                 .overlay { SparkleBurst(trigger: flow.sparkles) }
                         case .build:
                             buildCard(l)
+                        case .compose, .picture:
+                            EmptyView()
                         case .final, .none:
                             finalCard(l)
                         }

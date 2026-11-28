@@ -39,6 +39,35 @@ enum LessonPictures {
     }
 }
 
+/// The twelve word pictures (`word.<key>` in the app's asset catalog; the keyboard does not ship them), by English meaning.
+enum WordPictures {
+    /// Picture key -> the English label on its card.
+    static let labels: [String: String] = [
+        "agua": "water", "cafe": "coffee", "casa": "house", "cine": "movies", "libro": "book", "manana": "tomorrow",
+        "mesa": "table", "pan": "bread", "reunion": "meeting", "tarde": "afternoon", "telefono": "phone", "tren": "train",
+    ]
+    private static let byMeaning: [String: String] = {
+        var m = Dictionary(uniqueKeysWithValues: labels.map { ($1, $0) })
+        for (k, v) in ["home": "casa", "movie": "cine", "cinema": "cine", "telephone": "telefono", "evening": "tarde"] { m[k] = v }
+        return m
+    }()
+
+    /// The picture for a meaning ("house, home" -> casa), if there is one.
+    static func key(_ meaning: String) -> String? {
+        meaning.lowercased().split(separator: ",").map { $0.trimmingCharacters(in: .whitespaces) }.compactMap { byMeaning[$0] }.first
+    }
+
+    /// Four pictures: the answer, then pictures of nearby words, then any others; shuffled.
+    static func options(_ answer: String, near: [String]) -> [String] {
+        var out = [answer]
+        for k in near + labels.keys.sorted().shuffled() where !out.contains(k) && labels[k] != nil {
+            out.append(k)
+            if out.count == 4 { break }
+        }
+        return out.shuffled()
+    }
+}
+
 /// A ready lesson: three cards, built in plain code from the Spanish line and the model's pick.
 struct Lesson: Equatable {
     struct Tile: Identifiable, Equatable { let id: Int; let word: String }

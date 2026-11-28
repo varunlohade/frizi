@@ -72,19 +72,89 @@ final class PathRun: ObservableObject {
     @Published var shakes = 0
     @Published var sparkles = 0
     @Published var finished = false
+    /// "Build the character": the consonant and the vowel tapped so far.
+    @Published var consonant: String?
+    @Published var vowel: String?
     private var introduced: Set<String> = []
     private let haptic = UINotificationFeedbackGenerator()
 
     init(language: Language, items: [LadderItem], pool: [LadderItem], known: Set<String> = []) {
         self.language = language
-        steps = Ladder.lesson(items, pool: pool, known: known)
+        var steps = Ladder.lesson(items, pool: pool, known: known)
+        // A word with a picture is recognized by its picture.
+        let near = (items + pool).compactMap { WordPictures.key($0.meaning) }
+        steps = steps.map { s in
+            guard case .recognize(let i, _) = s, i.kind == "word", let key = WordPictures.key(i.meaning) else { return s }
+            return .picture(i, WordPictures.options(key, near: near))
+        }
+        steps += Self.composeSteps(items, letters: (items + pool).map(\.word))
+        self.steps = steps
         all = items + pool
+    }
+
+    /// Korean syllable lessons end with "Build the character": each syllable of the lesson, then one new syllable
+    /// (the first consonant with another vowel, 마 -> 머). Tiles are only letters already taught.
+    static func composeSteps(_ items: [LadderItem], letters: [String]) -> [LadderStep] {
+        let syllables = items.filter { Hangul.split($0.word) != nil }
+        guard !syllables.isEmpty else { return [] }
+        let consonants = letters.filter(Hangul.isConsonant), vowels = letters.filter(Hangul.isVowel)
+        var builds = syllables
+        if let base = syllables.first(where: { Hangul.split($0.word)?.0 != "ㅇ" }) ?? syllables.first,
+           let (c, v) = Hangul.split(base.word), let other = vowels.first(where: { $0 != v }), let new = Hangul.compose(c, other),
+           !letters.contains(new) {
+            builds.append(LadderItem(word: new, reading: Language.koreanRR(new), meaning: "\(c) + \(other)", symbol: "square.grid.2x2", kind: "letter"))
+        }
+        return builds.compactMap { b in
+            guard let (c, v) = Hangul.split(b.word), consonants.contains(c), vowels.contains(v) else { return nil }
+            let tiles = [c, v] + Array(consonants.filter { $0 != c }.shuffled().prefix(2)) + Array(vowels.filter { $0 != v }.shuffled().prefix(2))
+            return .compose(b, tiles.shuffled())
+        }
+    }
+
+    /// A tap on a letter tile: it fills the consonant or the vowel slot and says its sound. With both filled, the
+    /// syllable is checked (0xAC00 + (L * 21 + V) * 28); a wrong one shakes and empties the slots.
+    func tapPart(_ part: String) {
+        guard case .compose(let item, _) = step, picked == nil else { return }
+        if let say = all.first(where: { $0.word == part })?.spoken { Speaker.shared.tap(say, language) }
+        if Hangul.isConsonant(part) { consonant = part } else { vowel = part }
+        guard let c = consonant, let v = vowel, let built = Hangul.compose(c, v) else { return }
+        let firstTry = wrongPicks.isEmpty
+        let taught = all.contains { $0.word == item.word }
+        if built == item.word {
+            answered += 1
+            Speaker.shared.tap(item.spoken, language)
+            lingoLog.notice("LINGO compose right \(c, privacy: .public)+\(v, privacy: .public)=\(built, privacy: .public)")
+            if firstTry && taught { MasteryStore.record(item.word, language.code, .recall, correct: true, introducedNow: introduced.contains(item.word), kind: item.kind) }
+            if SharedFlags.keyHaptics { haptic.notificationOccurred(.success) }
+            withAnimation(Theme.Motion.fly) { picked = built }
+            sparkles += 1
+            withAnimation(Theme.Motion.bar.delay(0.2)) { tip = "\(c) + \(v) makes \(built) (\(item.reading ?? ""))." }
+        } else {
+            if firstTry && taught { MasteryStore.record(item.word, language.code, .recall, correct: false, kind: item.kind) }
+            if SharedFlags.keyHaptics { haptic.notificationOccurred(.error) }
+            wrongPicks.insert(built)
+            withAnimation(.linear(duration: 0.45)) { shakes += 1 }
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.6) { [weak self] in
+                guard let self, self.picked == nil else { return }
+                withAnimation(Theme.Motion.squash) { self.consonant = nil; self.vowel = nil }
+            }
+        }
+    }
+
+    /// A tap on a filled slot takes that letter out.
+    func clearPart(consonant isConsonant: Bool) {
+        guard picked == nil else { return }
+        withAnimation(Theme.Motion.squash) { if isConsonant { consonant = nil } else { vowel = nil } }
     }
 
     /// What a tapped choice says: a word says itself; a meaning says the card's word; a sound says its letter (ㄱ says 가).
     func spoken(_ option: String, _ s: LadderStep) -> String? {
         switch s {
         case .recall: return all.first { $0.word == option }?.spoken ?? option
+        case .picture(let i, _):
+            // The right picture says the word; another says its own word only if the learner has met it.
+            if WordPictures.key(i.meaning) == option { return i.spoken }
+            return all.first { $0.kind == "word" && WordPictures.key($0.meaning) == option }?.spoken
         case .recognize(let i, _):
             guard i.kind == "letter" else { return i.spoken }
             return all.first { $0.kind == "letter" && $0.check == option }?.spoken
@@ -103,6 +173,8 @@ final class PathRun: ObservableObject {
         withAnimation(Theme.Motion.bar) { tip = nil }
         picked = nil
         wrongPicks = []
+        consonant = nil
+        vowel = nil
         if index + 1 >= steps.count {
             if answered == 0 { return true }
             withAnimation(Theme.Motion.panel) { finished = true }
@@ -155,7 +227,38 @@ final class PathRun: ObservableObject {
         withAnimation(Theme.Motion.bar) { tip = nil }
         picked = nil
         wrongPicks = []
+        consonant = nil
+        vowel = nil
         if index + 1 >= steps.count { withAnimation(Theme.Motion.panel) { finished = true }; return }
         withAnimation(Theme.Motion.panel) { index += 1 }
+    }
+}
+
+/// Hangul letters and open syllables (no final consonant).
+enum Hangul {
+    /// The 19 initial consonants in Unicode order, as compatibility letters.
+    static let initials = ["ㄱ", "ㄲ", "ㄴ", "ㄷ", "ㄸ", "ㄹ", "ㅁ", "ㅂ", "ㅃ", "ㅅ", "ㅆ", "ㅇ", "ㅈ", "ㅉ", "ㅊ", "ㅋ", "ㅌ", "ㅍ", "ㅎ"]
+
+    static func isConsonant(_ s: String) -> Bool { initials.contains(s) }
+    /// ㅏ (U+314F) ... ㅣ (U+3163): the 21 vowels in Unicode order.
+    static func vowelIndex(_ s: String) -> Int? {
+        guard s.unicodeScalars.count == 1, let v = s.unicodeScalars.first?.value, (0x314F...0x3163).contains(v) else { return nil }
+        return Int(v - 0x314F)
+    }
+    static func isVowel(_ s: String) -> Bool { vowelIndex(s) != nil }
+
+    /// ㅁ + ㅓ = 머: 0xAC00 + (L * 21 + V) * 28.
+    static func compose(_ consonant: String, _ vowel: String) -> String? {
+        guard let l = initials.firstIndex(of: consonant), let v = vowelIndex(vowel),
+              let u = Unicode.Scalar(UInt32(0xAC00 + (l * 21 + v) * 28)) else { return nil }
+        return String(Character(u))
+    }
+
+    /// 머 -> (ㅁ, ㅓ). Nil for anything but one open syllable.
+    static func split(_ s: String) -> (String, String)? {
+        guard s.unicodeScalars.count == 1, let c = s.unicodeScalars.first?.value, (0xAC00...0xD7A3).contains(c) else { return nil }
+        let i = Int(c) - 0xAC00
+        guard i % 28 == 0, let v = Unicode.Scalar(UInt32(0x314F + (i % 588) / 28)) else { return nil }
+        return (initials[i / 588], String(Character(v)))
     }
 }

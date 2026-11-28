@@ -474,6 +474,55 @@ final class LessonFlowUITests: XCTestCase {
         runLesson(msgs, field, prefix: nil, source: nil)
     }
 
+    /// fix11: dark appearance (set the simulator to dark first). The chip in Frizi's Try-it field (the app is light-only),
+    /// then a lesson in Messages, which follows the system: keys, flame circle and lesson cards.
+    func testDarkKeyboard() throws {
+        let look = ProcessInfo.processInfo.environment["APPEARANCE"] ?? "dark"
+        enableKeyboardInSettings()
+        let (app, field) = launchTryIt(forceNoAI: true, failCloud: true)
+        switchToFrizi(app, field)
+        typeKeys(app, "I'll be there tomorrow ")
+        XCTAssertTrue(el(app, "chip.teach").waitForExistence(timeout: 10), "no chip in Try it")
+        Thread.sleep(forTimeInterval: 0.8)
+        shot("\(look)-1-tryit-chip")
+
+        let msgs = XCUIApplication(bundleIdentifier: "com.apple.MobileSMS")
+        msgs.launchArguments = []
+        msgs.terminate()
+        msgs.launch()
+        for label in ["Continue", "Not Now", "OK", "Cancel"] where msgs.buttons[label].waitForExistence(timeout: 1) { msgs.buttons[label].tap() }
+        let compose = msgs.buttons.matching(NSPredicate(format: "identifier == 'composeButton' OR label == 'Compose'")).firstMatch
+        XCTAssertTrue(compose.waitForExistence(timeout: 10), "no compose button")
+        compose.tap()
+        let body = msgs.textViews.matching(NSPredicate(format: "identifier == 'messageBodyField'")).firstMatch
+        XCTAssertTrue(body.waitForExistence(timeout: 10), "no message field")
+        body.tap()
+        switchToFrizi(msgs, body)
+        Thread.sleep(forTimeInterval: 0.8)
+        shot("\(look)-2-messages-keys")
+        typeKeys(msgs, "I'll be there tomorrow ")
+        let chip = el(msgs, "chip.teach")
+        XCTAssertTrue(chip.waitForExistence(timeout: 20), "no chip in Messages")
+        Thread.sleep(forTimeInterval: 0.8)
+        shot("\(look)-3-messages-chip")
+        chip.tap()
+        let intro = el(msgs, "introduce.continue")
+        let deadline = Date().addingTimeInterval(60)
+        while Date() < deadline && !intro.exists && !el(msgs, "card.word").exists && !el(msgs, "lesson.failed.reason").exists { Thread.sleep(forTimeInterval: 0.5) }
+        Thread.sleep(forTimeInterval: 0.8)
+        shot("\(look)-4-messages-card")
+        if intro.exists {
+            intro.tap()
+            XCTAssertTrue(el(msgs, "card.word").waitForExistence(timeout: 5), "no check card")
+            Thread.sleep(forTimeInterval: 0.8)
+            shot("\(look)-5-messages-check")
+            el(msgs, "option.right").tap()
+            XCTAssertTrue(el(msgs, "result.continue").waitForExistence(timeout: 5))
+            Thread.sleep(forTimeInterval: 0.7)
+            shot("\(look)-6-messages-right")
+        }
+    }
+
     /// The 90-second demo: run with "xcrun simctl io recordVideo"; each step writes "<epoch> <caption>" to
     /// SHOT_DIR/marks.txt, which the trim script uses to cut and caption the video.
     func testDemoVideo() throws {
@@ -830,6 +879,71 @@ final class LessonFlowUITests: XCTestCase {
                 el(app, "result.continue").tap()
             }
             XCTAssertTrue(el(app, "pathlesson.finished").waitForExistence(timeout: 5))
+            el(app, "pathlesson.done").tap()
+        }
+    }
+
+    /// fix11: one or more Path lessons in any language, every card kind (INTRODUCE, picture choices, "Build the character",
+    /// RECOGNIZE, RECALL). PATH_LANG (ko), PATH_DONE (lessons already done, opens the next), PATH_LESSONS (1).
+    /// The first picture and compose card get one wrong try first.
+    func testPathAnyLesson() throws {
+        let env = ProcessInfo.processInfo.environment
+        let lang = env["PATH_LANG"] ?? "ko", done = Int(env["PATH_DONE"] ?? "0") ?? 0, count = Int(env["PATH_LESSONS"] ?? "1") ?? 1
+        let app = XCUIApplication()
+        app.launchArguments = ["-fzScreen", "22", "-fzLanguage", lang, "-fzMastery", "reset", "-fzPathDone", "\(done)", "-fzMuteSpeech", "1"]
+        app.launch()
+        var wrongTried: Set<String> = []
+        for lesson in (done + 1)...(done + count) {
+            let node = el(app, "path.lesson.1.\(lesson)")
+            XCTAssertTrue(node.waitForExistence(timeout: 10), "no lesson \(lesson)")
+            if lesson == done + 1 { Thread.sleep(forTimeInterval: 0.8); shot("\(lang)-path") }
+            node.tap()
+            var n = 0
+            while !el(app, "pathlesson.finished").exists && n < 30 {
+                n += 1
+                Thread.sleep(forTimeInterval: 0.9)
+                let tag = "\(lang)-l\(lesson)-\(String(format: "%02d", n))"
+                if el(app, "introduce.continue").exists {
+                    shot("\(tag)-introduce")
+                    el(app, "introduce.continue").tap(); continue
+                }
+                if el(app, "ladder.compose").exists {
+                    shot("\(tag)-compose")
+                    if !wrongTried.contains("compose") {
+                        wrongTried.insert("compose")
+                        let wrong = app.descendants(matching: .any).matching(NSPredicate(format: "identifier BEGINSWITH 'compose.wrong'")).firstMatch
+                        if wrong.exists {
+                            // A wrong letter with the right partner: the box shows the wrong syllable, then shakes and empties.
+                            wrong.tap()
+                            el(app, wrong.label.unicodeScalars.first.map { (0x314F...0x3163).contains($0.value) } == true ? "compose.right.0" : "compose.right.1").tap()
+                            Thread.sleep(forTimeInterval: 0.3)
+                            shot("\(tag)-compose-wrong")
+                            Thread.sleep(forTimeInterval: 0.8)
+                        }
+                    }
+                    el(app, "compose.right.0").tap()
+                    Thread.sleep(forTimeInterval: 0.4)
+                    shot("\(tag)-compose-half")
+                    el(app, "compose.right.1").tap()
+                } else {
+                    let kind = el(app, "ladder.picture").exists ? "picture" : el(app, "ladder.recall").exists ? "recall" : "recognize"
+                    shot("\(tag)-\(kind)")
+                    if kind == "picture" && !wrongTried.contains(kind) {
+                        wrongTried.insert(kind)
+                        app.descendants(matching: .any).matching(NSPredicate(format: "identifier BEGINSWITH 'option.wrong'")).firstMatch.tap()
+                        Thread.sleep(forTimeInterval: 0.6)
+                        shot("\(tag)-picture-wrong")
+                    }
+                    el(app, "option.right").tap()
+                }
+                XCTAssertTrue(el(app, "result.continue").waitForExistence(timeout: 5), "no result bar at \(tag)")
+                Thread.sleep(forTimeInterval: 0.7)
+                shot("\(tag)-right")
+                el(app, "result.continue").tap()
+            }
+            XCTAssertTrue(el(app, "pathlesson.finished").waitForExistence(timeout: 5), "lesson \(lesson) did not finish")
+            Thread.sleep(forTimeInterval: 0.6)
+            shot("\(lang)-l\(lesson)-done")
             el(app, "pathlesson.done").tap()
         }
     }

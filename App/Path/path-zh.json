@@ -11,5 +11,9 @@
  {"title": "Thanks, no, water", "items": [
   {"word": "谢谢", "reading": "xièxie", "meaning": "thank you", "kind": "word", "symbol": "hands.clap"},
   {"word": "不", "reading": "bù", "meaning": "no, not", "kind": "word", "symbol": "hand.thumbsdown"},
-  {"word": "水", "reading": "shuǐ", "meaning": "water", "kind": "word", "symbol": "drop"}]}
+  {"word": "水", "reading": "shuǐ", "meaning": "water", "kind": "word", "symbol": "drop"}]},
+ {"title": "Coffee, bread, book", "items": [
+  {"word": "咖啡", "reading": "kāfēi", "meaning": "coffee", "kind": "word", "symbol": "cup.and.saucer"},
+  {"word": "面包", "reading": "miànbāo", "meaning": "bread", "kind": "word", "symbol": "fork.knife"},
+  {"word": "书", "reading": "shū", "meaning": "book", "kind": "word", "symbol": "book"}]}
 ]}

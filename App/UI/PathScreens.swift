@@ -187,6 +187,13 @@ struct PathLessonScreen: View {
                             RecallCard(item: i, options: o, language: run.language, showReading: run.language.hasReading,
                                        picked: run.picked, wrongPicks: run.wrongPicks, onPick: run.pick)
                                 .modifier(Shake(animatableData: CGFloat(run.shakes)))
+                        case .picture(let i, let o):
+                            PictureCard(item: i, options: o, language: run.language, picked: run.picked, wrongPicks: run.wrongPicks, onPick: run.pick)
+                                .modifier(Shake(animatableData: CGFloat(run.shakes)))
+                        case .compose(let i, let t):
+                            ComposeCard(item: i, tiles: t, language: run.language, consonant: run.consonant, vowel: run.vowel, done: run.picked != nil,
+                                        onTap: run.tapPart, onClear: run.clearPart)
+                                .modifier(Shake(animatableData: CGFloat(run.shakes)))
                         default:
                             EmptyView()
                         }
@@ -370,5 +377,174 @@ struct LetterTile: View {
         .accessibilityElement(children: .ignore)
         .accessibilityLabel("\(item.word), \(item.reading ?? ""), \(stage.name)")
         .accessibilityAddTraits(.isButton)
+    }
+}
+
+// MARK: - Picture choices and "Build the character"
+
+/// "Select the correct image": the word with its sound line and speaker, then four picture keys with English labels.
+struct PictureCard: View {
+    let item: LadderItem
+    let options: [String]
+    let language: Language
+    let picked: String?
+    let wrongPicks: Set<String>
+    let onPick: (String) -> Void
+
+    var body: some View {
+        let answer = WordPictures.key(item.meaning)
+        VStack(spacing: 16) {
+            Text("Select the correct image").font(Theme.Font.rounded(15)).foregroundStyle(Theme.Color.ink2)
+                .frame(maxWidth: .infinity, alignment: .leading)
+            HStack(spacing: 12) {
+                SpeakButton(text: item.spoken, language: language, size: 40)
+                ScriptWord(word: item.word, language: language, reading: item.reading, size: 40, weight: .heavy)
+                    .accessibilityIdentifier("card.word.text")
+                Spacer(minLength: 0)
+            }
+            .accessibilityElement(children: .contain)
+            .accessibilityIdentifier("card.word")
+            LazyVGrid(columns: [GridItem(.flexible(), spacing: 12), GridItem(.flexible(), spacing: 12)], spacing: 12) {
+                ForEach(Array(options.enumerated()), id: \.offset) { i, key in
+                    PictureKey(key: key, tone: picked == key ? .right : wrongPicks.contains(key) ? .wrong : .plain)
+                        .onTapGesture { onPick(key) }
+                        .accessibilityElement(children: .ignore)
+                        .accessibilityLabel(WordPictures.labels[key] ?? key)
+                        .accessibilityAddTraits(.isButton)
+                        .accessibilityIdentifier(TestID.option(key == answer, i))
+                }
+            }
+            Spacer(minLength: 0)
+        }
+        .padding(.top, 6)
+        .accessibilityElement(children: .contain)
+        .accessibilityIdentifier("ladder.picture")
+        .onAppear { Speaker.shared.speak(item.spoken, language, slow: false) }
+    }
+}
+
+/// A picture key: white, 16 pt corners, the key shadow. Right: cobalt ring on ice. Wrong: coral ring.
+struct PictureKey: View {
+    let key: String
+    let tone: TileView.Tone
+
+    var body: some View {
+        let shape = RoundedRectangle(cornerRadius: 16, style: .continuous)
+        VStack(spacing: 6) {
+            Image("word.\(key)").resizable().interpolation(.high).scaledToFit().frame(height: 92)
+            Text(WordPictures.labels[key] ?? key).font(Theme.Font.rounded(17, .bold))
+                .foregroundStyle(tone == .right ? Theme.Color.iceInk : tone == .wrong ? Theme.Color.berry : Theme.Color.ink)
+                .lineLimit(1).minimumScaleFactor(0.7)
+        }
+        .padding(.vertical, 12).padding(.horizontal, 8)
+        .frame(maxWidth: .infinity)
+        .background {
+            shape.fill(tone == .right ? Theme.Color.ice : tone == .wrong ? Theme.Color.wrongBar : Theme.Color.card)
+                .shadow(color: Theme.Color.cardEdge, radius: 0, y: 1.5)
+        }
+        .overlay {
+            if tone != .plain { shape.strokeBorder(tone == .right ? Theme.Color.chili : Theme.Color.berry.opacity(0.6), lineWidth: tone == .right ? 3 : 1.5) }
+        }
+        .contentShape(shape)
+    }
+}
+
+/// "Build the character": hear a syllable and see its sound (meo), then tap a consonant and a vowel to make it (ㅁ + ㅓ = 머).
+/// The box shows what the tapped letters make as they go.
+struct ComposeCard: View {
+    let item: LadderItem
+    let tiles: [String]
+    let language: Language
+    let consonant: String?
+    let vowel: String?
+    let done: Bool
+    let onTap: (String) -> Void
+    let onClear: (Bool) -> Void
+
+    private var made: String? {
+        if let c = consonant, let v = vowel { return Hangul.compose(c, v) }
+        return consonant ?? vowel
+    }
+
+    private func slot(_ letter: String?, _ label: String, consonant isC: Bool) -> some View {
+        VStack(spacing: 4) {
+            Text(letter ?? " ").font(Theme.Font.rounded(30, .heavy)).foregroundStyle(Theme.Color.ink)
+                .frame(width: 60, height: 60)
+                .background {
+                    let shape = RoundedRectangle(cornerRadius: 14, style: .continuous)
+                    if letter == nil { shape.strokeBorder(Theme.Color.slot, style: StrokeStyle(lineWidth: 2, dash: [5, 4])) }
+                    else { shape.fill(Theme.Color.card).shadow(color: Theme.Color.cardEdge, radius: 0, y: 1.5) }
+                }
+                .contentShape(Rectangle())
+                .onTapGesture { if letter != nil { onClear(isC) } }
+            Text(label).font(Theme.Font.rounded(12, .bold)).foregroundStyle(Theme.Color.ink2).fixedSize()
+        }
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("\(label): \(letter ?? "empty")")
+        .accessibilityIdentifier(isC ? "compose.slot.consonant" : "compose.slot.vowel")
+    }
+
+    var body: some View {
+        VStack(spacing: 16) {
+            Text("Build the character").font(Theme.Font.rounded(15)).foregroundStyle(Theme.Color.ink2)
+                .frame(maxWidth: .infinity, alignment: .leading)
+            HStack(spacing: 12) {
+                SpeakButton(text: item.spoken, language: language, size: 44)
+                Text(item.reading ?? "").font(Theme.Font.rounded(34, .heavy)).foregroundStyle(Theme.Color.iceInk)
+                    .accessibilityIdentifier("compose.sound")
+                Spacer(minLength: 0)
+            }
+            HStack(spacing: 10) {
+                slot(consonant, "consonant", consonant: true)
+                Text("+").font(Theme.Font.rounded(24, .heavy)).foregroundStyle(Theme.Color.ink2).padding(.bottom, 18)
+                slot(vowel, "vowel", consonant: false)
+                Text("=").font(Theme.Font.rounded(24, .heavy)).foregroundStyle(Theme.Color.ink2).padding(.bottom, 18)
+                // Both letters in and not right yet: a soft coral box until the slots empty.
+                let wrong = !done && consonant != nil && vowel != nil
+                Text(made ?? "?").font(Theme.Font.rounded(44, .heavy))
+                    .foregroundStyle(done ? .white : wrong ? Theme.Color.berry : made == nil ? Theme.Color.ink2.opacity(0.4) : Theme.Color.ink)
+                    .frame(width: 84, height: 84)
+                    .background {
+                        let shape = RoundedRectangle(cornerRadius: 22, style: .continuous)
+                        if done { FurPill(shape: shape) } else { shape.fill(wrong ? Theme.Color.wrongBar : Theme.Color.ice) }
+                    }
+                    .accessibilityIdentifier("compose.result")
+                Spacer(minLength: 0)
+            }
+            WrapLayout(spacing: 8) {
+                ForEach(Array(tiles.enumerated()), id: \.offset) { i, t in
+                    let used = t == consonant || t == vowel
+                    Text(t).font(Theme.Font.rounded(28, .heavy)).foregroundStyle(Theme.Color.ink)
+                        .frame(width: 52, height: 56)
+                        .background {
+                            RoundedRectangle(cornerRadius: 11, style: .continuous).fill(used ? Theme.Color.slot : Theme.Color.card)
+                                .shadow(color: used ? .clear : Theme.Color.cardEdge, radius: 0, y: 1.5)
+                        }
+                        .opacity(used ? 0.45 : 1)
+                        .contentShape(Rectangle())
+                        .onTapGesture { onTap(t) }
+                        .accessibilityElement(children: .ignore)
+                        .accessibilityLabel(t)
+                        .accessibilityAddTraits(.isButton)
+                        .accessibilityIdentifier(Self.tileID(t, item: item.word, i))
+                }
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            Spacer(minLength: 0)
+        }
+        .padding(.top, 6)
+        .accessibilityElement(children: .contain)
+        .accessibilityIdentifier("ladder.compose")
+        .onAppear { Speaker.shared.speak(item.spoken, language, slow: false) }
+    }
+
+    /// Debug builds mark the two right letters for UI tests (compose.right.0 = consonant, .1 = vowel).
+    static func tileID(_ t: String, item: String, _ i: Int) -> String {
+        guard let (c, v) = Hangul.split(item) else { return TestID.option(false, i) }
+        #if DEBUG
+        return t == c ? "compose.right.0" : t == v ? "compose.right.1" : "compose.wrong.\(i)"
+        #else
+        return "compose.tile.\(i)"
+        #endif
     }
 }

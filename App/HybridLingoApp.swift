@@ -36,6 +36,10 @@ struct HybridLingoApp: App {
         if let v = UserDefaults.standard.string(forKey: "fzKnown"), let colon = v.firstIndex(of: ":") {
             MasteryStore.set(v[v.index(after: colon)...].split(separator: ",").map(String.init), String(v[..<colon]), .mastered)
         }
+        // "-fzPathDone 4": the starter unit of the current language has its first 4 lessons done (opens lesson 5).
+        if let n = UserDefaults.standard.object(forKey: "fzPathDone") as? String, let done = Int(n), let unit = PathUnit.starter(Language.current) {
+            for i in 0..<done { PathProgress.finish(unit.lang, unit.unit, lesson: i) }
+        }
         #endif
     }
 
