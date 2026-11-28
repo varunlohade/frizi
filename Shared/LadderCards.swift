@@ -88,7 +88,8 @@ enum Ladder {
             let checks = (items + pool).filter { $0.kind == i.kind }.map(\.check)
             steps.append(.recognize(i, recognizeOptions(i, pool: checks.shuffled())))
         }
-        for i in items { steps.append(.recall(i, recallOptions(i, pool: (items + pool).shuffled()))) }
+        // Wrong choices of the same kind: a tone or letter never stands among words.
+        for i in items { steps.append(.recall(i, recallOptions(i, pool: (items + pool).filter { $0.kind == i.kind }.shuffled()))) }
         return steps
     }
 }
@@ -101,6 +102,15 @@ struct IntroduceCard: View {
     let language: Language
     let onContinue: () -> Void
     var compact = false
+
+    private var sound: String? { language.soundLine(item.word, reading: item.reading) }
+    private var parts: [(text: String, sound: String)] { item.kind == "letter" ? [] : language.syllables(item.word, reading: item.reading) }
+
+    private func soundText(_ r: String) -> some View {
+        Text(r).font(Theme.Font.rounded(compact ? 19 : 22, .heavy)).foregroundStyle(Theme.Color.iceInk)
+            .lineLimit(1).minimumScaleFactor(0.6)
+            .accessibilityIdentifier("introduce.reading")
+    }
 
     var body: some View {
         VStack(spacing: compact ? 8 : 14) {
@@ -121,15 +131,31 @@ struct IntroduceCard: View {
                     .frame(width: compact ? 78 : 104, height: compact ? 78 : 104)
                     .accessibilityIdentifier("introduce.picture")
                 VStack(alignment: .leading, spacing: 4) {
+                    // Pinyin sits above the hanzi; romanization and romaji sit under the word.
+                    if language.code == "zh", let r = sound { soundText(r) }
                     HStack(spacing: 10) {
                         Text(item.word).font(Theme.Font.rounded(compact ? 34 : 48, .heavy)).foregroundStyle(Theme.Color.ink)
                             .lineLimit(1).minimumScaleFactor(0.5)
                             .accessibilityIdentifier("introduce.word")
                         SpeakButton(text: item.spoken, language: language, size: compact ? 32 : 40)
                     }
-                    if let r = item.reading, !r.isEmpty {
-                        Text(r).font(Theme.Font.rounded(compact ? 17 : 20, .bold)).foregroundStyle(Theme.Color.iceInk)
-                            .accessibilityIdentifier("introduce.reading")
+                    if language.code != "zh", let r = sound { soundText(r) }
+                    if !parts.isEmpty {
+                        // One chip per syllable, kana or hanzi: 내 nae · 일 il.
+                        HStack(spacing: 6) {
+                            ForEach(Array(parts.enumerated()), id: \.offset) { _, p in
+                                HStack(spacing: 3) {
+                                    Text(p.text).font(Theme.Font.rounded(compact ? 15 : 17, .heavy)).foregroundStyle(Theme.Color.ink)
+                                    Text(p.sound).font(Theme.Font.rounded(compact ? 13 : 15, .bold)).foregroundStyle(Theme.Color.iceInk)
+                                }
+                                .padding(.horizontal, 7).frame(height: compact ? 24 : 28)
+                                .background(Theme.Color.ice, in: Capsule())
+                            }
+                        }
+                        .lineLimit(1).minimumScaleFactor(0.6)
+                        .accessibilityElement(children: .ignore)
+                        .accessibilityLabel(parts.map { "\($0.text) \($0.sound)" }.joined(separator: ", "))
+                        .accessibilityIdentifier("introduce.syllables")
                     }
                     Text(item.meaning).font(Theme.Font.rounded(compact ? 16 : 19, .semibold)).foregroundStyle(Theme.Color.ink)
                         .lineLimit(3).fixedSize(horizontal: false, vertical: true)
@@ -166,16 +192,22 @@ struct RecognizeCard: View {
 
     var body: some View {
         VStack(spacing: compact ? 10 : 16) {
-            Text(item.kind == "letter" ? "How does it sound?" : "What does it mean?")
+            Text(item.kind == "letter" ? "What sound does this make?" : "What does it mean?")
                 .font(Theme.Font.rounded(15)).foregroundStyle(Theme.Color.ink2)
                 .frame(maxWidth: .infinity, alignment: .leading)
-            HStack(spacing: 10) {
-                Text(item.word).font(Theme.Font.rounded(compact ? 32 : 44, .heavy)).foregroundStyle(Theme.Color.ink)
-                    .accessibilityIdentifier("card.word.text")
-                SpeakButton(text: item.spoken, language: language, size: compact ? 30 : 38)
-                if let r = item.reading, !r.isEmpty, item.kind != "letter" {
-                    Text(r).font(Theme.Font.rounded(compact ? 16 : 18, .bold)).foregroundStyle(Theme.Color.iceInk)
+            HStack(spacing: 12) {
+                if item.kind == "letter" {
+                    // The letter big in a coloured tile; its sound is the question, so no sound line here.
+                    Text(item.word).font(Theme.Font.rounded(compact ? 40 : 56, .heavy)).foregroundStyle(.white)
+                        .minimumScaleFactor(0.5).padding(8)
+                        .frame(width: compact ? 72 : 104, height: compact ? 72 : 104)
+                        .background { FurPill(shape: RoundedRectangle(cornerRadius: 22, style: .continuous)) }
+                        .accessibilityIdentifier("card.word.text")
+                } else {
+                    ScriptWord(word: item.word, language: language, reading: item.reading, size: compact ? 32 : 44, weight: .heavy)
+                        .accessibilityIdentifier("card.word.text")
                 }
+                SpeakButton(text: item.spoken, language: language, size: compact ? 30 : 38)
                 Spacer(minLength: 0)
             }
             .accessibilityElement(children: .contain)
@@ -233,7 +265,8 @@ struct RecallCard: View {
             .accessibilityIdentifier("card.word")
             WrapLayout(spacing: 10) {
                 ForEach(Array(options.enumerated()), id: \.offset) { i, o in
-                    ReadingTile(word: o.word, reading: showReading && o.kind != "letter" ? o.reading : nil,
+                    // A letter's sound is the question, so letter tiles show only the letter.
+                    ReadingTile(word: o.word, language: showReading && o.kind != "letter" ? language : nil, reading: o.reading,
                                 tone: picked == o.word ? .right : wrongPicks.contains(o.word) ? .wrong : .plain)
                         .onTapGesture { onPick(o.word) }
                         .accessibilityElement(children: .ignore)
@@ -254,16 +287,21 @@ struct RecallCard: View {
 /// A word key with its reading in small type under it (beginners read ko/zh/ja by sound).
 struct ReadingTile: View {
     let word: String
-    let reading: String?
+    /// Nil: no pronunciation line (Spanish, or a letter whose sound is the question).
+    let language: Language?
+    var reading: String? = nil
     let tone: TileView.Tone
 
     var body: some View {
-        if let reading, !reading.isEmpty {
+        if let language, language.showsSound(word), let sound = language.soundLine(word, reading: reading), !sound.isEmpty {
             let shape = RoundedRectangle(cornerRadius: 11, style: .continuous)
+            let line = Text(sound).font(Theme.Font.rounded(14, .heavy)).opacity(tone == .right ? 0.9 : 0.8)
             VStack(spacing: 0) {
+                if language.code == "zh" { line }
                 Text(word).font(Theme.Font.rounded(18))
-                Text(reading).font(Theme.Font.rounded(12, .bold)).opacity(0.75)
+                if language.code != "zh" { line }
             }
+            .padding(.vertical, 3)
             .foregroundStyle(tone == .right ? .white : tone == .wrong ? Theme.Color.berry : Theme.Color.ink)
             .padding(.horizontal, 14).frame(minHeight: 48)
             .background {
@@ -311,11 +349,11 @@ struct PeekWord: View {
     @State private var shown = false
 
     var body: some View {
+        let sound = language.showsSound(text) ? language.soundLine(Lesson.strip(text), reading: reading) : nil
         VStack(spacing: 0) {
+            if language.code == "zh", let sound { Text(sound).font(Theme.Font.rounded(13, .heavy)).foregroundStyle(Theme.Color.iceInk) }
             Text(text).font(font).foregroundStyle(Theme.Color.ink)
-            if let reading, !reading.isEmpty {
-                Text(reading).font(Theme.Font.rounded(11, .bold)).foregroundStyle(Theme.Color.iceInk)
-            }
+            if language.code != "zh", let sound { Text(sound).font(Theme.Font.rounded(13, .heavy)).foregroundStyle(Theme.Color.iceInk) }
         }
         .contentShape(Rectangle())
         .onTapGesture {
@@ -342,5 +380,29 @@ struct PeekWord: View {
         .zIndex(shown ? 10 : 0)
         .accessibilityAddTraits(.isButton)
         .accessibilityIdentifier("peek.\(Lesson.strip(text))")
+    }
+}
+
+/// A target word with its pronunciation in English letters: under it (ko, ja), above it (zh, pinyin over the hanzi).
+struct ScriptWord: View {
+    let word: String
+    let language: Language
+    var reading: String? = nil
+    var size: CGFloat = 18
+    var weight: Font.Weight = .semibold
+
+    var body: some View {
+        let sound = language.showsSound(word) ? language.soundLine(word, reading: reading) : nil
+        let line = sound.map {
+            Text($0).font(Theme.Font.rounded(max(14, size * 0.45), .heavy)).foregroundStyle(Theme.Color.iceInk)
+                .lineLimit(1).minimumScaleFactor(0.6)
+        }
+        VStack(alignment: .leading, spacing: 0) {
+            if language.code == "zh", let line { line }
+            Text(word).font(Theme.Font.rounded(size, weight)).foregroundStyle(Theme.Color.ink).lineLimit(1).minimumScaleFactor(0.5)
+            if language.code != "zh", let line { line }
+        }
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(sound.map { "\(word), \($0)" } ?? word)
     }
 }

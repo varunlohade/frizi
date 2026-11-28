@@ -604,6 +604,7 @@ struct ProfileScreen: View {
     @EnvironmentObject var account: AccountStore
     @State private var keyboardOn = KeyboardStatus.isAdded
     @State private var chipsPerHour = SharedFlags.chipsPerHour
+    @State private var pronunciationAll = SharedFlags.pronunciationAll
     @State private var keyHaptics = SharedFlags.keyHaptics
     @State private var accent = SharedFlags.spanishAccent
     /// One-time tip: only default-quality voices are installed for the language.
@@ -713,6 +714,18 @@ struct ProfileScreen: View {
                                 }
                             }
                             .accessibilityIdentifier("profile.chips"))
+                        }
+                        GroupRow(icon: "globe", tint: FZ.C.ice, label: "Show pronunciation") {
+                            AnyView(Menu {
+                                Button("All words") { pronunciationAll = true; SharedFlags.pronunciationAll = true }
+                                Button("New words only") { pronunciationAll = false; SharedFlags.pronunciationAll = false }
+                            } label: {
+                                HStack(spacing: 6) {
+                                    Text(pronunciationAll ? "All words" : "New words only").font(FZ.T.bodyBold).foregroundStyle(FZ.C.ink3).fixedSize()
+                                    FZIcon(name: "chev", size: 20)
+                                }
+                            }
+                            .accessibilityIdentifier("profile.pronunciation"))
                         }
                         GroupRow(icon: "keyboard", tint: FZ.C.ice, label: "Key haptics") {
                             AnyView(Toggle("", isOn: Binding(get: { keyHaptics }, set: { keyHaptics = $0; SharedFlags.keyHaptics = $0 }))

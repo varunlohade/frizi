@@ -333,11 +333,15 @@ struct KeyTile: View {
     var height: CGFloat = 52
     /// Smaller tiles for a long sentence on a short phone, so the prompt and answer keep room above the tray.
     var compact = false
+    /// The pronunciation in English letters under the key (ko/zh/ja build keys).
+    var sound: String? = nil
     var body: some View {
         let shape = RoundedRectangle(cornerRadius: 11, style: .continuous)
         // A tile never wraps inside a word: one line at its own width ("coffe/e" on Pro Max).
-        Text(word)
-            .font(FZ.font(compact ? 16 : 17, .semibold))
+        VStack(spacing: 0) {
+            Text(word).font(FZ.font(compact ? 16 : 17, .semibold))
+            if let sound { Text(sound).font(FZ.font(13, .heavy)).opacity(0.8) }
+        }
             .lineLimit(1)
             .fixedSize(horizontal: true, vertical: false)
             .foregroundStyle(state == .on ? .white : state == .used ? .clear : FZ.C.ink)

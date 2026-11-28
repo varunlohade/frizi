@@ -31,6 +31,12 @@ enum SharedFlags {
     }
 
     /// Tests: log and show speech requests, never play audio.
+    /// Settings "Show pronunciation": All words (default) or New words only.
+    static var pronunciationAll: Bool {
+        get { defaults?.object(forKey: "fz.pronunciationAll") as? Bool ?? true }
+        set { defaults?.set(newValue, forKey: "fz.pronunciationAll") }
+    }
+
     static var muteSpeech: Bool {
         get { defaults?.bool(forKey: "fz.muteSpeech") ?? false }
         set { defaults?.set(newValue, forKey: "fz.muteSpeech") }
