@@ -12,14 +12,26 @@ struct LessonPanel: View {
             ZStack {
                 if let l = flow.lesson {
                     Group {
-                        if let k = flow.keyWord {
-                            wordCard(l, k)
-                        } else if flow.card == flow.wordCards {
+                        switch flow.step {
+                        case .introduce(let i):
+                            IntroduceCard(item: i, language: l.language, onContinue: flow.continueIntro, compact: true)
+                        case .recognize(let i, let options):
+                            RecognizeCard(item: i, options: options, language: l.language, picked: flow.picked, wrongPicks: flow.wrongPicks,
+                                          onPick: flow.pick, compact: true)
+                                .modifier(Shake(animatableData: CGFloat(flow.shakes)))
+                                .overlay { SparkleBurst(trigger: flow.sparkles) }
+                        case .recall(let i, let options):
+                            RecallCard(item: i, options: options, language: l.language, showReading: l.language.hasReading,
+                                       picked: flow.picked, wrongPicks: flow.wrongPicks, onPick: flow.pick, compact: true)
+                                .modifier(Shake(animatableData: CGFloat(flow.shakes)))
+                                .overlay { SparkleBurst(trigger: flow.sparkles) }
+                        case .build:
                             buildCard(l)
-                        } else {
+                        case .final, .none:
                             finalCard(l)
                         }
                     }
+                    .environment(\.glossary, flow.glossary)
                     .id(flow.card)
                     .onAppear { flow.mark("card") }
                     .transition(.asymmetric(insertion: .move(edge: .trailing).combined(with: .opacity),
@@ -72,61 +84,18 @@ struct LessonPanel: View {
         .padding(.top, 6)
     }
 
-    // MARK: Word cards: one key word at a time, with a quick check
+    // MARK: Build the phrase or sentence from tiles
 
-    private func wordCard(_ l: Lesson, _ k: Lesson.KeyWord) -> some View {
-        VStack(spacing: 10) {
-            Text(k.asksMeaning ? "New word: what does it mean?" : k.gloss.isEmpty ? "New word: find it below" : "Which word is it?")
-                .font(Theme.Font.rounded(15)).foregroundStyle(Theme.Color.ink2)
-                .frame(maxWidth: .infinity, alignment: .leading)
-            HStack(alignment: .center, spacing: 14) {
-                RoundedRectangle(cornerRadius: 22, style: .continuous).fill(Theme.Color.ice)
-                    .overlay { Image(systemName: k.symbol).font(.system(size: 42, weight: .semibold)).foregroundStyle(Theme.Color.chili) }
-                    .overlay(alignment: .bottomTrailing) { Mascot(mood: flow.mood, size: 40).offset(x: 14, y: 12) }
-                    .frame(width: 84, height: 84)
-                    .accessibilityIdentifier("card.word")
-                VStack(alignment: .leading, spacing: 4) {
-                    if k.asksMeaning || flow.picked != nil || k.gloss.isEmpty {
-                        HStack(spacing: 8) {
-                            SpokenWord(text: k.word, language: l.language, font: Theme.Font.rounded(28, .heavy))
-                                .accessibilityIdentifier("card.word.text")
-                            SpeakButton(text: k.word, language: l.language, size: 30)
-                        }
-                        if let r = k.reading { Text(r).font(Theme.Font.rounded(15, .semibold)).foregroundStyle(Theme.Color.iceInk) }
-                    } else {
-                        Text("“\(k.gloss)”").font(Theme.Font.rounded(24, .heavy)).foregroundStyle(Theme.Color.ink)
-                            .lineLimit(2).minimumScaleFactor(0.7)
-                    }
-                    Text("in “\(l.english)”").font(Theme.Font.rounded(13, .medium)).foregroundStyle(Theme.Color.ink2).lineLimit(2)
-                }
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .overlay { SparkleBurst(trigger: flow.sparkles) }
-            }
-            WrapLayout(spacing: 10) {
-                ForEach(Array(k.options.enumerated()), id: \.offset) { i, o in
-                    let wrong = flow.wrongPicks.contains(o)
-                    TileView(word: o, tone: flow.picked == o ? .right : wrong ? .wrong : .plain)
-                        .onTapGesture { flow.pick(o) }
-                        .accessibilityElement(children: .ignore)
-                        .accessibilityLabel(o)
-                        .accessibilityAddTraits(.isButton)
-                        .accessibilityIdentifier(TestID.option(o == k.answer, i))
-                }
-            }
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .modifier(Shake(animatableData: CGFloat(flow.shakes)))
-            Spacer(minLength: 0)
-        }
-        .padding(.top, 6)
+    /// Beginners read ko/zh/ja tiles by sound: the reading sits under each tile.
+    private func tileReading(_ l: Lesson, _ w: String) -> String? {
+        flow.beginner && l.language.hasReading ? l.language.reading(w) : nil
     }
-
-    // MARK: Card b: build the sentence from tiles
 
     private func buildCard(_ l: Lesson) -> some View {
         VStack(spacing: 8) {
             HStack(spacing: 10) {
                 Mascot(mood: flow.mood, size: 36)
-                Text("Build: “\(l.english)”").font(Theme.Font.rounded(16)).foregroundStyle(Theme.Color.ink)
+                Text("\(l.words.count <= 3 ? "Build the phrase" : "Build"): “\(l.english)”").font(Theme.Font.rounded(16)).foregroundStyle(Theme.Color.ink)
                     .padding(.horizontal, 12).padding(.vertical, 8)
                     .background(Theme.Color.card, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
                 Spacer(minLength: 0)
@@ -140,7 +109,7 @@ struct LessonPanel: View {
                 WrapLayout(spacing: 8) {
                     ForEach(flow.placed, id: \.self) { id in
                         let t = l.tiles.first { $0.id == id }!
-                        TileView(word: t.word, tone: .plain)
+                        ReadingTile(word: t.word, reading: tileReading(l, t.word), tone: .plain)
                             .matchedGeometryEffect(id: id, in: ns)
                             .onTapGesture { flow.tapTile(id) }
                             .accessibilityIdentifier("slot.\(id)")
@@ -154,9 +123,9 @@ struct LessonPanel: View {
             WrapLayout(spacing: 8) {
                 ForEach(l.tiles) { t in
                     if flow.placed.contains(t.id) {
-                        TileView(word: t.word, tone: .ghost)
+                        ReadingTile(word: t.word, reading: tileReading(l, t.word), tone: .ghost)
                     } else {
-                        TileView(word: t.word, tone: .plain)
+                        ReadingTile(word: t.word, reading: tileReading(l, t.word), tone: .plain)
                             .matchedGeometryEffect(id: t.id, in: ns)
                             .onTapGesture { flow.tapTile(t.id) }
                             .accessibilityElement(children: .ignore)
@@ -181,7 +150,7 @@ struct LessonPanel: View {
                 // Each word speaks on a tap; the speaker button says the whole line.
                 WrapLayout(spacing: l.language.code == "zh" || l.language.code == "ja" ? 2 : 6) {
                     ForEach(Array(l.words.enumerated()), id: \.offset) { _, w in
-                        SpokenWord(text: w, language: l.language, font: Theme.Font.rounded(22, .bold))
+                        PeekWord(text: w, language: l.language, font: Theme.Font.rounded(22, .bold))
                     }
                 }
                 .accessibilityElement(children: .ignore)
@@ -232,19 +201,6 @@ enum TestID {
         #else
         "tile"
         #endif
-    }
-}
-
-/// A target-language word that speaks when tapped (a Gemini clip if one is ready, else the best Apple voice).
-struct SpokenWord: View {
-    let text: String
-    let language: Language
-    let font: Font
-
-    var body: some View {
-        Text(text).font(font).foregroundStyle(Theme.Color.ink)
-            .contentShape(Rectangle())
-            .onTapGesture { Speaker.shared.tap(Lesson.strip(text), language) }
     }
 }
 

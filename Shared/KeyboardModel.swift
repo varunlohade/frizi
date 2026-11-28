@@ -447,13 +447,10 @@ final class KeyboardModel: ObservableObject {
     private func finish(_ f: LessonFlow, spanish: String?) {
         // The taught word goes into the deck (App Group), and the lesson counts toward today's time.
         if let l = f.lesson {
-            // Every key word the lesson taught goes into the deck.
-            for k in l.keyWords {
-                DeckStore.add(SavedWord(es: k.word, en: k.gloss.isEmpty ? l.english : k.gloss, picture: nil, strength: 1, savedAt: Date(),
-                                        lang: l.language.code, reading: k.reading))
-            }
-            ProgressStore.append(ProgressEvent(kind: .lessonDone, date: Date(), word: l.answer, xp: 5, seconds: 60))
-            lingoLog.notice("LINGO saved words lang=\(l.language.code, privacy: .public) words=\(l.keyWords.map(\.word).joined(separator: ","), privacy: .public)")
+            // Only the words this lesson showed go into the deck (INTRODUCE saved them): a word never on a card is never quizzed.
+            let taught = f.steps.compactMap(\.item?.word)
+            ProgressStore.append(ProgressEvent(kind: .lessonDone, date: Date(), word: taught.first ?? l.answer, xp: 5, seconds: 60))
+            lingoLog.notice("LINGO saved words lang=\(l.language.code, privacy: .public) words=\(taught.joined(separator: ","), privacy: .public) memMB=\(physFootprintMB(), privacy: .public)")
         }
         if let spanish, let host {
             for _ in 0..<f.tailLength { host.deleteBackward() }
@@ -687,25 +684,32 @@ final class LessonFlow: ObservableObject, Identifiable {
 
     let english: String
     let tailLength: Int
-    @Published var lesson: Lesson?
+    /// The ladder steps are planned from mastery the moment the lesson arrives.
+    @Published var lesson: Lesson? { didSet { if let lesson, lesson != oldValue { plan(lesson) } } }
     @Published var failed = false
     /// Short reason code for the failed card.
     @Published var failReason = ""
     @Published var card = 0
     @Published var mood: MascotMood = .idle
     @Published var result: Result?
-    /// Card a.
+    /// Recognize and recall.
     @Published var picked: String?
     @Published var wrongPicks: Set<String> = []
-    /// Card b: tile ids in the slots, in order.
+    /// Build: tile ids in the slots, in order.
     @Published var placed: [Int] = []
     @Published var shakes = 0
     @Published var sparkles = 0
+    /// Introduce → recognize for the one word to learn; recall, phrase or sentence only for words already known.
+    @Published private(set) var steps: [LadderStep] = []
+    /// Beginner in this language: romanization on every tile.
+    @Published private(set) var beginner = true
     var onFinish: (String?) -> Void = { _ in }
     private let haptic = UINotificationFeedbackGenerator()
     /// The chip touch that opened this lesson, for the tap→panel / tap→card timing lines.
     let tappedAt = Date()
     private var logged: Set<String> = []
+    /// Words introduced in this lesson (a check right after the card moves them at most to recognized).
+    private var introduced: Set<String> = []
 
     /// One timing line per mark: "panel" (Tilde thinks), "card" (first card), "full" (whole lesson).
     func mark(_ what: String) {
@@ -719,21 +723,73 @@ final class LessonFlow: ObservableObject, Identifiable {
         haptic.prepare()
     }
 
-    /// Word cards first (one per key word), then the tiles, then the final card.
-    var wordCards: Int { lesson?.keyWords.count ?? 1 }
-    var totalCards: Int { lesson?.lineChecked == false ? wordCards : wordCards + 2 }
-    var keyWord: Lesson.KeyWord? { lesson.flatMap { card < $0.keyWords.count ? $0.keyWords[card] : nil } }
-    /// The word the result bar speaks: the card's key word, or the whole line after the tiles.
-    var resultWord: String? { keyWord?.word ?? lesson?.spanish }
+    /// The steps for this learner: pick the most useful word they do not know yet (a picture first, then sentence order).
+    /// Beginner, or more than one unknown word: teach only that word. Every word known: the phrase or sentence build.
+    static func steps(for l: Lesson, mastery: [String: MasteryEntry]) -> (steps: [LadderStep], beginner: Bool) {
+        let lang = l.language.code
+        let beginner = MasteryStore.isBeginner(lang, in: mastery)
+        func stage(_ w: String) -> Stage { MasteryStore.stage(w, lang, in: mastery) }
+        let unknown = l.words.filter { stage($0) < .recognized }
+        let unknownKeys = l.keyWords.filter { stage($0.word) < .recognized }
+        let pick = unknownKeys.first { $0.symbol != "star" } ?? unknownKeys.first
+        let pool = mastery.values.filter { $0.lang == lang && $0.kind == "word" }.compactMap(\.gloss)
+        var steps: [LadderStep] = []
+        if let k = pick {
+            let item = k.item
+            if stage(k.word) == .new { steps.append(.introduce(item)) }
+            let others = l.keyWords.filter { $0.word != k.word }.map(\.gloss)
+            steps.append(.recognize(item, Ladder.recognizeOptions(item, pool: k.wrongMeanings + others + pool.shuffled())))
+        } else if let k = l.keyWords.first(where: { mastery[MasteryStore.key($0.word, lang)]?.isDue ?? false }) ?? l.keyWords.first {
+            // Nothing new to teach: recall a known word (the one due for review first).
+            let words = k.otherWords.map { LadderItem(word: $0, reading: l.language.reading($0), meaning: $0, symbol: "star") }
+            steps.append(.recall(k.item, Ladder.recallOptions(k.item, pool: words)))
+        }
+        let canBuild = l.lineChecked && (unknown.isEmpty || (!beginner && unknown.count == 1 && pick.map { unknown.contains($0.word) } == true))
+        if canBuild { steps += [.build, .final] }
+        return (steps, beginner)
+    }
+
+    private func plan(_ l: Lesson) {
+        MasteryStore.migrate(DeckStore.load())
+        let p = Self.steps(for: l, mastery: MasteryStore.load())
+        steps = p.steps
+        beginner = p.beginner
+        card = 0
+        lingoLog.notice("LINGO ladder lang=\(l.language.code, privacy: .public) beginner=\(p.beginner, privacy: .public) steps=\(p.steps.map { $0.exercise?.rawValue ?? "final" }.joined(separator: ","), privacy: .public) word=\(p.steps.first?.item?.word ?? "-", privacy: .public) memMB=\(physFootprintMB(), privacy: .public)")
+    }
+
+    var totalCards: Int { max(1, steps.count) }
+    var step: LadderStep? { card < steps.count ? steps[card] : nil }
+    /// The word the result bar speaks: the step's word, or the whole line after the tiles.
+    var resultWord: String? { step?.item?.word ?? lesson?.spanish }
+    /// Key-word meanings, for the tap-a-word bubble.
+    var glossary: [String: String] {
+        Dictionary((lesson?.keyWords ?? []).filter { !$0.gloss.isEmpty }.map { ($0.word, $0.gloss) }, uniquingKeysWith: { a, _ in a })
+    }
+
+    /// INTRODUCE's Continue: the word is now seen, and it goes into the deck.
+    func continueIntro() {
+        guard let l = lesson, case .introduce(let i) = step else { return }
+        introduced.insert(i.word)
+        MasteryStore.record(i.word, l.language.code, .introduce, correct: true, gloss: i.meaning, reading: i.reading)
+        DeckStore.add(SavedWord(es: i.word, en: i.meaning, picture: nil, strength: 1, savedAt: Date(), lang: l.language.code, reading: i.reading))
+        next()
+    }
 
     func pick(_ option: String) {
-        guard let l = lesson, let k = keyWord, picked == nil else { return }
+        guard let l = lesson, let s = step, let answer = s.answer, let item = s.item, picked == nil else { return }
         // A target-language option speaks as it is tapped, like Duolingo.
-        if !k.asksMeaning { Speaker.shared.tap(option, l.language) }
-        if option == k.answer {
+        if case .recall = s { Speaker.shared.tap(option, l.language) }
+        let firstTry = wrongPicks.isEmpty
+        if option == answer {
+            if firstTry, let ex = s.exercise {
+                MasteryStore.record(item.word, l.language.code, ex, correct: true, introducedNow: introduced.contains(item.word))
+            }
             withAnimation(Theme.Motion.fly) { picked = option }
-            right(k.tip)
+            let shown = item.reading.map { "\(item.word) (\($0))" } ?? item.word
+            right("\(shown) means “\(item.meaning)”.")
         } else {
+            if firstTry, let ex = s.exercise { MasteryStore.record(item.word, l.language.code, ex, correct: false) }
             wrongPicks.insert(option)
             wrong()
         }
@@ -776,8 +832,8 @@ final class LessonFlow: ObservableObject, Identifiable {
     }
 
     func next() {
-        // Word cards only (the line failed the tense guard): the lesson ends after the last word card.
-        if lesson?.lineChecked == false, card + 1 >= wordCards { result = nil; onFinish(nil); return }
+        // No build for this learner (or the line failed the tense guard): the lesson ends after the last step.
+        if card + 1 >= steps.count { result = nil; onFinish(nil); return }
         withAnimation(Theme.Motion.bar) { result = nil }
         picked = nil
         wrongPicks = []
