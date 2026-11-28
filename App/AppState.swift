@@ -66,6 +66,7 @@ final class AppState: ObservableObject {
     func reload() {
         deck = DeckStore.load()
         events = ProgressStore.load()
+        MasteryStore.migrate(deck)
     }
 
     func reloadDeck() { reload() }
@@ -90,6 +91,9 @@ final class AppState: ObservableObject {
         if let word {
             DeckStore.update(word) { w in w.strength = max(1, min(4, w.strength + (correct ? 1 : -1))) }
             deck = DeckStore.load()
+            // A quiz answer is a recall from memory: it moves the word's mastery and its next review.
+            let saved = deck.first { $0.es == word }
+            MasteryStore.record(word, saved?.lang ?? language.code, .recall, correct: correct, gloss: saved?.en, reading: saved?.reading)
         }
     }
 

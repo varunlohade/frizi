@@ -34,6 +34,7 @@
 		3B705FA5E8C8BE45F75D220C /* SpanishWords.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4C6B7CF5DAB7F547AD9994C7 /* SpanishWords.swift */; };
 		3EA20E05A8D83A5CCF56E633 /* LanguageModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = FBD780005E8393744AAB7FDF /* LanguageModel.swift */; };
 		40EADA6D857594ECDFB64F70 /* DeckStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4BFF7842EEF9BDD31B63E8E2 /* DeckStore.swift */; };
+		4160C01DA040A5A05111B96B /* MasteryTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8368AF0A567D82B7D5A921B7 /* MasteryTests.swift */; };
 		49AD4EE43A71BEED5F4D2431 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = F08263FEE70F9B487EBCAD0A /* Assets.xcassets */; };
 		4D125A83E43668C9818B2FC3 /* KeyboardView.swift in Sources */ = {isa = PBXBuildFile; fileRef = FDD21744DE5CFD04CD474969 /* KeyboardView.swift */; };
 		4EC97A49698CDF10820525C4 /* Lesson.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2097A40034E3D70204FE2C65 /* Lesson.swift */; };
@@ -74,6 +75,7 @@
 		AB39FDD625279C7F29CD2483 /* OnDeviceLesson.swift in Sources */ = {isa = PBXBuildFile; fileRef = 44BD148D59252E8D90078617 /* OnDeviceLesson.swift */; };
 		AB8C090B89FC4DA069334284 /* FirebaseAppCheck in Frameworks */ = {isa = PBXBuildFile; productRef = 580C935E4EDD6DF35202204E /* FirebaseAppCheck */; };
 		B1E064F8371006CFE372DA81 /* KeyFeel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 74FA9E9D7C1B6FCF9F79C98E /* KeyFeel.swift */; };
+		B2C704DD90969239E0AB8C57 /* Mastery.swift in Sources */ = {isa = PBXBuildFile; fileRef = E0635DE4748D1EB624399F77 /* Mastery.swift */; };
 		B58BD798B8529C8F366C751A /* CloudLesson.swift in Sources */ = {isa = PBXBuildFile; fileRef = E5356DAB1C088255CF913879 /* CloudLesson.swift */; };
 		BEAE30B848A1A1BB71131784 /* SharedFlags.swift in Sources */ = {isa = PBXBuildFile; fileRef = D4C61B680E48ABD5B345CC68 /* SharedFlags.swift */; };
 		BFCC7918F808EC652C77CA30 /* LessonPanel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 77089D3F11FE3094A29422EE /* LessonPanel.swift */; };
@@ -89,6 +91,7 @@
 		DDAC7D87C3CF401326780E37 /* GoogleService-Info.plist in Resources */ = {isa = PBXBuildFile; fileRef = 66266D0A70AD8C4678E5287F /* GoogleService-Info.plist */; };
 		E1FFD66434C9E9485B8F54AA /* en-words.txt in Resources */ = {isa = PBXBuildFile; fileRef = 7E191323962FB7AF692D4B8B /* en-words.txt */; };
 		EB9EFEAA80C3AB91DE2AC55D /* GoogleService-Info.plist in Resources */ = {isa = PBXBuildFile; fileRef = 66266D0A70AD8C4678E5287F /* GoogleService-Info.plist */; };
+		EFB654B45C61D9984C5103A3 /* Mastery.swift in Sources */ = {isa = PBXBuildFile; fileRef = E0635DE4748D1EB624399F77 /* Mastery.swift */; };
 		F3C67E1F9ACC99A377E940AC /* Speaker.swift in Sources */ = {isa = PBXBuildFile; fileRef = A9717C402C3796C1A63AEF89 /* Speaker.swift */; };
 		FE5FA2D59299A3A426D99D17 /* OutputGuard.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0EA9634D75639A515682E104 /* OutputGuard.swift */; };
 		FF1712734736546D68148A12 /* ProgressStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = C0ECC84F32FC8CD4C0C511DF /* ProgressStore.swift */; };
@@ -168,6 +171,7 @@
 		767022A4B301BD22225B922F /* Keyboard.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = Keyboard.entitlements; sourceTree = "<group>"; };
 		77089D3F11FE3094A29422EE /* LessonPanel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LessonPanel.swift; sourceTree = "<group>"; };
 		7E191323962FB7AF692D4B8B /* en-words.txt */ = {isa = PBXFileReference; lastKnownFileType = text; path = "en-words.txt"; sourceTree = "<group>"; };
+		8368AF0A567D82B7D5A921B7 /* MasteryTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MasteryTests.swift; sourceTree = "<group>"; };
 		9BF6158B6BB610F82BC6B3BB /* Suggestions.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Suggestions.swift; sourceTree = "<group>"; };
 		A025746406DD4E475279B136 /* Theme.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Theme.swift; sourceTree = "<group>"; };
 		A17EDD198CDA0FF041CD47AE /* TutorAgentUITests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TutorAgentUITests.swift; sourceTree = "<group>"; };
@@ -184,6 +188,7 @@
 		CEE6C5FBC8ECF919156DE4AF /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
 		D0E3EEDE2839EE7721A61274 /* KeyboardModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = KeyboardModel.swift; sourceTree = "<group>"; };
 		D4C61B680E48ABD5B345CC68 /* SharedFlags.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SharedFlags.swift; sourceTree = "<group>"; };
+		E0635DE4748D1EB624399F77 /* Mastery.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Mastery.swift; sourceTree = "<group>"; };
 		E4177A76954881D495D7AC3A /* CloudSync.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CloudSync.swift; sourceTree = "<group>"; };
 		E5356DAB1C088255CF913879 /* CloudLesson.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CloudLesson.swift; sourceTree = "<group>"; };
 		E6FC910FA03A68F3F6127B5F /* Language.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Language.swift; sourceTree = "<group>"; };
@@ -260,6 +265,7 @@
 			isa = PBXGroup;
 			children = (
 				64034AF6C8667AF735C7B897 /* GraderGuardTests.swift */,
+				8368AF0A567D82B7D5A921B7 /* MasteryTests.swift */,
 				A4BB4647E3B77004496197BD /* ProgressEventsTests.swift */,
 				F2FF7E0A98B577AC398E3450 /* SpeakerVoiceTests.swift */,
 				F5B1DDCC5F2A2433F817561F /* WordModelTests.swift */,
@@ -335,6 +341,7 @@
 				2097A40034E3D70204FE2C65 /* Lesson.swift */,
 				77089D3F11FE3094A29422EE /* LessonPanel.swift */,
 				35DAE35BACD214ABC9D809D7 /* Mascot.swift */,
+				E0635DE4748D1EB624399F77 /* Mastery.swift */,
 				44BD148D59252E8D90078617 /* OnDeviceLesson.swift */,
 				0EA9634D75639A515682E104 /* OutputGuard.swift */,
 				C0ECC84F32FC8CD4C0C511DF /* ProgressStore.swift */,
@@ -553,6 +560,7 @@
 				BFCC7918F808EC652C77CA30 /* LessonPanel.swift in Sources */,
 				0CD593212B8DF3C3E39E185D /* MainScreens.swift in Sources */,
 				65695F0548E2C98C3DB3412B /* Mascot.swift in Sources */,
+				B2C704DD90969239E0AB8C57 /* Mastery.swift in Sources */,
 				25142CF9B99AE24298113A4E /* NextWord.swift in Sources */,
 				6063BC29B81C48A64CA96A5A /* OnDeviceLesson.swift in Sources */,
 				35F6B9F99B7A5B4BD6188521 /* Onboarding.swift in Sources */,
@@ -601,6 +609,7 @@
 				4EC97A49698CDF10820525C4 /* Lesson.swift in Sources */,
 				13A78337172A1C01136FBEBF /* LessonPanel.swift in Sources */,
 				2C28DDC4713BAA3E377A81D1 /* Mascot.swift in Sources */,
+				EFB654B45C61D9984C5103A3 /* Mastery.swift in Sources */,
 				CF3A3E17656EBE242D2C1455 /* NextWord.swift in Sources */,
 				AB39FDD625279C7F29CD2483 /* OnDeviceLesson.swift in Sources */,
 				312D35786E953F6C40F05013 /* OutputGuard.swift in Sources */,
@@ -621,6 +630,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				89EDDB3361EBA29AD7337CA8 /* GraderGuardTests.swift in Sources */,
+				4160C01DA040A5A05111B96B /* MasteryTests.swift in Sources */,
 				CCAABC7CFB65A590A636C1F8 /* ProgressEventsTests.swift in Sources */,
 				6E7228090B5E57B7E96F6448 /* SpeakerVoiceTests.swift in Sources */,
 				1EDC483450BCE007D4E7BC73 /* WordModelTests.swift in Sources */,
@@ -804,7 +814,7 @@
 				CODE_SIGN_IDENTITY = "-";
 				CODE_SIGN_STYLE = Automatic;
 				COPY_PHASE_STRIP = NO;
-				CURRENT_PROJECT_VERSION = 7;
+				CURRENT_PROJECT_VERSION = 10;
 				DEBUG_INFORMATION_FORMAT = dwarf;
 				DEVELOPMENT_TEAM = GV3ZK5CT6G;
 				ENABLE_STRICT_OBJC_MSGSEND = YES;
@@ -889,7 +899,7 @@
 				CODE_SIGN_IDENTITY = "Apple Development";
 				CODE_SIGN_STYLE = Automatic;
 				COPY_PHASE_STRIP = NO;
-				CURRENT_PROJECT_VERSION = 7;
+				CURRENT_PROJECT_VERSION = 10;
 				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
 				DEVELOPMENT_TEAM = GV3ZK5CT6G;
 				ENABLE_NS_ASSERTIONS = NO;
