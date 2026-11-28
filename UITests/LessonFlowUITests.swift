@@ -367,19 +367,27 @@ final class LessonFlowUITests: XCTestCase {
         XCTAssertTrue(web.waitForExistence(timeout: 10) || app.otherElements["SFSafariView"].exists, "no Google sign-in sheet")
     }
 
-    /// Not annoying: no chip while typing; it shows after a finished word and the pause; the ✕ hides it for good.
+    /// Not annoying: no chip while typing; after a finished word and the pause a small circle joins the right end of the
+    /// bar (suggestions stay on the left); typing on hides it.
     func testChipRules() throws {
         enableKeyboardInSettings()
         let (app, field) = launchTryIt(forceNoAI: true)
         switchToFrizi(app, field)
         typeKeys(app, "see you soon ")
         XCTAssertFalse(el(app, "chip.teach").exists, "chip showed while typing")
-        XCTAssertTrue(el(app, "chip.teach").waitForExistence(timeout: 6), "no chip after the pause")
+        let chip = el(app, "chip.teach")
+        XCTAssertTrue(chip.waitForExistence(timeout: 6), "no chip after the pause")
+        Thread.sleep(forTimeInterval: 0.8)
+        print("LINGO circle frame=\(chip.frame) label=\(chip.label) suggest0=\(el(app, "suggest.0").exists)")
+        XCTAssertLessThanOrEqual(chip.frame.width, 50, "the chip is not a small circle")
+        XCTAssertGreaterThanOrEqual(chip.frame.width, 44, "hit area under 44 pt")
+        XCTAssertEqual(chip.label, "Teach me this — keep your streak")
+        XCTAssertFalse(el(app, "chip.dismiss").exists, "the old ✕ is still there")
         shot("rules-1-chip")
-        el(app, "chip.dismiss").tap()
-        Thread.sleep(forTimeInterval: 3)
-        XCTAssertFalse(el(app, "chip.teach").exists, "chip came back after Not now")
-        shot("rules-2-dismissed")
+        typeKeys(app, "and")
+        Thread.sleep(forTimeInterval: 1)
+        XCTAssertFalse(el(app, "chip.teach").exists, "chip stayed while typing on")
+        shot("rules-2-typing-on")
     }
 
     /// No Apple Intelligence and no Full Access: the chip asks for Full Access and sends nothing.
@@ -750,6 +758,82 @@ final class LessonFlowUITests: XCTestCase {
         shot("path-4-lesson2-open")
     }
 
+    /// fix10: the Korean letters chart, "What sound does this make?" (a tap on a choice speaks), and Skip.
+    func testPathLettersAndSkip() throws {
+        let app = XCUIApplication()
+        app.launchArguments = ["-fzScreen", "14", "-fzLanguage", "ko", "-fzMastery", "reset", "-fzMuteSpeech", "1"]
+        app.launch()
+        XCTAssertTrue(el(app, "home.path").waitForExistence(timeout: 10))
+        el(app, "home.path").tap()
+        let letters = el(app, "path.letters")
+        XCTAssertTrue(letters.waitForExistence(timeout: 5), "no Letters row")
+        letters.tap()
+        XCTAssertTrue(el(app, "letters.screen").waitForExistence(timeout: 5), "no letters chart")
+        Thread.sleep(forTimeInterval: 0.8)
+        shot("path-letters-grid")
+        el(app, "letters.tile.ㄱ").tap()
+        el(app, "letters.learn").tap()
+        let intro = el(app, "introduce.continue")
+        XCTAssertTrue(intro.waitForExistence(timeout: 6), "Learn the letters did not open a lesson")
+        Thread.sleep(forTimeInterval: 0.8)
+        XCTAssertTrue(el(app, "lesson.skip").exists, "no Skip on INTRODUCE")
+        shot("path-skip-introduce")
+        intro.tap()
+        XCTAssertTrue(el(app, "ladder.recognize").waitForExistence(timeout: 5))
+        Thread.sleep(forTimeInterval: 0.8)
+        shot("path-what-sound")
+        let wrong = app.descendants(matching: .any).matching(NSPredicate(format: "identifier BEGINSWITH 'option.wrong'")).firstMatch
+        wrong.tap()
+        Thread.sleep(forTimeInterval: 0.6)
+        el(app, "option.right").tap()
+        XCTAssertTrue(el(app, "result.continue").waitForExistence(timeout: 5))
+        Thread.sleep(forTimeInterval: 0.7)
+        shot("path-what-sound-right")
+        el(app, "result.continue").tap()
+        // Skip the next card: the lesson moves on.
+        let before = el(app, "pathlesson.progress").label
+        el(app, "lesson.skip").tap()
+        Thread.sleep(forTimeInterval: 0.8)
+        print("LINGO skip progress \(before) -> \(el(app, "pathlesson.progress").label)")
+        XCTAssertNotEqual(before, el(app, "pathlesson.progress").label, "Skip did not move on")
+        shot("path-after-skip")
+        // Skip to the end: the lesson ends cleanly.
+        for _ in 0..<12 where !el(app, "pathlesson.finished").exists && el(app, "lesson.skip").exists {
+            el(app, "lesson.skip").tap(); Thread.sleep(forTimeInterval: 0.6)
+        }
+        XCTAssertTrue(el(app, "pathlesson.finished").exists || el(app, "path.letters").exists, "skipping the last card did not end the lesson")
+        shot("path-skip-end")
+    }
+
+    /// fix10: Chinese words in the Path: pinyin above the hanzi on the card and on every choice.
+    func testPathChineseReadings() throws {
+        let app = XCUIApplication()
+        app.launchArguments = ["-fzScreen", "14", "-fzLanguage", "zh", "-fzMastery", "reset", "-fzMuteSpeech", "1"]
+        app.launch()
+        XCTAssertTrue(el(app, "home.path").waitForExistence(timeout: 10))
+        el(app, "home.path").tap()
+        for lesson in 1...3 {
+            let node = el(app, "path.lesson.1.\(lesson)")
+            XCTAssertTrue(node.waitForExistence(timeout: 5))
+            node.tap()
+            var n = 0
+            while !el(app, "pathlesson.finished").exists && n < 20 {
+                n += 1
+                Thread.sleep(forTimeInterval: 0.8)
+                if el(app, "introduce.continue").exists {
+                    if lesson == 3 { shot("zh-introduce-\(n)") }
+                    el(app, "introduce.continue").tap(); continue
+                }
+                if lesson == 3 { shot("zh-\(el(app, "ladder.recall").exists ? "recall" : "recognize")-\(n)") }
+                el(app, "option.right").tap()
+                XCTAssertTrue(el(app, "result.continue").waitForExistence(timeout: 5))
+                el(app, "result.continue").tap()
+            }
+            XCTAssertTrue(el(app, "pathlesson.finished").waitForExistence(timeout: 5))
+            el(app, "pathlesson.done").tap()
+        }
+    }
+
     /// Korean beginner in the keyboard: "I'll be there tomorrow" teaches one word (INTRODUCE, then RECOGNIZE), no tiles.
     func testKoreanBeginnerLesson() throws {
         enableKeyboardInSettings()
@@ -762,7 +846,9 @@ final class LessonFlowUITests: XCTestCase {
         let intro = el(app, "introduce.continue")
         XCTAssertTrue(intro.waitForExistence(timeout: 90), "no INTRODUCE card")
         Thread.sleep(forTimeInterval: 1.0)
-        print("LINGO introduce word=\(el(app, "introduce.word").label) reading=\(el(app, "introduce.reading").label) meaning=\(el(app, "introduce.meaning").label)")
+        print("LINGO introduce word=\(el(app, "introduce.word").label) reading=\(el(app, "introduce.reading").label) syllables=\(el(app, "introduce.syllables").label) meaning=\(el(app, "introduce.meaning").label)")
+        XCTAssertTrue(el(app, "introduce.syllables").exists, "no syllable breakdown")
+        XCTAssertTrue(el(app, "lesson.skip").exists, "no Skip in the keyboard lesson")
         shot("ko-1-introduce")
         intro.tap()
         XCTAssertTrue(el(app, "ladder.recognize").waitForExistence(timeout: 5), "no RECOGNIZE after INTRODUCE")
