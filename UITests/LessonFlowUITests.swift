@@ -479,7 +479,11 @@ final class LessonFlowUITests: XCTestCase {
     func testDarkKeyboard() throws {
         let look = ProcessInfo.processInfo.environment["APPEARANCE"] ?? "dark"
         enableKeyboardInSettings()
-        let (app, field) = launchTryIt(forceNoAI: true, failCloud: true)
+        // On-device lessons (free in the simulator); the flags stay in the App Group for Messages too.
+        let (app, field) = launchTryIt(forceNoAI: false)
+        Thread.sleep(forTimeInterval: 1.5)
+        // Before the switch: Apple's own keyboard in the light-only app, for comparison.
+        shot("\(look)-0-tryit-apple-keyboard")
         switchToFrizi(app, field)
         typeKeys(app, "I'll be there tomorrow ")
         XCTAssertTrue(el(app, "chip.teach").waitForExistence(timeout: 10), "no chip in Try it")
@@ -491,10 +495,12 @@ final class LessonFlowUITests: XCTestCase {
         msgs.terminate()
         msgs.launch()
         for label in ["Continue", "Not Now", "OK", "Cancel"] where msgs.buttons[label].waitForExistence(timeout: 1) { msgs.buttons[label].tap() }
-        let compose = msgs.buttons.matching(NSPredicate(format: "identifier == 'composeButton' OR label == 'Compose'")).firstMatch
-        XCTAssertTrue(compose.waitForExistence(timeout: 10), "no compose button")
-        compose.tap()
-        let body = msgs.textViews.matching(NSPredicate(format: "identifier == 'messageBodyField'")).firstMatch
+        // iOS 26.4 Messages shows no compose button on a fresh simulator: open the first conversation.
+        let thread = msgs.cells.firstMatch
+        XCTAssertTrue(thread.waitForExistence(timeout: 10), "no conversation in Messages")
+        thread.tap()
+        let body = msgs.descendants(matching: .any).matching(NSPredicate(format: "elementType == %d OR elementType == %d",
+            XCUIElement.ElementType.textView.rawValue, XCUIElement.ElementType.textField.rawValue)).firstMatch
         XCTAssertTrue(body.waitForExistence(timeout: 10), "no message field")
         body.tap()
         switchToFrizi(msgs, body)
