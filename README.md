@@ -1,16 +1,27 @@
-# Hybrid Lingo
+# Frizi
 
-An iOS keyboard that turns the English sentence you type into a 20-second Spanish mini-lesson, inside the keyboard.
+**Language lessons that live in your keyboard.** Frizi is an iOS keyboard that turns the sentence you are typing, in any
+app, into a 10-second lesson in Spanish, Korean, Japanese or Chinese. Built for #BuildHybridAI with Firebase AI Logic
+hybrid inference: Apple's on-device model first, Gemini in the cloud as the fallback.
 
-Type a sentence of 3 or more words. After 600 ms the keyboard builds a lesson in the background: Apple's Translation
-framework makes the Spanish line (Foundation Models stands in where Translation is not available, e.g. the simulator),
-a tiny Foundation Models call picks the word to teach, its meaning and a picture, and plain code builds the cards. A chip appears: Tilde the yeti and "Teach me this in Spanish". Tap it and the keys slide away:
+## What it does
 
-1. **Picture card**: a picture, the Spanish line with one word missing, 3 options.
-2. **Build card**: put the Spanish words in order from tiles (with 2 decoys).
-3. **Final card**: the Spanish line. "Send in Spanish" swaps your sentence for it; "Send in English" keeps it.
+- **Keyboard:** finish a sentence and Frizi, the blue mascot, appears at the end of the bar. Tap it: the keyboard teaches
+  one word from your own sentence, asks twice (pick the meaning, fill the gap), then you are back in your chat.
+  At most 4 cards; a wrong answer comes back once.
+- **App:** a journey map with stars. The script first (Hangul, hiragana, pinyin), then a Trip unit (money, food, getting
+  around, hotel, help), then a unit from the words you saved. Daily quiz, streak, word deck.
+- **Practice texts:** a Tutor agent writes a week of reminders ahead of time. Each one teaches a word; some carry a quiz
+  you answer from the lock screen. Practising moves the whole ladder to tomorrow.
 
-Everything runs on the phone. No network, no Full Access, no accounts.
+## Hybrid AI
+
+- `App/AIRouter.swift` builds `.hybridModel(primary: SystemLanguageModel.default, secondary: gemini)` with Firebase AI
+  Logic; each reply's `modelVersion` tells which model answered.
+- `Keyboard/CloudLesson.swift`: one structured call per lesson (translation, key words, readings), checked by
+  `Shared/OutputGuard.swift`. The cloud path runs only after a tap and one-time consent; typing alone sends nothing.
+- `App/TutorAgent.swift`, `App/TutorNudges.swift`: tool-calling agent (Foundation Models tools on-device, Gemini function
+  calling in the cloud).
 
 ## Run it
 
@@ -20,9 +31,10 @@ xcodegen generate
 open HybridLingo.xcodeproj
 ```
 
-Needs Xcode 26 and iOS 26 with Apple Intelligence on. Without Apple Intelligence the chip says "Turn on Apple Intelligence".
+Needs Xcode 26 and iOS 26. Firebase config is not in the repo: add your own `config/GoogleService-Info.plist` and
+`config/Firebase.xcconfig` (gitignored). Without Firebase, on-device lessons still work on Apple Intelligence devices.
 
-Test (simulator, enables the keyboard in Settings by itself):
+Tests (simulator; the UI tests enable the keyboard in Settings by themselves):
 
 ```
 xcodebuild -project HybridLingo.xcodeproj -scheme HybridLingo -destination 'platform=iOS Simulator,name=iPhone 17 Pro' test
@@ -30,11 +42,11 @@ xcodebuild -project HybridLingo.xcodeproj -scheme HybridLingo -destination 'plat
 
 ## Layout
 
-- `Keyboard/` the keyboard extension's controller.
-- `Shared/` keys, keyboard model, lesson model and generator, lesson panel, mascot. Compiled into app and extension.
-- `App/` setup steps and a "Try it" screen.
-- `UITests/` the end-to-end flow.
-- `demo/` the screen recording and frames.
+- `Keyboard/` the keyboard extension's controller and cloud lesson.
+- `Shared/` keys, keyboard model, lesson plan, lesson cards (`Shared/Cards/`), nudge ladder, mascot. In app and extension.
+- `App/` onboarding, home, quiz, journey map and Path data (`App/Path/*.json`), Tutor agent.
+- `UnitTests/`, `UITests/` unit and end-to-end tests.
+- `demo/` screenshots.
 
 ## Reused code
 
@@ -42,9 +54,6 @@ The key layout, key geometry, touch surface, callout balloon and keyboard theme 
 and `Shared/Theme.swift`, the controller pattern in `Keyboard/KeyboardViewController.swift`, and the Settings steps in the
 UI test are adapted from the author's pip-keyboard project, `ios/` folder (MIT).
 
-The exercise types (picture + fill the blank, build a sentence from tiles, pick 1 of 3) are generic language-app patterns.
-The mascot, palette and layout are this project's own.
-
 ## License
 
-MIT. See `LICENSE`.
+MIT. See [`LICENSE`](LICENSE).
