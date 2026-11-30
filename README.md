@@ -4,6 +4,9 @@
 app, into a 10-second lesson in Spanish, Korean, Japanese or Chinese. Built for #BuildHybridAI with Firebase AI Logic
 hybrid inference: Apple's on-device model first, Gemini in the cloud as the fallback.
 
+**Try it on iPhone (iOS 26):** [TestFlight public link](https://testflight.apple.com/join/qnPfhKh2) ·
+**Demo:** [devpost.com/software/frizi](https://devpost.com/software/frizi)
+
 ## What it does
 
 - **Keyboard:** finish a sentence and Frizi, the blue mascot, appears at the end of the bar. Tap it: the keyboard teaches
