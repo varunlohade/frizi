@@ -12,8 +12,19 @@ struct PathUnit: Decodable, Equatable {
     let lessons: [Lesson]
 
     /// Read on demand when the Path screen opens.
-    static func starter(_ lang: Language) -> PathUnit? {
-        guard let url = Bundle.main.url(forResource: "path-\(lang.code)", withExtension: "json"),
+    static func starter(_ lang: Language) -> PathUnit? { load("path-\(lang.code)") }
+
+    /// The traveller unit (`path-<lang>-trip.json`): words a tourist needs, after the starter unit.
+    static func trip(_ lang: Language) -> PathUnit? { load("path-\(lang.code)-trip") }
+
+    /// The trip unit follows the Path's rule: it opens when the unit before it is done, or at once for a learner who is not new.
+    static func tripOpen(starter: PathUnit?, level: Level) -> Bool {
+        guard level == .new, let s = starter else { return true }
+        return PathProgress.done(s.lang, s.unit) >= s.lessons.count
+    }
+
+    private static func load(_ name: String) -> PathUnit? {
+        guard let url = Bundle.main.url(forResource: name, withExtension: "json"),
               let data = try? Data(contentsOf: url),
               let unit = try? JSONDecoder().decode(PathUnit.self, from: data) else { return nil }
         let fixed = unit.lessons.map { l in
@@ -47,8 +58,21 @@ enum PathProgress {
 
     static func done(_ lang: String, _ unit: String) -> Int { defaults?.integer(forKey: key(lang, unit)) ?? 0 }
 
-    static func finish(_ lang: String, _ unit: String, lesson: Int) {
+    /// `mistakes`: wrong taps in this run; the best (fewest) run is kept for the lesson's stars.
+    static func finish(_ lang: String, _ unit: String, lesson: Int, mistakes: Int? = nil) {
         if lesson + 1 > done(lang, unit) { defaults?.set(lesson + 1, forKey: key(lang, unit)) }
+        if let mistakes {
+            let k = mistakesKey(lang, unit, lesson)
+            defaults?.set(min(mistakes, defaults?.object(forKey: k) as? Int ?? mistakes), forKey: k)
+        }
+    }
+
+    private static func mistakesKey(_ lang: String, _ unit: String, _ lesson: Int) -> String { "\(key(lang, unit)).mistakes.\(lesson)" }
+
+    /// 3 stars with no mistakes, 2 with one or two, else 1. A lesson finished before scores were kept has 3.
+    static func stars(_ lang: String, _ unit: String, lesson: Int) -> Int {
+        guard let m = defaults?.object(forKey: mistakesKey(lang, unit, lesson)) as? Int else { return 3 }
+        return m == 0 ? 3 : m <= 2 ? 2 : 1
     }
 
     static func reset() {
@@ -65,6 +89,8 @@ final class PathRun: ObservableObject {
     private let all: [LadderItem]
     /// Cards answered or continued (not skipped).
     private(set) var answered = 0
+    /// Wrong taps in this run, for the lesson's stars.
+    private(set) var mistakes = 0
     @Published var index = 0
     @Published var picked: String?
     @Published var wrongPicks: Set<String> = []
@@ -133,6 +159,7 @@ final class PathRun: ObservableObject {
             if firstTry && taught { MasteryStore.record(item.word, language.code, .recall, correct: false, kind: item.kind) }
             if SharedFlags.keyHaptics { haptic.notificationOccurred(.error) }
             wrongPicks.insert(built)
+            mistakes += 1
             withAnimation(.linear(duration: 0.45)) { shakes += 1 }
             DispatchQueue.main.asyncAfter(deadline: .now() + 0.6) { [weak self] in
                 guard let self, self.picked == nil else { return }
@@ -219,6 +246,7 @@ final class PathRun: ObservableObject {
             if firstTry { MasteryStore.record(item.word, language.code, ex, correct: false, kind: item.kind) }
             if SharedFlags.keyHaptics { haptic.notificationOccurred(.error) }
             wrongPicks.insert(option)
+            mistakes += 1
             withAnimation(.linear(duration: 0.45)) { shakes += 1 }
         }
     }

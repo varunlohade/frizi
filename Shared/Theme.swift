@@ -22,6 +22,8 @@ enum Theme {
         static let wrongBar = dynamic(0xFFF1F2, 0x4A1F2C)
         static let ice = dynamic(0xE8F0FF, 0x26335E)
         static let iceInk = dynamic(0x1F45C9, 0xC9D9FF)
+        /// Soft mint: the learner's own word, highlighted in their typed sentence (style B cards).
+        static let mint = dynamic(0xD6F5E8, 0x1D4A3C)
 
         static func dynamic(_ light: UInt32, _ dark: UInt32) -> SwiftUI.Color {
             SwiftUI.Color(UIColor { $0.userInterfaceStyle == .dark ? UIColor(hex: dark) : UIColor(hex: light) })

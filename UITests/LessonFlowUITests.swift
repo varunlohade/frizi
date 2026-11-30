@@ -18,6 +18,14 @@ final class LessonFlowUITests: XCTestCase {
         app.descendants(matching: .any).matching(NSPredicate(format: "identifier == %@", id)).firstMatch
     }
 
+    /// A stop on the journey map opens the start sheet; Start opens the lesson.
+    private func startLesson(_ app: XCUIApplication, _ stop: XCUIElement) {
+        stop.tap()
+        let start = el(app, "path.start")
+        XCTAssertTrue(start.waitForExistence(timeout: 5), "no start sheet")
+        start.tap()
+    }
+
     /// Adds the Frizi keyboard if needed and sets Allow Full Access.
     private func enableKeyboardInSettings(fullAccess: Bool = true) {
         let settings = XCUIApplication(bundleIdentifier: "com.apple.Preferences")
@@ -186,6 +194,49 @@ final class LessonFlowUITests: XCTestCase {
         enableKeyboardInSettings()
         let (app, field) = launchTryIt(forceNoAI: false)
         runLesson(app, field, prefix: "device-", source: nil)
+    }
+
+    /// Setup step 3: after the first lesson ends, the screen moves on by itself (no Continue tap).
+    /// Shots: "step3-1-chip" shows the Tilde button on the bar, "step3-next" the screen after step 3.
+    func testStep3AutoAdvance() throws {
+        enableKeyboardInSettings()
+        let (app, field) = launchTryIt(forceNoAI: false)
+        switchToFrizi(app, field)
+        typeKeys(app, "I'll be there tomorrow ")
+        let chip = el(app, "chip.teach")
+        XCTAssertTrue(chip.waitForExistence(timeout: 20), "no Tilde button on the bar")
+        Thread.sleep(forTimeInterval: 0.8)
+        shot("step3-1-chip")
+        chip.tap()
+        // One tap must show the panel at once (Tilde thinking), not after the lesson loads.
+        Thread.sleep(forTimeInterval: 0.4)
+        shot("step3-1b-just-tapped")
+        // Tap through whatever cards the lesson has; stop when step 3 leaves the screen.
+        let tryField = el(app, "tryit.field")
+        var lessonOver = false
+        // One shot per card: "step3-card1-introduce", "step3-card2-recognize", …
+        var cards = 0, built = false
+        func cardShot(_ kind: String) { cards += 1; shot("step3-card\(cards)-\(kind)") }
+        let deadline = Date().addingTimeInterval(120)
+        while Date() < deadline && tryField.exists {
+            if !lessonOver && el(app, "chip.teach").exists && !el(app, "card.word").exists && !el(app, "tile.0").exists { lessonOver = true; shot("step3-2-lesson-closed") }
+            for id in ["introduce.continue", "option.right", "result.continue", "send.spanish"] where el(app, id).exists && el(app, id).isHittable {
+                switch id {
+                case "introduce.continue": cardShot("introduce")
+                case "option.right": cardShot(el(app, "ladder.recall").exists ? "recall" : "recognize")
+                case "send.spanish": cardShot("final")
+                default: break
+                }
+                el(app, id).tap(); Thread.sleep(forTimeInterval: 0.7)
+            }
+            if !built && el(app, "tile.0").exists && el(app, "tile.0").isHittable { built = true; cardShot("build") }
+            for k in 0..<20 { let t = el(app, "tile.\(k)"); if t.exists && t.isHittable { t.tap(); Thread.sleep(forTimeInterval: 0.4) } }
+            Thread.sleep(forTimeInterval: 0.5)
+        }
+        // Never tapped Continue on step 3: the field must be gone by itself.
+        XCTAssertFalse(tryField.exists, "step 3 did not move on after the lesson")
+        Thread.sleep(forTimeInterval: 1.0)
+        shot("step3-next")
     }
 
     /// Keyboard memory marks for an outside sampler (phys_footprint): idle, after a lesson with audio (speak taps,
@@ -635,6 +686,220 @@ final class LessonFlowUITests: XCTestCase {
         mark("End")
     }
 
+    /// The build-14 demo (90 s cut): Messages lessons (Korean on-device, Spanish cloud), the Path, the Tutor log,
+    /// Japanese and Chinese cards. Each scene writes "<epoch> <id>" to SHOT_DIR/marks.txt for the cut script.
+    /// DEMO_FROM=es starts at the Spanish scene, DEMO_FROM=path at the Path (for retakes).
+    func testDemoVideo90() throws {
+        let marks = shotDir.map { URL(fileURLWithPath: $0).appendingPathComponent("marks.txt") }
+        func mark(_ id: String) {
+            guard let marks else { return }
+            let line = "\(Date().timeIntervalSince1970) \(id)\n"
+            if let h = try? FileHandle(forWritingTo: marks) { h.seekToEndOfFile(); h.write(Data(line.utf8)); try? h.close() }
+            else { try? line.write(to: marks, atomically: true, encoding: .utf8) }
+        }
+        func launch(_ args: [String], lang: String) -> XCUIApplication {
+            let app = XCUIApplication()
+            app.launchArguments = args + ["-fzMuteSpeech", "1", "-fzLanguage", lang, "-fzChipsPerHour", "unlimited", "-fzCloudConsent", "1"]
+            if let t = ProcessInfo.processInfo.environment["AppCheckDebugToken"] { app.launchEnvironment["AppCheckDebugToken"] = t }
+            app.launch()
+            return app
+        }
+        let from = ProcessInfo.processInfo.environment["DEMO_FROM"] ?? ""
+        enableKeyboardInSettings()
+        var app = XCUIApplication()
+        let msgs = XCUIApplication(bundleIdentifier: "com.apple.MobileSMS")
+        let body = msgs.descendants(matching: .any).matching(NSPredicate(format: "elementType == %d OR elementType == %d",
+            XCUIElement.ElementType.textView.rawValue, XCUIElement.ElementType.textField.rawValue)).firstMatch
+        func openThread() {
+            msgs.activate()
+            for label in ["Continue", "Not Now", "OK", "Cancel"] where msgs.buttons[label].waitForExistence(timeout: 1) { msgs.buttons[label].tap() }
+            if !body.waitForExistence(timeout: 3) {
+                let thread = msgs.cells.firstMatch
+                XCTAssertTrue(thread.waitForExistence(timeout: 10), "no conversation in Messages")
+                thread.tap()
+            }
+            XCTAssertTrue(body.waitForExistence(timeout: 10), "no message field")
+            if !el(msgs, "k.0.q").waitForExistence(timeout: 2) { body.tap(); switchToFrizi(msgs, body) }
+        }
+
+        if from.isEmpty {
+            // 1. Title over the welcome screen (Tilde).
+            app = launch(["-fzScreen", "1"], lang: "ko")
+            Thread.sleep(forTimeInterval: 1.5)
+            mark("title")
+            Thread.sleep(forTimeInterval: 8)
+            app.terminate()
+
+            // 2-4. Korean beginner in Messages, on-device. The app launch writes the flags to the App Group.
+            app = launch(["-fzScreen", "14", "-fzForceNoAI", "0", "-fzMastery", "reset"], lang: "ko")
+            Thread.sleep(forTimeInterval: 2)
+            app.terminate()
+            msgs.terminate()
+            openThread()
+            Thread.sleep(forTimeInterval: 1)
+            mark("type")
+            typeKeys(msgs, "I'll be there tomorrow ")
+            let chip = el(msgs, "chip.teach")
+            XCTAssertTrue(chip.waitForExistence(timeout: 30), "no chip in Messages")
+            mark("chip")
+            Thread.sleep(forTimeInterval: 2.5)
+            chip.tap()
+            mark("tap")
+            let intro = el(msgs, "introduce.continue")
+            XCTAssertTrue(intro.waitForExistence(timeout: 90), "no INTRODUCE card")
+            Thread.sleep(forTimeInterval: 0.5)
+            print("LINGO demo ko word=\(el(msgs, "introduce.word").label) ondevice=\(el(msgs, "lesson.badge.ondevice").exists) cloud=\(el(msgs, "lesson.badge.cloud").exists)")
+            mark("introduce")
+            Thread.sleep(forTimeInterval: 4.5)
+            intro.tap()
+            XCTAssertTrue(el(msgs, "ladder.recognize").waitForExistence(timeout: 5), "no RECOGNIZE")
+            Thread.sleep(forTimeInterval: 0.5)
+            mark("recognize")
+            Thread.sleep(forTimeInterval: 2)
+            el(msgs, "option.right").tap()
+            XCTAssertTrue(el(msgs, "result.continue").waitForExistence(timeout: 5))
+            mark("right")
+            Thread.sleep(forTimeInterval: 3)
+            el(msgs, "result.continue").tap()
+            XCTAssertTrue(el(msgs, "k.0.q").waitForExistence(timeout: 10), "keys did not return")
+        }
+
+        if from.isEmpty || from == "es" {
+            // 5. Spanish learner with known words, cloud after the tap: sentence tiles, Send in Spanish.
+            let known = "es:estaré,allí,ahí,mañana,voy,estar,estoy,hola,gracias,sí,no,café,agua,casa,adiós,ahi,alli,estare,manana"
+            app = launch(["-fzScreen", "14", "-fzForceNoAI", "1", "-fzMastery", "reset", "-fzKnown", known], lang: "es")
+            Thread.sleep(forTimeInterval: 2)
+            app.terminate()
+            openThread()
+            // Clear the line left by the Korean scene (cut from the video).
+            for _ in 0..<26 { el(msgs, "delete").tap() }
+            Thread.sleep(forTimeInterval: 0.8)
+            typeKeys(msgs, "I'll be there tomorrow ")
+            let esChip = el(msgs, "chip.teach")
+            XCTAssertTrue(esChip.waitForExistence(timeout: 30), "no Spanish chip")
+            Thread.sleep(forTimeInterval: 0.8)
+            mark("es-chip")
+            Thread.sleep(forTimeInterval: 1.2)
+            esChip.tap()
+            let next = el(msgs, "result.continue")
+            let deadline = Date().addingTimeInterval(90)
+            while Date() < deadline && !el(msgs, "tile.0").exists && !el(msgs, "card.word").exists && !el(msgs, "introduce.continue").exists { Thread.sleep(forTimeInterval: 0.3) }
+            print("LINGO demo es ondevice=\(el(msgs, "lesson.badge.ondevice").exists) cloud=\(el(msgs, "lesson.badge.cloud").exists)")
+            mark("es-card")
+            for _ in 0..<4 {
+                if el(msgs, "introduce.continue").exists { el(msgs, "introduce.continue").tap(); Thread.sleep(forTimeInterval: 0.6); continue }
+                guard el(msgs, "card.word").exists else { break }
+                Thread.sleep(forTimeInterval: 1.2)
+                el(msgs, "option.right").tap()
+                XCTAssertTrue(next.waitForExistence(timeout: 5))
+                Thread.sleep(forTimeInterval: 0.5)
+                next.tap()
+                Thread.sleep(forTimeInterval: 0.6)
+            }
+            XCTAssertTrue(el(msgs, "tile.0").waitForExistence(timeout: 10), "no tiles")
+            Thread.sleep(forTimeInterval: 0.5)
+            mark("tiles")
+            Thread.sleep(forTimeInterval: 1.5)
+            for k in 0..<20 {
+                if next.exists { break }
+                let t = el(msgs, "tile.\(k)")
+                guard t.exists else { break }
+                t.tap()
+                Thread.sleep(forTimeInterval: 0.45)
+            }
+            XCTAssertTrue(next.waitForExistence(timeout: 5), "tiles did not pass")
+            Thread.sleep(forTimeInterval: 1)
+            next.tap()
+            XCTAssertTrue(el(msgs, "final.spanish").waitForExistence(timeout: 5))
+            mark("final")
+            Thread.sleep(forTimeInterval: 2)
+            el(msgs, "send.spanish").tap()
+            XCTAssertTrue(el(msgs, "k.0.q").waitForExistence(timeout: 5))
+            mark("sent")
+            Thread.sleep(forTimeInterval: 3)
+            print("LINGO demo es field=\(body.value as? String ?? "")")
+            msgs.terminate()
+        }
+
+        // 6. Path: Hangul letters, What sound, Build the character.
+        app = launch(["-fzScreen", "22", "-fzMastery", "reset"], lang: "ko")
+        XCTAssertTrue(el(app, "path.letters").waitForExistence(timeout: 10))
+        Thread.sleep(forTimeInterval: 0.6)
+        mark("path")
+        Thread.sleep(forTimeInterval: 1.8)
+        el(app, "path.letters").tap()
+        XCTAssertTrue(el(app, "letters.screen").waitForExistence(timeout: 5))
+        Thread.sleep(forTimeInterval: 0.5)
+        mark("letters")
+        Thread.sleep(forTimeInterval: 2.5)
+        el(app, "letters.tile.ㄱ").tap()
+        el(app, "letters.learn").tap()
+        XCTAssertTrue(el(app, "introduce.continue").waitForExistence(timeout: 6))
+        el(app, "introduce.continue").tap()
+        XCTAssertTrue(el(app, "ladder.recognize").waitForExistence(timeout: 5))
+        Thread.sleep(forTimeInterval: 0.6)
+        mark("whatsound")
+        Thread.sleep(forTimeInterval: 1.6)
+        el(app, "option.right").tap()
+        Thread.sleep(forTimeInterval: 1.5)
+        app.terminate()
+        app = launch(["-fzScreen", "22", "-fzMastery", "reset", "-fzPathDone", "5"], lang: "ko")
+        XCTAssertTrue(el(app, "path.lesson.1.6").waitForExistence(timeout: 10))
+        startLesson(app, el(app, "path.lesson.1.6"))
+        var found = false
+        for _ in 0..<30 {
+            Thread.sleep(forTimeInterval: 0.5)
+            if el(app, "ladder.compose").exists {
+                let sound = el(app, "compose.sound").label
+                print("LINGO demo compose sound=\(sound)")
+                if sound.lowercased().contains("meo") { found = true; break }
+            }
+            if el(app, "pathlesson.finished").exists { break }
+            el(app, "lesson.skip").tap()
+        }
+        XCTAssertTrue(found, "no meo compose card")
+        Thread.sleep(forTimeInterval: 0.4)
+        mark("compose")
+        Thread.sleep(forTimeInterval: 1.5)
+        el(app, "compose.right.0").tap()
+        Thread.sleep(forTimeInterval: 0.9)
+        el(app, "compose.right.1").tap()
+        _ = el(app, "result.continue").waitForExistence(timeout: 5)
+        Thread.sleep(forTimeInterval: 2)
+        app.terminate()
+
+        // 7. Tutor agent: plan the day on-device (deck from the Spanish lesson), then the log in Profile.
+        app = launch(["-fzScreen", "14", "-forceOnDevice"], lang: "es")
+        Thread.sleep(forTimeInterval: 45)
+        app.terminate()
+        app = launch(["-fzScreen", "21", "-forceOnDevice"], lang: "es")
+        XCTAssertTrue(el(app, "tutor.log").waitForExistence(timeout: 10))
+        Thread.sleep(forTimeInterval: 0.8)
+        mark("tutor")
+        Thread.sleep(forTimeInterval: 2.5)
+        app.swipeUp()
+        Thread.sleep(forTimeInterval: 2)
+        app.terminate()
+
+        // 8. Japanese and Chinese cards from the Path.
+        for lang in ["ja", "zh"] {
+            app = launch(["-fzScreen", "22", "-fzMastery", "reset"], lang: lang)
+            XCTAssertTrue(el(app, "path.lesson.1.1").waitForExistence(timeout: 10))
+            startLesson(app, el(app, "path.lesson.1.1"))
+            XCTAssertTrue(el(app, "introduce.continue").waitForExistence(timeout: 6))
+            Thread.sleep(forTimeInterval: 0.6)
+            mark("\(lang)-introduce")
+            Thread.sleep(forTimeInterval: 2.2)
+            el(app, "introduce.continue").tap()
+            _ = el(app, "option.right").waitForExistence(timeout: 5)
+            Thread.sleep(forTimeInterval: 0.6)
+            mark("\(lang)-check")
+            Thread.sleep(forTimeInterval: 2)
+            app.terminate()
+        }
+        mark("end")
+    }
+
     /// Switch to our keyboard, type the sentence, take the lesson, send in Spanish, check the field.
     private func runLesson(_ app: XCUIApplication, _ field: XCUIElement, prefix: String?, source: String?) {
         let shot: (String) -> Void = { name in self.onStep?(name); if let prefix { self.shot(prefix + name) } }
@@ -777,7 +1042,7 @@ final class LessonFlowUITests: XCTestCase {
         XCTAssertFalse(el(app, "path.lesson.1.2").isEnabled, "lesson 2 is open before lesson 1")
         Thread.sleep(forTimeInterval: 0.8)
         shot("path-1-units")
-        first.tap()
+        startLesson(app, first)
         let next = el(app, "result.continue")
         var n = 0
         while !el(app, "pathlesson.finished").exists && n < 20 {
@@ -870,7 +1135,7 @@ final class LessonFlowUITests: XCTestCase {
         for lesson in 1...3 {
             let node = el(app, "path.lesson.1.\(lesson)")
             XCTAssertTrue(node.waitForExistence(timeout: 5))
-            node.tap()
+            startLesson(app, node)
             var n = 0
             while !el(app, "pathlesson.finished").exists && n < 20 {
                 n += 1
@@ -892,6 +1157,52 @@ final class LessonFlowUITests: XCTestCase {
     /// fix11: one or more Path lessons in any language, every card kind (INTRODUCE, picture choices, "Build the character",
     /// RECOGNIZE, RECALL). PATH_LANG (ko), PATH_DONE (lessons already done, opens the next), PATH_LESSONS (1).
     /// The first picture and compose card get one wrong try first.
+    /// The traveller unit: in ja and ko, open the Trip unit (Unit 2) and play its "Food" lesson to the end, a shot per card.
+    func testPathTripFood() throws {
+        for lang in ["ja", "ko"] {
+            let app = XCUIApplication()
+            app.launchArguments = ["-fzScreen", "22", "-fzLanguage", lang, "-fzMastery", "reset", "-fzTripDone", "2", "-fzMuteSpeech", "1"]
+            app.launch()
+            XCTAssertTrue(el(app, "path.unit.1").waitForExistence(timeout: 10), "\(lang): no Path")
+            let food = el(app, "path.lesson.2.3")
+            var swipes = 0
+            while !(food.exists && food.isHittable) && swipes < 12 { app.swipeUp(velocity: .slow); swipes += 1 }
+            XCTAssertTrue(food.isHittable, "\(lang): no Trip lesson 3")
+            XCTAssertTrue(food.isEnabled, "\(lang): Food is locked")
+            XCTAssertFalse(el(app, "path.lesson.2.4").isEnabled, "\(lang): lesson 4 is open before Food")
+            Thread.sleep(forTimeInterval: 0.6)
+            shot("trip-\(lang)-0-path")
+            startLesson(app, food)
+            var n = 0
+            while !el(app, "pathlesson.finished").exists && n < 40 {
+                n += 1
+                Thread.sleep(forTimeInterval: 0.9)
+                let tag = "trip-\(lang)-\(String(format: "%02d", n))"
+                if el(app, "introduce.continue").exists {
+                    shot("\(tag)-introduce")
+                    el(app, "introduce.continue").tap(); continue
+                }
+                let kind = el(app, "ladder.picture").exists ? "picture" : el(app, "ladder.recall").exists ? "recall" : "recognize"
+                shot("\(tag)-\(kind)")
+                el(app, "option.right").tap()
+                XCTAssertTrue(el(app, "result.continue").waitForExistence(timeout: 5), "no result bar at \(tag)")
+                Thread.sleep(forTimeInterval: 0.6)
+                shot("\(tag)-right")
+                el(app, "result.continue").tap()
+            }
+            XCTAssertTrue(el(app, "pathlesson.finished").waitForExistence(timeout: 5), "\(lang): Food did not finish")
+            Thread.sleep(forTimeInterval: 0.6)
+            shot("trip-\(lang)-done")
+            el(app, "pathlesson.done").tap()
+            let hotel = el(app, "path.lesson.2.4")
+            XCTAssertTrue(hotel.waitForExistence(timeout: 5))
+            Thread.sleep(forTimeInterval: 0.8)
+            XCTAssertTrue(hotel.isEnabled, "\(lang): lesson 4 did not open")
+            shot("trip-\(lang)-next-open")
+            app.terminate()
+        }
+    }
+
     func testPathAnyLesson() throws {
         let env = ProcessInfo.processInfo.environment
         let lang = env["PATH_LANG"] ?? "ko", done = Int(env["PATH_DONE"] ?? "0") ?? 0, count = Int(env["PATH_LESSONS"] ?? "1") ?? 1
@@ -903,7 +1214,7 @@ final class LessonFlowUITests: XCTestCase {
             let node = el(app, "path.lesson.1.\(lesson)")
             XCTAssertTrue(node.waitForExistence(timeout: 10), "no lesson \(lesson)")
             if lesson == done + 1 { Thread.sleep(forTimeInterval: 0.8); shot("\(lang)-path") }
-            node.tap()
+            startLesson(app, node)
             var n = 0
             while !el(app, "pathlesson.finished").exists && n < 30 {
                 n += 1

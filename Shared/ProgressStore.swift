@@ -31,6 +31,8 @@ enum ProgressStore {
 
     static func append(_ event: ProgressEvent) {
         save(load() + [event])
+        // Practised: today's nudges go, and the ladder starts again tomorrow.
+        if event.kind == .lessonDone || event.kind == .quizDone { NudgeScheduler.reschedule() }
     }
 }
 

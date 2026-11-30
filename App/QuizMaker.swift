@@ -90,7 +90,7 @@ enum QuizMaker {
         let reading: String? = lang.hasReading
             ? lang.tokens(target).map { $0 == w.es ? (w.reading ?? lang.reading($0) ?? $0) : (lang.reading($0) ?? $0) }.joined(separator: " ")
             : nil
-        let context = (planned ? "Tilde picked this word you saved " : "A word you saved ") + saved(w.savedAt)
+        let context = (planned ? "Frizi picked this word you saved " : "A word you saved ") + saved(w.savedAt)
         return QuizQuestion(word: w.es, lang: lang.code, target: target, reading: reading, english: words.joined(separator: " "),
                             keys: (tiles + decoys).shuffled(), context: context, source: source, exercise: build ? "build" : "translate")
     }

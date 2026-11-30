@@ -1,0 +1,28 @@
+{"lang": "zh", "unit": "Trip", "lessons": [
+ {"title": "Hello and sorry", "items": [
+  {"word": "你好", "reading": "nǐ hǎo", "meaning": "hello", "kind": "word", "symbol": "hand.wave"},
+  {"word": "不好意思", "reading": "bù hǎo yì si", "meaning": "excuse me, sorry", "kind": "word", "symbol": "hand.raised"},
+  {"word": "谢谢", "reading": "xiè xie", "meaning": "thank you", "kind": "word", "symbol": "hands.clap"}]},
+ {"title": "Money", "items": [
+  {"word": "取款机在哪里？", "reading": "qǔ kuǎn jī zài nǎ lǐ", "meaning": "where is the ATM?", "kind": "word", "symbol": "banknote"},
+  {"word": "多少钱？", "reading": "duō shao qián", "meaning": "how much is it?", "kind": "word", "symbol": "yensign.circle"},
+  {"word": "可以刷卡吗？", "reading": "kě yǐ shuā kǎ ma", "meaning": "can I pay by card?", "kind": "word", "symbol": "creditcard"}]},
+ {"title": "Food", "items": [
+  {"word": "饺子", "reading": "jiǎo zi", "meaning": "dumplings", "kind": "word", "symbol": "fork.knife"},
+  {"word": "面条", "reading": "miàn tiáo", "meaning": "noodles", "kind": "word", "symbol": "takeoutbag.and.cup.and.straw"},
+  {"word": "我要这个", "reading": "wǒ yào zhè ge", "meaning": "this one, please", "kind": "word", "symbol": "hand.point.up.left"},
+  {"word": "水", "reading": "shuǐ", "meaning": "water", "kind": "word", "symbol": "drop"}]},
+ {"title": "Getting around", "items": [
+  {"word": "车站在哪里？", "reading": "chē zhàn zài nǎ lǐ", "meaning": "where is the station?", "kind": "word", "symbol": "tram"},
+  {"word": "洗手间", "reading": "xǐ shǒu jiān", "meaning": "toilet", "kind": "word", "symbol": "toilet"},
+  {"word": "左边", "reading": "zuǒ bian", "meaning": "left", "kind": "word", "symbol": "arrow.left"},
+  {"word": "右边", "reading": "yòu bian", "meaning": "right", "kind": "word", "symbol": "arrow.right"}]},
+ {"title": "Hotel", "items": [
+  {"word": "办理入住", "reading": "bàn lǐ rù zhù", "meaning": "check in", "kind": "word", "symbol": "bed.double"},
+  {"word": "房卡", "reading": "fáng kǎ", "meaning": "room key card", "kind": "word", "symbol": "key"},
+  {"word": "WiFi密码", "reading": "WiFi mì mǎ", "meaning": "wifi password", "kind": "word", "symbol": "wifi"}]},
+ {"title": "Help", "items": [
+  {"word": "救命", "reading": "jiù mìng", "meaning": "help!", "kind": "word", "symbol": "lifepreserver"},
+  {"word": "我听不懂", "reading": "wǒ tīng bu dǒng", "meaning": "I don't understand", "kind": "word", "symbol": "questionmark.bubble"},
+  {"word": "警察", "reading": "jǐng chá", "meaning": "police", "kind": "word", "symbol": "shield"}]}
+]}

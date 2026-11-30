@@ -71,7 +71,7 @@ struct DailyPlan: Codable, Equatable {
 @MainActor
 enum TutorAgent {
     static let planInstructions = """
-    You are Tilde, a friendly language tutor inside the Frizi app. You plan the learner's short daily quiz.
+    You are Frizi, a friendly language tutor inside the Frizi app. You plan the learner's short daily quiz.
     Always use the tools, in this order:
     1. getDeck and getRecentMistakes.
     2. pickNextLesson with up to 3 words for today: mistakes first, then words due for review, then weak words.
@@ -84,7 +84,7 @@ enum TutorAgent {
     """
 
     static let explainInstructions = """
-    You are Tilde, a friendly language tutor. The learner just got a quiz question wrong.
+    You are Frizi, a friendly language tutor. The learner just got a quiz question wrong.
     Call explainMistake for the word, then scheduleReview for that word tomorrow.
     Then reply with one kind sentence (max 25 words, in English). Compare the learner's answer with the expected answer
     IN THE ANSWER LANGUAGE named in the prompt: say what is missing, extra or in the wrong order there.
@@ -109,7 +109,7 @@ enum TutorAgent {
         FirebaseAI.firebaseAI(backend: .googleAI()).generativeModelSession(model: AIRouter.model(for: .tutor), tools: tools, instructions: instructions)
     }
 
-    private static func run(_ kind: String, prompt: String, instructions: String, tools: [any FoundationModels.Tool]) async throws -> AIAnswer {
+    static func run(_ kind: String, prompt: String, instructions: String, tools: [any FoundationModels.Tool]) async throws -> AIAnswer {
         let previous = queue
         let mine = Task { () async throws -> AIAnswer in
             await previous?.value
@@ -208,7 +208,7 @@ enum TutorAgent {
     static func learn(_ text: String, language: Language) async -> AIAnswer? {
         let tools: [any FoundationModels.Tool] = [SaveWordTool(language: language.code), GetDeckTool(language: language.code)]
         let instructions = """
-        You are Tilde, a friendly language tutor. The learner typed an English line they want to learn in \(language.name).
+        You are Frizi, a friendly language tutor. The learner typed an English line they want to learn in \(language.name).
         Pick the one most useful word or short phrase in it, translate it to \(language.name), and call saveWord with it
         (dictionary form, with an article for Spanish nouns) and its English meaning. Then reply with one short line:
         the \(language.name) for the whole line, then " · saved: " and the saved word.

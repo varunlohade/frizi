@@ -33,7 +33,7 @@ struct QuizFlow: View {
     /// The tray, the "Stuck?" hint and Check stay pinned at the bottom while the prompt scrolls: long sentences on
     /// every phone, every question on SE (#45).
     private var pinned: Bool { long || short }
-    /// Long sentence on a short phone (SE): no Tilde above the card, and compact tiles.
+    /// Long sentence on a short phone (SE): no Frizi above the card, and compact tiles.
     private var tight: Bool { long && short }
 
     var body: some View {
@@ -42,9 +42,9 @@ struct QuizFlow: View {
                 // The streak, the week row and the numbers all come from the same events (finishQuiz just wrote them).
                 StreakScreen(stats: app.snapshot, done: close)
             } else if !loaded {
-                QuizWaiting(text: planning ? "Tilde is planning today's quiz…" : "Making today's quiz from your words…", close: close)
+                QuizWaiting(text: planning ? "Frizi is planning today's quiz…" : "Making today's quiz from your words…", close: close)
             } else if questions.isEmpty {
-                QuizWaiting(text: "No saved words yet. Type in any app with Frizi and tap the orange flame, then come back.", close: close, empty: true)
+                QuizWaiting(text: "No saved words yet. Type in any app, tap Frizi on the bar, then come back.", close: close, empty: true)
             } else {
                 question
             }
@@ -79,7 +79,7 @@ struct QuizFlow: View {
                     if grade == nil, let s = q.source { SourceBadge(source: s).transition(.opacity) }
                 }
                 .padding(.top, 18)
-                // A long sentence gets the full width: Tilde shrinks and sits above the card.
+                // A long sentence gets the full width: Frizi shrinks and sits above the card.
                 let layout = long ? AnyLayout(VStackLayout(alignment: .leading, spacing: 2)) : AnyLayout(HStackLayout(alignment: .top, spacing: 4))
                 layout {
                     if !tight {
@@ -105,7 +105,7 @@ struct QuizFlow: View {
                     .background(FZ.C.frost, in: UnevenRoundedRectangle(topLeadingRadius: long ? 6 : 22, bottomLeadingRadius: long ? 22 : 6, bottomTrailingRadius: 22, topTrailingRadius: 22, style: .continuous))
                 }
                 .padding(.top, 8)
-                // Tilde stands beside the card (short prompts): room under his feet before the label.
+                // Frizi stands beside the card (short prompts): room under his feet before the label.
                 Text("Your answer").font(FZ.font(14, .bold)).foregroundStyle(FZ.C.ink3).padding(.leading, 4).padding(.top, long ? 2 : short ? 8 : 16)
                 answerBox.padding(.top, 8).id("quiz.answerbox")
                 // Under the grade sheet the tray fades out, so no half-hidden keys peek over the wave.
@@ -159,7 +159,7 @@ struct QuizFlow: View {
                 .font(FZ.font(14, .heavy)).foregroundStyle(FZ.C.cobalt)
         }
         .frame(maxWidth: .infinity)
-        // After grading the hint is moot, and on a right answer Tilde rises over this row.
+        // After grading the hint is moot, and on a right answer Frizi rises over this row.
         .opacity(grade == nil ? 1 : 0)
         .accessibilityIdentifier("quiz.stuck")
     }
@@ -266,7 +266,7 @@ struct QuizFlow: View {
     }
 }
 
-/// Correct: ice sheet with a tilde-wave top edge; Tilde rises and puffs. Wrong: soft coral sheet.
+/// Correct: ice sheet with a tilde-wave top edge; Frizi rises and puffs. Wrong: soft coral sheet.
 struct GradeSheet: View {
     let grade: Grade
     let expected: String
@@ -336,7 +336,7 @@ struct GradeSheet: View {
                 }
                 .accessibilityIdentifier("grade.tutor")
             } else if explaining {
-                Text("Tilde is looking at your mistake…").font(FZ.T.caption).foregroundStyle(FZ.C.ink3)
+                Text("Frizi is looking at your mistake…").font(FZ.T.caption).foregroundStyle(FZ.C.ink3)
             }
             if let r = grade.fallbackReason {
                 Text("Cloud not used: \(r)").font(FZ.T.caption).foregroundStyle(FZ.C.ink3)
@@ -353,7 +353,7 @@ struct GradeSheet: View {
             .ignoresSafeArea(edges: .bottom)
         }
         .background(alignment: .topTrailing) {
-            // Behind the sheet: Tilde rises over its wave edge, his cut-off bottom stays hidden.
+            // Behind the sheet: Frizi rises over its wave edge, his cut-off bottom stays hidden.
             // On short screens (SE) he would cover the answer box, so he stays out.
             if grade.correct && UIScreen.main.bounds.height > 700 {
                 TildeView(mood: .cheer, cut: .up, size: 120, puff: puff)
@@ -403,7 +403,7 @@ struct StreakScreen: View {
     @State private var puff = 0
     @State private var skip = false
 
-    /// x from Tilde's centre (scaled with Tilde, so the letters stay clear of him on every phone), y in the 300 pt box.
+    /// x from Frizi's centre (scaled with Frizi, so the letters stay clear of him on every phone), y in the 300 pt box.
     private let letters: [(String, CGFloat, CGFloat, Color)] = [("é", -104, 18, Color(hex: 0x4EB8FF)), ("ñ", -141, 100, FZ.C.cobalt), ("¡", 143, 70, FZ.C.tangerine),
                                                                 ("á", 133, 200, FZ.C.tangerine), ("¿", -126, 220, Color(hex: 0x7A6CF0))]
 
@@ -416,10 +416,10 @@ struct StreakScreen: View {
         let tildeSize = 220 * k
         ScrollView {
             VStack(spacing: 0) {
-                // Tilde and the drifting letters share one box, so the letters stay around him on every width.
+                // Frizi and the drifting letters share one box, so the letters stay around him on every width.
                 ZStack {
                     GeometryReader { g in
-                        // Snow dots and the spark strokes by Tilde's feet (#57), as in the design.
+                        // Snow dots and the spark strokes by Frizi's feet (#57), as in the design.
                         ForEach(Array(snow.enumerated()), id: \.offset) { _, d in
                             Circle().fill(Color(hex: 0xC9D7FF)).frame(width: d.2, height: d.2)
                                 .position(x: g.size.width * d.0 / 393, y: g.size.height * d.1 / 300)
@@ -472,8 +472,8 @@ struct StreakScreen: View {
         }
         .safeAreaInset(edge: .bottom, spacing: 0) {
             PillButton(title: "Continue", id: "streak.continue", action: done)
-                .padding(.horizontal, FZ.gutter).padding(.top, 8).padding(.bottom, 6)
-                .background(Color.white)
+                .padding(.horizontal, FZ.gutter).padding(.top, 8).padding(.bottom, FZ.ctaBottom)
+                .background(Color.white.ignoresSafeArea(edges: .bottom))
         }
         .background(Color.white.ignoresSafeArea())
         .simultaneousGesture(TapGesture().onEnded { skipToEnd() })
@@ -597,7 +597,7 @@ struct QuizWaiting: View {
     }
 }
 
-/// Two short spark strokes on each side of Tilde's feet: a diagonal one and a flat one, mirrored.
+/// Two short spark strokes on each side of Frizi's feet: a diagonal one and a flat one, mirrored.
 private struct StreakSparks: Shape {
     var scale: CGFloat = 1
     func path(in r: CGRect) -> Path {

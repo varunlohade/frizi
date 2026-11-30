@@ -1,0 +1,29 @@
+{"lang": "es", "unit": "Trip", "lessons": [
+ {"title": "Hello and sorry", "items": [
+  {"word": "buenos días", "reading": "buenos días", "meaning": "good morning", "kind": "word", "symbol": "sunrise"},
+  {"word": "disculpe", "reading": "disculpe", "meaning": "excuse me", "kind": "word", "symbol": "hand.raised"},
+  {"word": "perdón", "reading": "perdón", "meaning": "sorry", "kind": "word", "symbol": "face.dashed"},
+  {"word": "muchas gracias", "reading": "muchas gracias", "meaning": "thank you very much", "kind": "word", "symbol": "hands.clap"}]},
+ {"title": "Money", "items": [
+  {"word": "¿Dónde hay un cajero?", "reading": "¿Dónde hay un cajero?", "meaning": "where is an ATM?", "kind": "word", "symbol": "banknote"},
+  {"word": "¿Cuánto cuesta?", "reading": "¿Cuánto cuesta?", "meaning": "how much is it?", "kind": "word", "symbol": "eurosign.circle"},
+  {"word": "con tarjeta", "reading": "con tarjeta", "meaning": "by card", "kind": "word", "symbol": "creditcard"}]},
+ {"title": "Food", "items": [
+  {"word": "tacos", "reading": "tacos", "meaning": "tacos", "kind": "word", "symbol": "takeoutbag.and.cup.and.straw"},
+  {"word": "paella", "reading": "paella", "meaning": "paella", "kind": "word", "symbol": "frying.pan"},
+  {"word": "esto, por favor", "reading": "esto, por favor", "meaning": "this one, please", "kind": "word", "symbol": "hand.point.up.left"},
+  {"word": "agua", "reading": "agua", "meaning": "water", "kind": "word", "symbol": "drop"}]},
+ {"title": "Getting around", "items": [
+  {"word": "¿Dónde está la estación?", "reading": "¿Dónde está la estación?", "meaning": "where is the station?", "kind": "word", "symbol": "tram"},
+  {"word": "el baño", "reading": "el baño", "meaning": "toilet", "kind": "word", "symbol": "toilet"},
+  {"word": "a la izquierda", "reading": "a la izquierda", "meaning": "on the left", "kind": "word", "symbol": "arrow.left"},
+  {"word": "a la derecha", "reading": "a la derecha", "meaning": "on the right", "kind": "word", "symbol": "arrow.right"}]},
+ {"title": "Hotel", "items": [
+  {"word": "tengo una reserva", "reading": "tengo una reserva", "meaning": "I have a booking", "kind": "word", "symbol": "bed.double"},
+  {"word": "la llave", "reading": "la llave", "meaning": "key", "kind": "word", "symbol": "key"},
+  {"word": "la contraseña del wifi", "reading": "la contraseña del wifi", "meaning": "wifi password", "kind": "word", "symbol": "wifi"}]},
+ {"title": "Help", "items": [
+  {"word": "¡Ayuda!", "reading": "¡Ayuda!", "meaning": "help!", "kind": "word", "symbol": "lifepreserver"},
+  {"word": "no entiendo", "reading": "no entiendo", "meaning": "I don't understand", "kind": "word", "symbol": "questionmark.bubble"},
+  {"word": "la policía", "reading": "la policía", "meaning": "police", "kind": "word", "symbol": "shield"}]}
+]}

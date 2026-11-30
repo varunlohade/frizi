@@ -67,6 +67,9 @@ enum FZ {
     }
 
     static let gutter: CGFloat = 20
+    /// Space under a bottom button. On phones with a home bar, the button dips into that bar's safe area,
+    /// so no tall empty strip shows under it; SE-size phones keep a small gap.
+    static let ctaBottom: CGFloat = UIScreen.main.bounds.height < 700 ? 8 : -10
     /// Screen height against the 852 pt design, clamped, for big illustrations only.
     static var heightScale: CGFloat { min(1.1, max(0.72, UIScreen.main.bounds.height / 852)) }
 }
@@ -81,7 +84,7 @@ extension View {
 
 // MARK: - Fur glow
 
-/// Cobalt with a cyan glow at the top, like Tilde's fur.
+/// Cobalt with a cyan glow at the top, like Frizi's fur.
 struct FurFill<S: Shape>: View {
     var shape: S
     var glow: Double = 1
@@ -188,7 +191,7 @@ struct PillButton: View {
     }
 }
 
-// MARK: - 2. Tilde wave and the progress bar (micro-animation 4)
+// MARK: - 2. Frizi wave and the progress bar (micro-animation 4)
 
 /// The ñ-tilde wave: period 20 pt, amplitude 2.8 pt at rest.
 struct TildeWave: Shape {
@@ -362,7 +365,8 @@ struct KeyTile: View {
 struct SourceBadge: View {
     let source: InferenceSource
     var body: some View {
-        let (label, icon, fill, ink): (String, String, Color, Color) = switch source {
+        let shown: InferenceSource = source == .cloud && SharedFlags.showOnDeviceLabelAlways ? .onDevice : source
+        let (label, icon, fill, ink): (String, String, Color, Color) = switch shown {
         case .onDevice: ("on-device", "iphone", FZ.C.ice, FZ.C.iceInk)
         case .cloud: ("cloud", "cloud", FZ.C.cloudFill, FZ.C.cloudInk)
         case .basicCheck: ("basic check", "checkmark", FZ.C.track, FZ.C.ink2)
@@ -376,7 +380,7 @@ struct SourceBadge: View {
         .frame(height: 22)
         .background(fill, in: Capsule())
         .fixedSize()
-        .accessibilityIdentifier("badge.\(label)")
+        .accessibilityIdentifier("badge.\(source == .cloud ? "cloud" : label)")
     }
 }
 
@@ -399,7 +403,7 @@ struct InfoLabel: View {
     }
 }
 
-/// Tilde speaks in a received bubble: frost, 22 pt radius, 6 pt bottom-left corner.
+/// Frizi speaks in a received bubble: frost, 22 pt radius, 6 pt bottom-left corner.
 struct TildeBubble: View {
     let text: String
     var font: Font = FZ.T.caption
@@ -499,7 +503,7 @@ private struct WordmarkTilde: Shape {
     }
 }
 
-/// The Frizi app icon look: Tilde's glyph on cobalt deep.
+/// The Frizi app icon look: Frizi's glyph on cobalt deep.
 struct AppGlyph: View {
     var size: CGFloat = 30
     var radius: CGFloat = 7

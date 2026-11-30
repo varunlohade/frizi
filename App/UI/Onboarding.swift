@@ -95,8 +95,8 @@ struct StepScaffold<Content: View, CTA: View>: View {
                 VStack(spacing: 4) { cta }
                     .padding(.horizontal, FZ.gutter)
                     .padding(.top, 8)
-                    .padding(.bottom, 6)
-                    .background(Color.white)
+                    .padding(.bottom, FZ.ctaBottom)
+                    .background(Color.white.ignoresSafeArea(edges: .bottom))
             }
         }
     }
@@ -243,7 +243,7 @@ struct LanguageScreen: View {
     @EnvironmentObject var app: AppState
     var body: some View {
         StepScaffold {
-            AskHeader(mood: .idle, reaction: "Hi! I'm Tilde.", title: "What would you like to learn?")
+            AskHeader(mood: .idle, reaction: "Hi! I'm Frizi.", title: "What would you like to learn?")
             SectionLabel(text: "For English speakers").padding(.bottom, 10)
             VStack(spacing: 10) {
                 ForEach(Language.all) { l in
@@ -509,7 +509,7 @@ struct YourPlanScreen: View {
         return (f.string(from: now.addingTimeInterval(14 * 86_400)), f.string(from: now.addingTimeInterval(30 * 86_400)))
     }
 
-    /// SE: a two-line title, a shorter chart and rows, so the nudge row and Tilde's bubble fit above "Love it".
+    /// SE: a two-line title, a shorter chart and rows, so the nudge row and Frizi's bubble fit above "Love it".
     private var short: Bool { UIScreen.main.bounds.height < 700 }
 
     var body: some View {
@@ -608,7 +608,7 @@ struct NotificationsScreen: View {
     @EnvironmentObject var app: AppState
     var body: some View {
         StepScaffold {
-            AskHeader(mood: .idle, reaction: "I'll be gentle.", title: "Want a nudge when it's time to practise?")
+            AskHeader(mood: .idle, reaction: "Fair warning: I get clingy.", title: "Want a nudge when it's time to practise?")
             LockScreenPreview(time: app.nudgeLabel, first: app.nudgeCopy, second: app.words.count > 1 && UIScreen.main.bounds.height >= 700 ? "New word: \(app.words[1].es) means “\(app.words[1].en)”." : nil)
             NudgeRow(title: "Every day at \(app.nudgeLabel)", action: "Change").padding(.top, 14)
         } cta: {
@@ -699,7 +699,7 @@ struct CloudConsentScreen: View {
                 .accessibilityIdentifier("consent.text")
             VStack(alignment: .leading, spacing: 12) {
                 row("Nothing is sent while you type")
-                row("Tap the orange flame to send that one sentence")
+                row("Tap Frizi to send that one sentence")
                 row("Passwords, phone, email and web fields are never sent")
             }
             .padding(18)

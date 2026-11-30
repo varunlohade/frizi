@@ -23,16 +23,16 @@ struct TutorLogScreen: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: 0) {
                     Text("Tutor log").fzDisplay()
-                    Text("Tilde plans your quiz and explains mistakes by calling these tools.")
+                    Text("Frizi plans your quiz and explains mistakes by calling these tools.")
                         .font(FZ.T.body).foregroundStyle(FZ.C.ink3).fixedSize(horizontal: false, vertical: true).padding(.top, 4)
                     if let plan { planCard(plan).padding(.top, 16) }
-                    Button(running ? "Tilde is planning…" : "Plan my day again") { replan() }
+                    Button(running ? "Frizi is planning…" : "Plan my day again") { replan() }
                         .buttonStyle(PillButtonStyle(kind: running ? .off : .primary, height: 44))
                         .disabled(running || app.words.isEmpty)
                         .padding(.top, 16)
                         .accessibilityIdentifier("tutor.plan")
                     if entries.isEmpty {
-                        Text("No tool calls yet. Start today's quiz and Tilde plans it.")
+                        Text("No tool calls yet. Start today's quiz and Frizi plans it.")
                             .font(FZ.T.caption).foregroundStyle(FZ.C.ink3).padding(.top, 20)
                     }
                     ForEach(runs, id: \.0) { run, lines in

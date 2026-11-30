@@ -1,0 +1,30 @@
+{"lang": "ko", "unit": "Trip", "lessons": [
+ {"title": "Hello and sorry", "items": [
+  {"word": "안녕하세요", "reading": "annyeonghaseyo", "meaning": "hello", "kind": "word", "symbol": "hand.wave"},
+  {"word": "저기요", "reading": "jeogiyo", "meaning": "excuse me", "kind": "word", "symbol": "hand.raised"},
+  {"word": "죄송합니다", "reading": "joesonghamnida", "meaning": "sorry", "kind": "word", "symbol": "face.dashed"},
+  {"word": "감사합니다", "reading": "gamsahamnida", "meaning": "thank you", "kind": "word", "symbol": "hands.clap"}]},
+ {"title": "Money", "items": [
+  {"word": "ATM 어디 있어요?", "reading": "ATM eodi isseoyo?", "meaning": "where is the ATM?", "kind": "word", "symbol": "banknote"},
+  {"word": "얼마예요?", "reading": "eolmayeyo?", "meaning": "how much is it?", "kind": "word", "symbol": "wonsign.circle"},
+  {"word": "카드 돼요?", "reading": "kadeu dwaeyo?", "meaning": "can I pay by card?", "kind": "word", "symbol": "creditcard"}]},
+ {"title": "Food", "items": [
+  {"word": "비빔밥", "reading": "bibimbap", "meaning": "bibimbap", "kind": "word", "symbol": "fork.knife"},
+  {"word": "김치", "reading": "gimchi", "meaning": "kimchi", "kind": "word", "symbol": "leaf"},
+  {"word": "라면", "reading": "ramyeon", "meaning": "ramyeon noodles", "kind": "word", "symbol": "takeoutbag.and.cup.and.straw"},
+  {"word": "이거 주세요", "reading": "igeo juseyo", "meaning": "this one, please", "kind": "word", "symbol": "hand.point.up.left"},
+  {"word": "물", "reading": "mul", "meaning": "water", "kind": "word", "symbol": "drop"}]},
+ {"title": "Getting around", "items": [
+  {"word": "역이 어디 있어요?", "reading": "yeogi eodi isseoyo?", "meaning": "where is the station?", "kind": "word", "symbol": "tram"},
+  {"word": "화장실", "reading": "hwajangsil", "meaning": "toilet", "kind": "word", "symbol": "toilet"},
+  {"word": "왼쪽", "reading": "oenjjok", "meaning": "left", "kind": "word", "symbol": "arrow.left"},
+  {"word": "오른쪽", "reading": "oreunjjok", "meaning": "right", "kind": "word", "symbol": "arrow.right"}]},
+ {"title": "Hotel", "items": [
+  {"word": "체크인", "reading": "chekeuin", "meaning": "check-in", "kind": "word", "symbol": "bed.double"},
+  {"word": "열쇠", "reading": "yeolsoe", "meaning": "key", "kind": "word", "symbol": "key"},
+  {"word": "와이파이 비밀번호", "reading": "waipai bimilbeonho", "meaning": "wifi password", "kind": "word", "symbol": "wifi"}]},
+ {"title": "Help", "items": [
+  {"word": "도와주세요", "reading": "dowajuseyo", "meaning": "help me, please", "kind": "word", "symbol": "lifepreserver"},
+  {"word": "이해가 안 돼요", "reading": "ihaega an dwaeyo", "meaning": "I don't understand", "kind": "word", "symbol": "questionmark.bubble"},
+  {"word": "경찰", "reading": "gyeongchal", "meaning": "police", "kind": "word", "symbol": "shield"}]}
+]}

@@ -115,47 +115,22 @@ struct KeyboardView: View {
     }
 }
 
-/// "Teach me this — keep your streak": a 36 pt tangerine circle (the streak colour, unlike any key) with a flame,
-/// and a breathing ring so it gets noticed. The hit area is the full 44 pt bar height; it fires on touch-down.
-/// Reduce Motion: no ring.
+/// "Teach me this — keep your streak": one small 36 pt circle at the side of the bar, with Frizi juggling the
+/// streak flame inside it. The hit area is the full 44 pt bar height; it fires on touch-down. He juggles twice as fast while the lesson
+/// is on its way. Reduce Motion: he stands still with the flame on his paw.
 struct TeachCircle: View {
     var thinking = false
     let tap: () -> Void
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    @State private var breathe = false
 
     var body: some View {
-        let tang = Color(hex: 0xFF6414)
-        ZStack {
-            if !reduceMotion {
-                Circle().stroke(tang, lineWidth: 2.5)
-                    .frame(width: 36, height: 36)
-                    .scaleEffect(breathe ? 1.32 : 1)
-                    .opacity(breathe ? 0 : 0.7)
-            }
-            Circle()
-                .fill(LinearGradient(colors: [Color(hex: 0xFF8A3D), tang, Color(hex: 0xE8530A)], startPoint: .top, endPoint: .bottom))
-                .overlay(Circle().fill(EllipticalGradient(colors: [Color(hex: 0xFFD27A).opacity(0.85), .clear], center: UnitPoint(x: 0.5, y: -0.1),
-                                                          startRadiusFraction: 0, endRadiusFraction: 0.6)))
-                .shadow(color: Color(hex: 0xB33F00).opacity(0.5), radius: 0, y: 2)
-                .frame(width: 36, height: 36)
-                .overlay {
-                    Image(systemName: "flame.fill").font(.system(size: 17, weight: .bold)).foregroundStyle(.white)
-                        .scaleEffect(!reduceMotion && breathe ? 1.08 : 1)
-                        .rotationEffect(.degrees(thinking && !reduceMotion && breathe ? 8 : 0))
-                }
-        }
-        .frame(width: 44, height: Theme.SystemKeyboard.barHeight)
-        .contentShape(Rectangle())
-        .gesture(LongPressGesture(minimumDuration: 0, maximumDistance: 40).onEnded { _ in tap() })
-        .onAppear {
-            guard !reduceMotion else { return }
-            withAnimation(.easeOut(duration: 1.6).repeatForever(autoreverses: false)) { breathe = true }
-        }
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel("Teach me this — keep your streak")
-        .accessibilityAddTraits(.isButton)
-        .accessibilityAction { tap() }
-        .accessibilityIdentifier("chip.teach")
+        TildeBadge(size: 36, fast: thinking)
+            .frame(width: 44, height: Theme.SystemKeyboard.barHeight)
+            .contentShape(Rectangle())
+            .gesture(LongPressGesture(minimumDuration: 0, maximumDistance: 40).onEnded { _ in tap() })
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel("Teach me this — keep your streak")
+            .accessibilityAddTraits(.isButton)
+            .accessibilityAction { tap() }
+            .accessibilityIdentifier("chip.teach")
     }
 }

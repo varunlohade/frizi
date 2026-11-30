@@ -71,7 +71,7 @@ struct HomeScreen: View {
             let new = app.words.first { !before.contains($0.es) }
             let said = a.flatMap { LearnToast.line($0.text) }
             withAnimation(.spring(response: 0.4, dampingFraction: 0.8)) {
-                learned = a == nil ? .init(title: "Tilde couldn't do that right now", detail: "Try again in a moment.", ok: false)
+                learned = a == nil ? .init(title: "Frizi couldn't do that right now", detail: "Try again in a moment.", ok: false)
                     : new.map { .init(title: "Saved \($0.es)", meaning: $0.en, detail: said, ok: true) }
                     ?? .init(title: "Nothing new saved", detail: said, ok: false)
             }
@@ -87,7 +87,7 @@ struct HomeScreen: View {
                         statChip("gem", "", "\(app.snapshot.totalXP)", FZ.C.cobalt, FZ.C.ice)
                         Spacer()
                         Button { open(.profile) } label: {
-                            // Big enough that Tilde's hand (lower right of the art) stays outside the circle.
+                            // Big enough that Frizi's hand (lower right of the art) stays outside the circle.
                             Image("art.tilde-idle-head").resizable().scaledToFit().frame(width: 60).offset(y: 9)
                                 .frame(width: 40, height: 40).background(FZ.C.cobaltDeep).clipShape(Circle())
                         }
@@ -132,9 +132,15 @@ struct HomeScreen: View {
                 }
                 GlassPromptBar(text: $typed, busy: learning, send: learn)
             }
-            .padding(.horizontal, 16).padding(.top, 10).padding(.bottom, 4)
-            // Opaque band: the deck row scrolls under it cleanly instead of showing through the glass.
-            .background(Color.white.ignoresSafeArea(edges: .bottom).shadow(color: Color(hex: 0x141E5A).opacity(0.06), radius: 6, y: -4))
+            .padding(.horizontal, 16).padding(.top, 18)
+            // Sit the bar a little into the home-indicator area, so no tall empty strip shows under it.
+            .padding(.bottom, FZ.ctaBottom)
+            // Soft fade, not a hard band: cards scroll under it with no cut line.
+            .background(
+                LinearGradient(stops: [.init(color: .white.opacity(0), location: 0), .init(color: .white, location: 0.35)],
+                               startPoint: .top, endPoint: .bottom)
+                    .ignoresSafeArea(edges: .bottom)
+            )
         }
         .background(Color.white.ignoresSafeArea())
         .task(id: "\(app.language.code)-\(app.words.count)") {
@@ -142,7 +148,7 @@ struct HomeScreen: View {
             guard plan == nil, !app.words.isEmpty else { return }
             plan = await TutorAgent.ensurePlan(language: app.language, deckEmpty: false)
             app.reloadDeck()
-            if plan != nil, app.nudgesOn { await app.turnOnNudges() }
+            if app.nudgesOn { await TutorAgent.writeNudges(language: app.language, minutes: app.goalMinutes) }
         }
     }
 
@@ -191,7 +197,7 @@ struct QuizHeroCard: View {
         ZStack(alignment: .bottomTrailing) {
             FurFill(shape: shape)
                 .overlay(BottomShade(shape: shape, color: Color(red: 18 / 255, green: 34 / 255, blue: 150 / 255).opacity(0.45), height: 4))
-            // At accessibility text sizes the words need the whole card, so Tilde steps out.
+            // At accessibility text sizes the words need the whole card, so Frizi steps out.
             if !typeSize.isAccessibilitySize {
                 TildeView(mood: .cheer, cut: .up, size: 200)
                     .offset(x: 26, y: 24)
@@ -421,7 +427,7 @@ struct DeckScreen: View {
             .background(.white, in: Capsule())
             .overlay(Capsule().stroke(Color.black.opacity(0.06), lineWidth: 1))
             .shadow(color: Color(hex: 0x141E5A).opacity(0.12), radius: 12, y: 8)
-            .padding(.horizontal, 16).padding(.top, 6).padding(.bottom, 4)
+            .padding(.horizontal, 16).padding(.top, 6).padding(.bottom, FZ.ctaBottom)
             }
             }
         .background(Color.white.ignoresSafeArea())
@@ -620,7 +626,7 @@ struct ProfileScreen: View {
             PlainNav(trailing: "Edit")
             ScrollView {
                 VStack(spacing: 0) {
-                    // Big enough that Tilde's hand (lower right of the art) stays outside the circle.
+                    // Big enough that Frizi's hand (lower right of the art) stays outside the circle.
                     Image("art.tilde-idle-head").resizable().scaledToFit().frame(width: 144).offset(y: 22)
                         .frame(width: 96, height: 96).background(FZ.C.cobaltDeep).clipShape(Circle())
                         .overlay(Circle().stroke(.white, lineWidth: 4)).padding(4)
@@ -704,7 +710,7 @@ struct ProfileScreen: View {
                         }
                         GroupRow(icon: "chat", tint: FZ.C.ice, label: "Lesson chips") {
                             AnyView(Menu {
-                                ForEach([0, 3, 6, 12, -1], id: \.self) { n in
+                                ForEach([0, 6, 12, 20, -1], id: \.self) { n in
                                     Button(Self.chipLabel(n)) { chipsPerHour = n; SharedFlags.chipsPerHour = n }
                                 }
                             } label: {
@@ -803,7 +809,7 @@ struct EmptyDeck: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
             Text("Your deck is empty").font(FZ.T.bodyHeavy).foregroundStyle(FZ.C.ink)
-            Text("Type in any app with the Frizi keyboard and tap the orange flame. The word you learn lands here.")
+            Text("Type in any app and tap Frizi on the bar. The word you learn lands here.")
                 .font(FZ.T.caption).foregroundStyle(FZ.C.ink2).fixedSize(horizontal: false, vertical: true)
             Button("Try the demo (sample words)", action: tryDemo).font(FZ.T.captionHeavy).foregroundStyle(FZ.C.cobalt)
                 .accessibilityIdentifier("deck.trydemo")

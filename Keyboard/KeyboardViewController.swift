@@ -24,6 +24,10 @@ final class KeyboardViewController: UIInputViewController, TextHost {
 
     override func viewDidLoad() {
         super.viewDidLoad()
+        #if !DEBUG
+        // Release: sound is always on, even if the app was not opened since a debug test muted it.
+        SharedFlags.muteSpeech = false
+        #endif
         lingoLog.notice("LINGO keyboard viewDidLoad available=\(LessonGenerator.isAvailable, privacy: .public) availability=\(String(describing: SystemLanguageModel.default.availability), privacy: .public) directFM=\(SharedFlags.debugKeyboardDirectFM, privacy: .public) memMB=\(physFootprintMB(), privacy: .public)")
         model.host = self
         model.hasFullAccess = { [weak self] in self?.hasFullAccess ?? false }

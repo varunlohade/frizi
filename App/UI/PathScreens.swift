@@ -2,10 +2,11 @@ import SwiftUI
 
 // MARK: - Your path (Home → "Your path")
 
-/// The starter unit (bundled, hand-written) and then "Your words" (the learner's saved words), lessons in order.
+/// The starter unit, the trip unit (both bundled, hand-written), then "Your words" (the learner's saved words), lessons in order.
 struct PathScreen: View {
     @EnvironmentObject var app: AppState
     @State private var starter: PathUnit?
+    @State private var trip: PathUnit?
     @State private var open: OpenLesson?
     @State private var refresh = 0
     @State private var letters = false
@@ -17,35 +18,16 @@ struct PathScreen: View {
     }
 
     var body: some View {
-        VStack(spacing: 0) {
-            PlainNav()
-            ScrollView {
-                VStack(alignment: .leading, spacing: 0) {
-                    Text("Your path").fzDisplay()
-                    Text("\(app.language.name) · one small lesson at a time").font(FZ.T.body).foregroundStyle(FZ.C.ink3)
-                    if let starter {
-                        if starter.lessons.contains(where: { $0.items.contains { $0.kind == "letter" } }) {
-                            Button { letters = true } label: { LettersEntry(unit: starter) }
-                                .buttonStyle(SquashStyle())
-                                .accessibilityIdentifier("path.letters")
-                                .padding(.top, 20)
-                        }
-                        unitSection(starter, number: 1).padding(.top, 20)
-                    }
-                    let mine = PathUnit.yourWords(app.deck, app.language)
-                    if mine.lessons.isEmpty {
-                        unitHeader("Unit 2", "Your words", "Save words from the keyboard to build this unit.").padding(.top, 28)
-                    } else {
-                        unitSection(mine, number: 2).padding(.top, 28)
-                    }
-                }
-                .id(refresh)
-                .padding(.horizontal, FZ.gutter)
-                .padding(.bottom, 24)
-            }
-        }
-        .background(Color.white.ignoresSafeArea())
-        .onAppear { starter = PathUnit.starter(app.language) }
+        let mine = PathUnit.yourWords(app.deck, app.language)
+        JourneyMap(regions: [starter.map { JourneyRegion(number: 1, unit: $0, locked: false, mood: .dawn) },
+                             trip.map { JourneyRegion(number: 2, unit: $0, locked: !PathUnit.tripOpen(starter: starter, level: app.level), mood: .evening) },
+                             JourneyRegion(number: 3, unit: mine, locked: false, mood: .night)].compactMap { $0 },
+                   language: app.language,
+                   letters: starter.flatMap { s in s.lessons.contains { $0.items.contains { $0.kind == "letter" } } ? s : nil },
+                   openLetters: { letters = true },
+                   start: { unit, i in open = OpenLesson(unit: unit, index: i) })
+        .id(refresh)
+        .onAppear { starter = PathUnit.starter(app.language); trip = PathUnit.trip(app.language) }
         .fullScreenCover(isPresented: $letters) {
             if let starter {
                 LettersScreen(unit: starter, close: { letters = false; refresh += 1 }) {
@@ -63,75 +45,6 @@ struct PathScreen: View {
                 refresh += 1
             }
         }
-    }
-
-    private func unitHeader(_ label: String, _ title: String, _ detail: String) -> some View {
-        VStack(alignment: .leading, spacing: 4) {
-            Text(label).font(FZ.T.micro).foregroundStyle(.white.opacity(0.85))
-            Text(title).font(FZ.T.title).foregroundStyle(.white)
-            Text(detail).font(FZ.T.caption).foregroundStyle(.white.opacity(0.9))
-        }
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(18)
-        .background { FurFill(shape: RoundedRectangle(cornerRadius: 22, style: .continuous)) }
-    }
-
-    private func unitSection(_ unit: PathUnit, number: Int) -> some View {
-        let done = PathProgress.done(unit.lang, unit.unit)
-        return VStack(alignment: .leading, spacing: 0) {
-            unitHeader("Unit \(number)", unit.unit, "\(min(done, unit.lessons.count)) of \(unit.lessons.count) lessons done")
-                .accessibilityIdentifier("path.unit.\(number)")
-            VStack(spacing: 14) {
-                ForEach(Array(unit.lessons.enumerated()), id: \.offset) { i, l in
-                    let state: NodeState = i < done ? .done : i == done ? .current : .locked
-                    Button { if state != .locked { open = OpenLesson(unit: unit, index: i) } } label: {
-                        PathNode(number: i + 1, title: l.title, detail: l.items.map(\.word).joined(separator: "  "), state: state)
-                    }
-                    .buttonStyle(SquashStyle())
-                    .disabled(state == .locked)
-                    // Zigzag like a trail, never off screen.
-                    .padding(.leading, [0, 36, 72, 36][i % 4])
-                    .accessibilityIdentifier("path.lesson.\(number).\(i + 1)")
-                }
-            }
-            .padding(.top, 16)
-        }
-    }
-}
-
-enum NodeState { case done, current, locked }
-
-struct PathNode: View {
-    let number: Int
-    let title: String
-    let detail: String
-    let state: NodeState
-
-    var body: some View {
-        HStack(spacing: 14) {
-            ZStack {
-                if state == .locked {
-                    Circle().fill(FZ.C.track)
-                    Image(systemName: "lock.fill").font(.system(size: 20, weight: .bold)).foregroundStyle(FZ.C.ink3)
-                } else {
-                    FurFill(shape: Circle())
-                    if state == .done {
-                        Image(systemName: "checkmark").font(.system(size: 22, weight: .heavy)).foregroundStyle(.white)
-                    } else {
-                        Text("\(number)").font(FZ.font(22, .heavy)).foregroundStyle(.white)
-                    }
-                }
-            }
-            .frame(width: 60, height: 60)
-            .overlay { if state == .current { Circle().stroke(FZ.C.glow, lineWidth: 4).padding(-6) } }
-            VStack(alignment: .leading, spacing: 2) {
-                Text(title).font(FZ.T.bodyHeavy).foregroundStyle(state == .locked ? FZ.C.ink3 : FZ.C.ink).lineLimit(1)
-                Text(state == .current ? "Start · \(detail)" : detail).font(FZ.T.caption)
-                    .foregroundStyle(state == .current ? FZ.C.cobalt : FZ.C.ink3).lineLimit(1)
-            }
-            Spacer(minLength: 0)
-        }
-        .contentShape(Rectangle())
     }
 }
 
@@ -179,14 +92,14 @@ struct PathLessonScreen: View {
                     Group {
                         switch run.step {
                         case .introduce(let i):
-                            IntroduceCard(item: i, language: run.language, onContinue: run.continueIntro)
+                            IntroduceCard(item: i, language: run.language, onContinue: run.continueIntro, progress: (run.index, run.steps.count))
                         case .recognize(let i, let o):
-                            RecognizeCard(item: i, options: o, language: run.language, picked: run.picked, wrongPicks: run.wrongPicks, onPick: run.pick)
-                                .modifier(Shake(animatableData: CGFloat(run.shakes)))
+                            RecognizeCard(item: i, options: o, language: run.language, picked: run.picked, wrongPicks: run.wrongPicks, onPick: run.pick,
+                                          progress: (run.index, run.steps.count), onNext: run.next)
                         case .recall(let i, let o):
                             RecallCard(item: i, options: o, language: run.language, showReading: run.language.hasReading,
-                                       picked: run.picked, wrongPicks: run.wrongPicks, onPick: run.pick)
-                                .modifier(Shake(animatableData: CGFloat(run.shakes)))
+                                       picked: run.picked, wrongPicks: run.wrongPicks, onPick: run.pick,
+                                       progress: (run.index, run.steps.count), onNext: run.next)
                         case .picture(let i, let o):
                             PictureCard(item: i, options: o, language: run.language, picked: run.picked, wrongPicks: run.wrongPicks, onPick: run.pick)
                                 .modifier(Shake(animatableData: CGFloat(run.shakes)))
@@ -198,7 +111,7 @@ struct PathLessonScreen: View {
                             EmptyView()
                         }
                     }
-                    .overlay { SparkleBurst(trigger: run.sparkles) }
+                    .overlay { if run.step?.asksInCard != true { SparkleBurst(trigger: run.sparkles) } }
                     .id(run.index)
                     .transition(.asymmetric(insertion: .move(edge: .trailing).combined(with: .opacity), removal: .move(edge: .leading).combined(with: .opacity)))
                 }
@@ -207,7 +120,7 @@ struct PathLessonScreen: View {
             .padding(.horizontal, FZ.gutter).padding(.top, 12)
         }
         .overlay(alignment: .bottom) {
-            if let tip = run.tip {
+            if let tip = run.tip, run.step?.asksInCard != true {
                 ResultBar(tip: tip, word: run.step?.item?.spoken, language: run.language, next: run.next)
                     .transition(.move(edge: .bottom))
             }
@@ -221,49 +134,17 @@ struct PathLessonScreen: View {
             Mascot(mood: .dance, size: 110)
             Text("Lesson done!").fzTitle()
             Text(unit.lessons[index].items.map(\.word).joined(separator: "  ")).font(FZ.font(28, .heavy)).foregroundStyle(FZ.C.cobalt)
-            Text("Tilde will bring these back for review.").font(FZ.T.body).foregroundStyle(FZ.C.ink3)
+            Text("Frizi will bring these back for review.").font(FZ.T.body).foregroundStyle(FZ.C.ink3)
             Spacer()
             PillButton(title: "Continue", id: "pathlesson.done") {
-                PathProgress.finish(unit.lang, unit.unit, lesson: index)
+                PathProgress.finish(unit.lang, unit.unit, lesson: index, mistakes: run.mistakes)
                 ProgressStore.append(ProgressEvent(kind: .lessonDone, date: Date(), word: unit.lessons[index].items.first?.word, xp: 5, seconds: 60))
                 close()
             }
-            .padding(.bottom, 12)
+            .padding(.bottom, FZ.ctaBottom)
         }
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("pathlesson.finished")
-    }
-}
-
-/// Home's entry to the Path: the next lesson of the starter unit.
-struct PathHomeCard: View {
-    @EnvironmentObject var app: AppState
-    let open: () -> Void
-
-    var body: some View {
-        let unit = PathUnit.starter(app.language)
-        let done = unit.map { PathProgress.done($0.lang, $0.unit) } ?? 0
-        let total = unit?.lessons.count ?? 0
-        Button(action: open) {
-            HStack(spacing: 14) {
-                ZStack {
-                    FurFill(shape: Circle())
-                    Image(systemName: "point.topleft.down.to.point.bottomright.curvepath.fill").font(.system(size: 20, weight: .bold)).foregroundStyle(.white)
-                }
-                .frame(width: 48, height: 48)
-                VStack(alignment: .leading, spacing: 2) {
-                    Text("Your path").font(FZ.T.bodyHeavy).foregroundStyle(FZ.C.ink)
-                    Text(unit.map { done >= total ? "\($0.unit) done · Your words next" : "\($0.unit) · lesson \(done + 1) of \(total)" } ?? "")
-                        .font(FZ.T.caption).foregroundStyle(FZ.C.ink3).lineLimit(1)
-                }
-                Spacer(minLength: 0)
-                FZIcon(name: "chev", variant: "grey", size: 18)
-            }
-            .padding(14)
-            .background(FZ.C.frost, in: RoundedRectangle(cornerRadius: 22, style: .continuous))
-        }
-        .buttonStyle(SquashStyle())
-        .accessibilityIdentifier("home.path")
     }
 }
 
@@ -345,7 +226,7 @@ struct LettersScreen: View {
                 .padding(.horizontal, FZ.gutter).padding(.bottom, 24)
             }
             PillButton(title: "Learn the letters", id: "letters.learn", action: learn)
-                .padding(.horizontal, FZ.gutter).padding(.bottom, 12)
+                .padding(.horizontal, FZ.gutter).padding(.bottom, FZ.ctaBottom)
         }
         .background(Color.white.ignoresSafeArea())
         .accessibilityElement(children: .contain)

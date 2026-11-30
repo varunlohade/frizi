@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// Tilde in the app, from the design SVGs (App/Assets.xcassets, `art.tilde-<mood>-<cut>`).
+/// Frizi in the app, from the design SVGs (App/Assets.xcassets, `art.tilde-<mood>-<cut>`).
 /// Idle (micro-animation 6): breathes from the feet, curl sway approximated as a small body sway.
 /// `puff` (micro-animation 2 and 5b): bump the value to make the fur puff.
 /// `droop` (micro-animation 3): dips and tilts.

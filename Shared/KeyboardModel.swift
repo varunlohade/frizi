@@ -193,8 +193,7 @@ final class KeyboardModel: ObservableObject {
         guard host?.allowsLesson != false else { return }
         if Self.wordCount(s) >= 1, onDeviceLesson == nil { LessonGenerator.prewarm() }
         guard Self.wordCount(s) >= Self.minWords, !finished.contains(s), cleared != s else { return }
-        // The chip waits for a finished word (a space or punctuation after it); mid-word the bar is suggestions only.
-        guard info.finished || !midWord else { return }
+        // Mid-word, the chip still comes after the pause: most people stop typing on a whole word, with no space after it.
         // At most once per sentence: a sentence that already had its chip does not get another one.
         if offered.contains(s) { return }
         let wait = info.finished ? Self.pauseAfterPunctuation : Self.pauseAfterTyping
@@ -208,7 +207,8 @@ final class KeyboardModel: ObservableObject {
             }
             // Agentic gate: with Apple Intelligence, the on-device model decides if this sentence is worth a lesson.
             // Without it (or if it fails or takes over 3 s), the rules above decide. Never the cloud.
-            if self.onDeviceUsable, let worth = self.worthLesson {
+            // Only very short lines (3 words) go to the gate; 4+ words always get a lesson, so lessons come often.
+            if self.onDeviceUsable, let worth = self.worthLesson, Self.wordCount(s) <= Self.minWords {
                 let ok = await Self.decide(s, worth)
                 guard !Task.isCancelled, self.sentence == s else { return }
                 if !ok { self.finished.insert(s); return }
@@ -409,13 +409,21 @@ final class KeyboardModel: ObservableObject {
             }
         default: break
         }
-        // The panel opens first (Tilde thinks over skeleton cards); the network call starts after.
+        // The panel opens first (Frizi thinks over skeleton cards); the network call starts after.
         let f = LessonFlow(english: s, tailLength: tailLength)
         if case .ready(let l) = lesson, l.english == s, !askCloud { f.lesson = l }
         if case .failed(let t) = lesson, t == s, !askCloud { f.failReason = failReason; f.failed = true }
         if case .generating(let t) = lesson, t != s { prefetch(s) }
         f.onFinish = { [weak self, weak f] spanish in if let f { self?.finish(f, spanish: spanish) } }
         withAnimation(Theme.Motion.panel) { flow = f }
+        // Like closeLesson: the keyboard may not flush a change made on touch-down until the next touch, so the
+        // panel only showed when the lesson arrived (owners tapped twice). Say it again on the next two frames.
+        for delay in [0.0, 0.05] {
+            DispatchQueue.main.asyncAfter(deadline: .now() + delay) { [weak self] in
+                guard let self, self.flow === f else { return }
+                self.objectWillChange.send()
+            }
+        }
         if askCloud { startCloud(s) }
     }
 
@@ -689,7 +697,7 @@ final class LessonFlow: ObservableObject, Identifiable {
     @Published var placed: [Int] = []
     @Published var shakes = 0
     @Published var sparkles = 0
-    /// Introduce → recognize for the one word to learn; recall, phrase or sentence only for words already known.
+    /// Introduce → recognize → recall for the one word to learn (see LessonPlan.swift); recall, then the build, for known words.
     @Published private(set) var steps: [LadderStep] = []
     /// Beginner in this language: romanization on every tile.
     @Published private(set) var beginner = true
@@ -700,8 +708,10 @@ final class LessonFlow: ObservableObject, Identifiable {
     private var logged: Set<String> = []
     /// Words introduced in this lesson (a check right after the card moves them at most to recognized).
     private var introduced: Set<String> = []
+    /// Missed checks queued again at the end of this lesson.
+    private var requeued = 0
 
-    /// One timing line per mark: "panel" (Tilde thinks), "card" (first card), "full" (whole lesson).
+    /// One timing line per mark: "panel" (Frizi thinks), "card" (first card), "full" (whole lesson).
     func mark(_ what: String) {
         guard logged.insert(what).inserted else { return }
         lingoLog.notice("LINGO timing tap→\(what, privacy: .public) ms=\(Int(Date().timeIntervalSince(self.tappedAt) * 1000), privacy: .public)")
@@ -713,42 +723,13 @@ final class LessonFlow: ObservableObject, Identifiable {
         haptic.prepare()
     }
 
-    /// The steps for this learner: pick the most useful word they do not know yet (a picture first, then sentence order).
-    /// Beginner, or more than one unknown word: teach only that word. Every word known: the phrase or sentence build.
-    static func steps(for l: Lesson, mastery: [String: MasteryEntry]) -> (steps: [LadderStep], beginner: Bool) {
-        let lang = l.language.code
-        let beginner = MasteryStore.isBeginner(lang, in: mastery)
-        func stage(_ w: String) -> Stage { MasteryStore.stage(w, lang, in: mastery) }
-        let unknown = l.words.filter { stage($0) < .recognized }
-        let unknownKeys = l.keyWords.filter { stage($0.word) < .recognized }
-        let pick = unknownKeys.first { $0.symbol != "star" } ?? unknownKeys.first
-        let pool = mastery.values.filter { $0.lang == lang && $0.kind == "word" }.compactMap(\.gloss)
-        var steps: [LadderStep] = []
-        if let k = pick {
-            let item = k.item
-            if stage(k.word) == .new { steps.append(.introduce(item)) }
-            let others = l.keyWords.filter { $0.word != k.word }.map(\.gloss)
-            steps.append(.recognize(item, Ladder.recognizeOptions(item, pool: k.wrongMeanings + others + pool.shuffled())))
-        } else if let k = l.keyWords.first(where: { mastery[MasteryStore.key($0.word, lang)]?.isDue ?? false }) ?? l.keyWords.first {
-            // Nothing new to teach: recall a known word (the one due for review first).
-            // Wrong choices only from words already seen: never show a word the learner has not met.
-            let fromLine = k.otherWords.filter { stage($0) >= .seen }.map { LadderItem(word: $0, reading: l.language.reading($0), meaning: $0, symbol: "star") }
-            let seen = mastery.values.filter { $0.lang == lang && $0.kind == "word" && $0.stage >= .seen && $0.word != k.word }
-                .map { LadderItem(word: $0.word, reading: $0.reading ?? l.language.reading($0.word), meaning: $0.gloss ?? $0.word, symbol: "star") }
-            let words = fromLine + seen.shuffled()
-            steps.append(.recall(k.item, Ladder.recallOptions(k.item, pool: words)))
-        }
-        let canBuild = l.lineChecked && (unknown.isEmpty || (!beginner && unknown.count == 1 && pick.map { unknown.contains($0.word) } == true))
-        if canBuild { steps += [.build, .final] }
-        return (steps, beginner)
-    }
-
     private func plan(_ l: Lesson) {
         MasteryStore.migrate(DeckStore.load())
         let p = Self.steps(for: l, mastery: MasteryStore.load())
         steps = p.steps
         beginner = p.beginner
         card = 0
+        requeued = 0
         lingoLog.notice("LINGO ladder lang=\(l.language.code, privacy: .public) beginner=\(p.beginner, privacy: .public) steps=\(p.steps.map { $0.exercise?.rawValue ?? "final" }.joined(separator: ","), privacy: .public) word=\(p.steps.first?.item?.word ?? "-", privacy: .public) memMB=\(physFootprintMB(), privacy: .public)")
     }
 
@@ -786,6 +767,11 @@ final class LessonFlow: ObservableObject, Identifiable {
             right(item.kind == "letter" ? "\(item.word) sounds like \(item.check)." : "\(shown) means “\(item.meaning)”.")
         } else {
             if firstTry, let ex = s.exercise { MasteryStore.record(item.word, l.language.code, ex, correct: false) }
+            // A first miss on a planned check comes back once, at the end (a check that came back never comes back twice).
+            if firstTry, card < (steps.firstIndex { $0 == .build || $0 == .final } ?? steps.count) - requeued {
+                let more = Self.requeue(steps, card: card)
+                if more.count > steps.count { steps = more; requeued += 1 }
+            }
             wrongPicks.insert(option)
             wrong()
         }

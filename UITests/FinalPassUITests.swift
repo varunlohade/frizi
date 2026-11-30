@@ -171,7 +171,8 @@ final class FinalPassUITests: XCTestCase {
         var app = launch(["-fzScreen", "19", "-fzLanguage", "es"])
         let toggle = el(app, "profile.nudge")
         XCTAssertTrue(toggle.waitForExistence(timeout: 10))
-        toggle.switches.firstMatch.exists ? toggle.switches.firstMatch.tap() : toggle.tap()
+        let sw = toggle.switches.firstMatch.exists ? toggle.switches.firstMatch : toggle
+        if (sw.value as? String) != "1" { sw.tap() }
         let allow = XCUIApplication(bundleIdentifier: "com.apple.springboard").alerts.buttons["Allow"]
         if allow.waitForExistence(timeout: 5) { shot("nudge-1-permission"); allow.tap() }
         Thread.sleep(forTimeInterval: 2)
@@ -179,6 +180,32 @@ final class FinalPassUITests: XCTestCase {
         app.terminate()
         app = launch(["-fzScreen", "19", "-fzLanguage", "es", "-fzDumpNudge"])
         Thread.sleep(forTimeInterval: 2)
+        // A finished lesson: today's lines go, and line 1 moves to tomorrow (read nudge-pending.txt in the App Group).
+        app.terminate()
+        app = launch(["-fzScreen", "19", "-fzLanguage", "es", "-fzLessonDone", "-fzDumpNudge"])
+        Thread.sleep(forTimeInterval: 2)
+    }
+
+    /// A quiz notification in 5 seconds (nudges on); its right-answer button is tapped from the banner, app closed.
+    /// The app's delegate records the answer and posts Tilde's reply (check events.json and deck.json).
+    func testNudgeQuizAnswer() throws {
+        let answer = ProcessInfo.processInfo.environment["FZ_QUIZ_ANSWER"] ?? "water"
+        let app = launch(["-fzScreen", "19", "-fzLanguage", "es", "-fzQuizSoon"])
+        Thread.sleep(forTimeInterval: 1.5)
+        app.terminate()
+        let springboard = XCUIApplication(bundleIdentifier: "com.apple.springboard")
+        let banner = springboard.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS[c] 'Frizi' AND label CONTAINS '?'")).firstMatch
+        if !banner.waitForExistence(timeout: 20) { print("FZTREE \(springboard.debugDescription)") }
+        XCTAssertTrue(banner.exists, "no quiz banner")
+        shot("quiz-nudge-1-banner")
+        banner.press(forDuration: 1.5)
+        let button = springboard.buttons[answer]
+        XCTAssertTrue(button.waitForExistence(timeout: 5), "no answer button \(answer): \(springboard.debugDescription)")
+        shot("quiz-nudge-2-actions")
+        button.tap()
+        let reply = springboard.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS[c] %@", "= \(answer)")).firstMatch
+        XCTAssertTrue(reply.waitForExistence(timeout: 20), "no reply banner")
+        shot("quiz-nudge-3-reply")
     }
 
     /// Accessibility XL text on Home, quiz and Profile.

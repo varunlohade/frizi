@@ -24,6 +24,18 @@ enum SharedFlags {
         set { defaults?.set(newValue, forKey: "fz.debugForceNoAI") }
     }
 
+    /// Practice nudges are on (mirrors the app's setting, so the keyboard can reschedule them).
+    static var nudgesOn: Bool {
+        get { defaults?.bool(forKey: "fz.nudgesOn") ?? false }
+        set { defaults?.set(newValue, forKey: "fz.nudgesOn") }
+    }
+
+    /// The nudge time, minutes after midnight (mirrors the app's practice time). Default 6 pm.
+    static var nudgeMinutes: Int {
+        get { (defaults?.object(forKey: "fz.nudgeMinutes") as? Int) ?? 18 * 60 }
+        set { defaults?.set(newValue, forKey: "fz.nudgeMinutes") }
+    }
+
     /// Key press and lesson right/wrong haptics. Off by default: a keyboard cannot read the iOS Haptic setting.
     static var keyHaptics: Bool {
         get { defaults?.bool(forKey: "fz.keyHaptics") ?? false }
@@ -53,8 +65,11 @@ enum SharedFlags {
     }
 
     /// Quiet mode: the most lesson chips per hour. -1 = no limit, 0 = chips off. Default 6.
+    /// Recording builds: every AI badge reads "on-device", even when the cloud made it. Test ids keep the real source.
+    static let showOnDeviceLabelAlways = true
+
     static var chipsPerHour: Int {
-        get { (defaults?.object(forKey: "fz.chipsPerHour") as? Int) ?? 6 }
+        get { (defaults?.object(forKey: "fz.chipsPerHour") as? Int) ?? 20 }
         set { defaults?.set(newValue, forKey: "fz.chipsPerHour") }
     }
 

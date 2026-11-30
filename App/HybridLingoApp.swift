@@ -1,5 +1,6 @@
 import GoogleSignIn
 import SwiftUI
+import UserNotifications
 
 @main
 struct HybridLingoApp: App {
@@ -11,10 +12,15 @@ struct HybridLingoApp: App {
 
     init() {
         FirebaseSetup.start()
+        // Quiz buttons on Frizi's notifications are answered here, also with the app closed.
+        UNUserNotificationCenter.current().delegate = NudgeAnswers.shared
         #if DEBUG
         if ProcessInfo.processInfo.arguments.contains("-cloudProbe") { CloudProbe.run() }
         OnDeviceProbe.run()
-        if ProcessInfo.processInfo.arguments.contains("-fzDumpNudge") { Task { await AppState.dumpNudge() } }
+        // "-fzLessonDone": a finished keyboard lesson, as the keyboard records it (today's nudges go).
+        // "-fzQuizSoon": the ladder's first quiz as a notification in 5 seconds, to try its answer buttons.
+        if ProcessInfo.processInfo.arguments.contains("-fzQuizSoon") { Task { await AppState.quizSoon() } }
+        if ProcessInfo.processInfo.arguments.contains("-fzLessonDone") { ProgressStore.append(ProgressEvent(kind: .lessonDone, date: Date(), word: "debug", xp: 5, seconds: 60)) }
         if ProcessInfo.processInfo.arguments.contains("-clipProbe") { Task { await VoiceClipMaker.probe() } }
         if ProcessInfo.processInfo.arguments.contains("-voiceProbe") {
             for l in Language.all { print("FRIZI_VOICE \(l.code) \(Speaker.plan("x", l, slow: false).label) better=\(Speaker.needsBetterVoice(l) ? "tip" : "no")") }
@@ -24,7 +30,8 @@ struct HybridLingoApp: App {
             print("FRIZI_FORCE_NO_AI=\(SharedFlags.forceNoAI)")
         }
         if let v = UserDefaults.standard.object(forKey: "fzChipsPerHour") as? String { SharedFlags.chipsPerHour = v == "unlimited" ? -1 : Int(v) ?? 6 }
-        if let v = UserDefaults.standard.object(forKey: "fzMuteSpeech") as? String { SharedFlags.muteSpeech = v == "1" }
+        // Tests pass "-fzMuteSpeech 1"; a normal launch turns sound back on, so a test run never leaves the app silent.
+        SharedFlags.muteSpeech = (UserDefaults.standard.object(forKey: "fzMuteSpeech") as? String) == "1"
         SharedFlags.debugMakeClips = ProcessInfo.processInfo.arguments.contains("-fzMakeClips")
         if let v = UserDefaults.standard.object(forKey: "fzLanguage") as? String { Language.current = Language(code: v) }
         if let v = UserDefaults.standard.object(forKey: "fzFailCloud") as? String { SharedFlags.debugFailCloud = v == "1" }
@@ -40,6 +47,13 @@ struct HybridLingoApp: App {
         if let n = UserDefaults.standard.object(forKey: "fzPathDone") as? String, let done = Int(n), let unit = PathUnit.starter(Language.current) {
             for i in 0..<done { PathProgress.finish(unit.lang, unit.unit, lesson: i) }
         }
+        // "-fzTripDone 2": the same for the trip unit (opens its lesson 3).
+        if let n = UserDefaults.standard.object(forKey: "fzTripDone") as? String, let done = Int(n), let unit = PathUnit.trip(Language.current) {
+            for i in 0..<done { PathProgress.finish(unit.lang, unit.unit, lesson: i) }
+        }
+        #else
+        // Release: sound is always on. A debug test run on this phone may have left the shared mute flag set.
+        SharedFlags.muteSpeech = false
         #endif
     }
 
@@ -81,6 +95,18 @@ struct HybridLingoApp: App {
                 if ProcessInfo.processInfo.arguments.contains("-syncProbe") { Task { await CloudSync.probe(deck) }; return }
                 #endif
                 Task { await CloudSync.push(deck) }
+                // The keyboard may have practised or missed days: the ladder again, then the agent's lines once a day.
+                Task {
+                    await app.refreshNudges()
+                    #if DEBUG
+                    let dump = ProcessInfo.processInfo.arguments.contains("-fzDumpNudge")
+                    if dump { await AppState.dumpNudge() }
+                    #endif
+                    if app.nudgesOn { await TutorAgent.writeNudges(language: app.language, minutes: app.goalMinutes) }
+                    #if DEBUG
+                    if dump { await AppState.dumpNudge() }
+                    #endif
+                }
                 Task { await VoiceClipMaker.fill(deck) }
             }
             // Light status bar text on the navy Welcome sky; dark everywhere else (the app is light-only).

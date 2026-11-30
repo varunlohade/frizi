@@ -121,47 +121,81 @@ final class AppState: ObservableObject {
         return f.string(from: d)
     }
 
-    /// Asks for notification permission and schedules the daily nudge.
+    /// Asks for notification permission, schedules Frizi's ladder (template lines now), then lets the agent write today's lines.
     func turnOnNudges() async {
         let center = UNUserNotificationCenter.current()
         let granted = (try? await center.requestAuthorization(options: [.alert, .sound, .badge])) ?? false
         nudgesOn = granted
+        syncNudgeFlags()
         guard granted else { return }
-        let content = UNMutableNotificationContent()
-        content.title = "Frizi"
-        content.body = nudgeCopy
-        var when = DateComponents(); when.hour = typeTime.nudge / 60; when.minute = typeTime.nudge % 60
-        let request = UNNotificationRequest(identifier: "fz.nudge", content: content, trigger: UNCalendarNotificationTrigger(dateMatching: when, repeats: true))
-        try? await center.add(request)
+        if let l = NudgeLadder.load(), l.written == NudgeLadder.dayKey(), l.language == language.code {} else {
+            NudgeLadder.template(language: language.code, minutes: goalMinutes).save()
+        }
+        await NudgeScheduler.reschedule().value
+        let (lang, minutes) = (language, goalMinutes)
+        Task { await TutorAgent.writeNudges(language: lang, minutes: minutes) }
     }
 
-    /// Profile toggle off: the daily nudge is removed.
+    /// Profile toggle off: every nudge is removed.
     func turnOffNudges() {
         nudgesOn = false
+        syncNudgeFlags()
+        NudgeScheduler.reschedule()
+    }
+
+    /// The keyboard reschedules too, so it reads the setting and the time from the App Group.
+    /// The single repeating "fz.nudge" of older builds goes away.
+    func syncNudgeFlags() {
+        SharedFlags.nudgesOn = nudgesOn
+        SharedFlags.nudgeMinutes = typeTime.nudge
         UNUserNotificationCenter.current().removePendingNotificationRequests(withIdentifiers: ["fz.nudge"])
     }
 
+    /// App open: the ladder again from the events (template lines if there is none for this language).
+    func refreshNudges() async {
+        syncNudgeFlags()
+        if nudgesOn, NudgeLadder.load()?.language != language.code { NudgeLadder.template(language: language.code, minutes: goalMinutes).save() }
+        await NudgeScheduler.reschedule().value
+    }
+
     #if DEBUG
-    /// Launch argument "-fzDumpNudge": writes the pending nudge (time and text) to nudge-pending.txt in the App Group.
+    /// Launch argument "-fzDumpNudge": writes the pending nudges (date, time, text) to nudge-pending.txt in the App Group.
     static func dumpNudge() async {
-        let pending = await UNUserNotificationCenter.current().pendingNotificationRequests()
+        let center = UNUserNotificationCenter.current()
+        let pending = await center.pendingNotificationRequests().sorted { $0.identifier < $1.identifier }
+        let categories = await center.notificationCategories()
         let lines = pending.map { r in
             let t = (r.trigger as? UNCalendarNotificationTrigger)?.dateComponents
-            return "\(r.identifier) at \(t?.hour ?? -1):\(String(format: "%02d", t?.minute ?? 0)) body=\(r.content.body)"
+            let when = String(format: "%04d-%02d-%02d %02d:%02d", t?.year ?? 0, t?.month ?? 0, t?.day ?? 0, t?.hour ?? -1, t?.minute ?? 0)
+            let cat = r.content.categoryIdentifier
+            let actions = categories.first { $0.identifier == cat }?.actions.map { "\($0.identifier)=\($0.title)" }.joined(separator: ", ") ?? "none registered"
+            return "\(r.identifier) \(when) body=\(r.content.body)" + (cat.isEmpty ? "" : "\n    category=\(cat) actions=[\(actions)]")
         }
+        let l = NudgeLadder.load()
+        let shown = await center.deliveredNotifications().map { "\($0.request.identifier): \($0.request.content.body)" }
+        let head = "ladder source=\(l?.source ?? "none") written=\(l?.written ?? "-") language=\(l?.language ?? "-") delivered=\(shown)"
         let url = DeckStore.url.deletingLastPathComponent().appendingPathComponent("nudge-pending.txt")
-        try? (lines.isEmpty ? "none" : lines.joined(separator: "\n")).write(to: url, atomically: true, encoding: .utf8)
+        try? ([head] + (lines.isEmpty ? ["none"] : lines)).joined(separator: "\n").write(to: url, atomically: true, encoding: .utf8)
+    }
+
+    /// Launch argument "-fzQuizSoon": the ladder's first quiz request, due in 5 seconds (id fz.quiztest).
+    static func quizSoon() async {
+        await NudgeScheduler.reschedule().value
+        // No ladder yet (nudges never turned on): use the template, so the flag always shows a quiz.
+        guard let l = NudgeLadder.load() ?? NudgeLadder.template(language: Language.current.code, minutes: 5) as NudgeLadder?,
+              let q = l.quizzes?.first else { print("FRIZI_NUDGE quizSoon: no quiz in ladder"); return }
+        let soon = Calendar.current.dateComponents([.year, .month, .day, .hour, .minute, .second], from: Date().addingTimeInterval(5))
+        let r = NudgeRequest(id: "fz.quiztest", at: soon, body: l.lines[q.slot], quiz: q, language: l.language)
+        await NudgeScheduler.center.setCategories([r])
+        await NudgeScheduler.center.add(r)
+        print("FRIZI_NUDGE quizSoon added word=\(q.word) choices=\(q.choices)")
     }
     #endif
 
-    /// Nudge text: the Tutor agent's line for today, else one built from the real deck.
+    /// Nudge text: line 1 of Frizi's ladder (the agent's, else the template from the real deck).
     var nudgeCopy: String {
-        if let n = DailyPlan.load(language: language.code)?.nudge, !n.isEmpty { return n }
-        if let w = words.first(where: { $0.strength < 4 }) ?? words.first {
-            let more = max(0, words.filter { $0.strength < 4 }.count - 1)
-            return "Review “\(w.es)”\(more > 0 ? " and \(more) more" : ""). \(goalMinutes) minutes is enough."
-        }
-        return "\(goalMinutes) minutes today. Type in any app and tap the orange flame."
+        if let l = NudgeLadder.load(), l.language == language.code { return l.lines[0] }
+        return NudgeLadder.template(language: language.code, minutes: goalMinutes).lines[0]
     }
 
     /// Plan screen projection, from the daily goal (about 0.8 new words per minute a day) over 30 days.

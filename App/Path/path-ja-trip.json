@@ -1,0 +1,28 @@
+{"lang": "ja", "unit": "Trip", "lessons": [
+ {"title": "Hello and sorry", "items": [
+  {"word": "こんにちは", "reading": "konnichiwa", "meaning": "hello", "kind": "word", "symbol": "hand.wave"},
+  {"word": "すみません", "reading": "sumimasen", "meaning": "excuse me, sorry", "kind": "word", "symbol": "hand.raised"},
+  {"word": "ありがとうございます", "reading": "arigatō gozaimasu", "meaning": "thank you", "kind": "word", "symbol": "hands.clap"}]},
+ {"title": "Money", "items": [
+  {"word": "ATMはどこですか", "reading": "ētīemu wa doko desu ka", "meaning": "where is the ATM?", "kind": "word", "symbol": "banknote"},
+  {"word": "いくらですか", "reading": "ikura desu ka", "meaning": "how much is it?", "kind": "word", "symbol": "yensign.circle"},
+  {"word": "カードで払えますか", "reading": "kādo de haraemasu ka", "meaning": "can I pay by card?", "kind": "word", "symbol": "creditcard"}]},
+ {"title": "Food", "items": [
+  {"word": "お寿司", "reading": "osushi", "meaning": "sushi", "kind": "word", "symbol": "fish"},
+  {"word": "ラーメン", "reading": "rāmen", "meaning": "ramen", "kind": "word", "symbol": "takeoutbag.and.cup.and.straw"},
+  {"word": "これをください", "reading": "kore o kudasai", "meaning": "this one, please", "kind": "word", "symbol": "hand.point.up.left"},
+  {"word": "お水", "reading": "omizu", "meaning": "water", "kind": "word", "symbol": "drop"}]},
+ {"title": "Getting around", "items": [
+  {"word": "駅はどこですか", "reading": "eki wa doko desu ka", "meaning": "where is the station?", "kind": "word", "symbol": "tram"},
+  {"word": "トイレ", "reading": "toire", "meaning": "toilet", "kind": "word", "symbol": "toilet"},
+  {"word": "左", "reading": "hidari", "meaning": "left", "kind": "word", "symbol": "arrow.left"},
+  {"word": "右", "reading": "migi", "meaning": "right", "kind": "word", "symbol": "arrow.right"}]},
+ {"title": "Hotel", "items": [
+  {"word": "チェックインお願いします", "reading": "chekkuin onegaishimasu", "meaning": "check-in, please", "kind": "word", "symbol": "bed.double"},
+  {"word": "鍵", "reading": "kagi", "meaning": "key", "kind": "word", "symbol": "key"},
+  {"word": "Wi-Fiのパスワード", "reading": "waifai no pasuwādo", "meaning": "wifi password", "kind": "word", "symbol": "wifi"}]},
+ {"title": "Help", "items": [
+  {"word": "助けて", "reading": "tasukete", "meaning": "help!", "kind": "word", "symbol": "lifepreserver"},
+  {"word": "わかりません", "reading": "wakarimasen", "meaning": "I don't understand", "kind": "word", "symbol": "questionmark.bubble"},
+  {"word": "警察", "reading": "keisatsu", "meaning": "police", "kind": "word", "symbol": "shield"}]}
+]}
